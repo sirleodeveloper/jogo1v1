@@ -15,6 +15,8 @@ func _ready():
 		var st := "pedra" if i else "rio"
 		r.setup({"sword": sw, "look": look, "style": st}); var o := Sim.Fighter.new(); o.stats = A.stats(sw, st)
 		for n in 60: r.animate(o, 1.0, 1 / 60.0)
+	ar.contact(get_children().filter(func(n): return n is Rig))
+	if a.size() > 2: ar.set_full(false)
 	for k in 6: await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(a[0]); get_tree().quit()

@@ -2,68 +2,72 @@ extends Node3D
 ## Cenários montados por código. Luta acontece em z = 0; câmera olha de +Z para -Z.
 
 const Mats = preload("res://view/mats.gd")
+const Lights = preload("res://view/lights.gd")
 
 const THEMES := {
-	"clareira": {"name": "Clareira", "sub": "Bosque de outono, fim de tarde",
-		"top": "5a6f94", "mid": "e39a72", "low": "ffd79a", "cloud": "f7b996", "sun": Vector2(0.66, 0.60), "sun_size": 0.034, "clouds": 0.55,
-		"light": "ffd9a6", "energy": 0.80, "ambient": "8c86b4", "amb": 0.50, "rot": Vector3(-30, 148, 0), "fog": "f0b98c", "fog_d": 0.010,
+	"clareira": {"name": "Clareira", "sub": "Bosque cultivado no subsolo, luz de serviço",
+		"top": "0b0b10", "mid": "1b1a20", "low": "3a3029", "town": Vector2(0.62, 0.72), "fog": "1d1a1c", "fog_d": 0.022,
+		"exposure": 0.95, "contrast": 1.05, "sat": 0.74, "dust": "ffdcb0",
 		"ground": ["8a6844", "7c7440", "c0672f"], "path": 0.0,
-		"hills": [["c98f86", 13.0, -58.0, 5.0], ["a96f68", 9.0, -48.0, 6.0], ["7a4f50", 6.0, -38.0, 3.0]]},
-	"estrada": {"name": "Estrada", "sub": "Deserto, últimas luzes",
-		"top": "3f4b78", "mid": "c8707a", "low": "ffb277", "cloud": "f08f7e", "sun": Vector2(0.36, 0.635), "sun_size": 0.045, "clouds": 0.70,
-		"light": "ffc18c", "energy": 0.80, "ambient": "8478ae", "amb": 0.55, "rot": Vector3(-26, -146, 0), "fog": "e89a7c", "fog_d": 0.007,
+		"hills": [["1f1b20", 13.0, -58.0, 5.0], ["19161a", 9.0, -48.0, 6.0], ["131115", 6.0, -38.0, 3.0]]},
+	"estrada": {"name": "Estrada", "sub": "Túnel antigo, posto ainda ligado",
+		"top": "0c0a0c", "mid": "1e1819", "low": "42301f", "town": Vector2(0.38, 0.72), "fog": "211a18", "fog_d": 0.020,
+		"exposure": 1.0, "contrast": 1.06, "sat": 0.92, "dust": "ffcf9a",
 		"ground": ["5d5660", "b27650", "e3cf9c"], "path": 1.0,
-		"hills": [["b0697a", 11.0, -60.0, 0.0], ["8f4f5c", 8.0, -50.0, 0.0], ["a8604e", 2.2, -36.0, 3.0]]},
-	"pier": {"name": "Píer", "sub": "Neblina da manhã",
-		"top": "8fa4b4", "mid": "c3c4bd", "low": "efdcc0", "cloud": "e6dccb", "sun": Vector2(0.55, 0.50), "sun_size": 0.028, "clouds": 0.62,
-		"light": "fff0d6", "energy": 0.72, "ambient": "93a6bd", "amb": 0.52, "rot": Vector3(-38, 160, 0), "fog": "d5d2c6", "fog_d": 0.017,
+		"hills": [["241a1b", 11.0, -60.0, 0.0], ["1c1516", 8.0, -50.0, 0.0], ["161112", 2.2, -36.0, 3.0]]},
+	"pier": {"name": "Píer", "sub": "Lago subterrâneo, lâmpadas de vapor",
+		"top": "090b0e", "mid": "161b1f", "low": "2b3333", "town": Vector2(0.55, 0.72), "fog": "1a2022", "fog_d": 0.024,
+		"exposure": 1.0, "contrast": 1.06, "sat": 0.92, "dust": "dfe8e4",
 		"ground": ["8d7a68", "6f6157", "3b3533"], "path": 2.0,
-		"hills": [["b7bebd", 8.0, -62.0, 5.0], ["9fabaf", 5.0, -52.0, 4.0]]},
+		"hills": [["1c2225", 8.0, -62.0, 5.0], ["151a1d", 5.0, -52.0, 4.0]]},
 }
 const ORDER := ["clareira", "estrada", "pier"]
 
 var theme := {}
 var rng := RandomNumberGenerator.new()
 var env: Environment
-var sun: DirectionalLight3D
+var ground_mat: ShaderMaterial
+var lamps := [] ## luzes ao vivo: {n, e, faulty}
+var extras := [] ## peças que a luz leve desliga
+var time := 0.0
+var flash: OmniLight3D
+
+const GI_ORG := Vector3(-14, 0, -13)
+const GI_SIZE := Vector3(28, 6.3, 16.1)
+const GI_CELLS := Vector3i(80, 18, 46)
+const AO_CELLS := Vector2i(700, 402)
 
 
-func build(id: String) -> void:
+func build(id: String, baking := false) -> void:
 	theme = THEMES[id]
 	rng.seed = hash(id) & 0xffff
+	Mats.world = {} if baking else _load_light(id)
 	var we := WorldEnvironment.new()
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(theme.fog)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(theme.ambient)
-	env.ambient_light_energy = theme.amb
+	env.ambient_light_color = Color.BLACK
+	env.ambient_light_energy = 0.0
 	env.fog_enabled = true
 	env.fog_light_color = Color(theme.fog)
 	env.fog_density = theme.fog_d
 	env.fog_sky_affect = 0.0
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 3.0
+	env.tonemap_exposure = theme.exposure
+	env.adjustment_contrast = theme.contrast
+	env.adjustment_saturation = theme.sat
 	we.environment = env
 	add_child(we)
-	sun = DirectionalLight3D.new()
-	sun.rotation_degrees = theme.rot
-	# luz principal de frente para o jogador ler o golpe; contraluz pelo rim do shader
-	sun.rotation_degrees.y = theme.rot.y - 180.0
-	sun.light_color = Color(theme.light)
-	sun.light_energy = theme.energy
-	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 22.0
-	sun.shadow_opacity = 0.85
-	add_child(sun)
-	_quad(Vector2(190, 80), Vector3(0, 21, -72), Mats.make("sky", {"top": Color(theme.top), "mid": Color(theme.mid), "low": Color(theme.low), "cloud": Color(theme.cloud),
-		"sun": theme.sun, "sun_size": theme.sun_size, "cloud_amount": theme.clouds}))
+	_quad(Vector2(190, 80), Vector3(0, 21, -72), Mats.make("sky", {"top": Color(theme.top), "mid": Color(theme.mid), "low": Color(theme.low), "town": theme.town}))
 	var i := 0
 	for h in theme.hills:
 		_hill(Color(h[0]), h[1], h[2], h[3], id == "estrada" and i < 2, i)
 		i += 1
 	if id == "pier":
 		_box(Vector3(40, 0.3, 7.2), Vector3(0, -0.15, -0.6), _ground())
-		_quad(Vector2(200, 90), Vector3(0, -1.3, -40), Mats.make("water", {"color_a": Color("6d8791"), "color_b": Color("d8d3c4")}), true)
+		_quad(Vector2(200, 90), Vector3(0, -1.3, -40), Mats.make("water", _reflections(id)), true)
 		_pier()
 	else:
 		_quad(Vector2(120, 60), Vector3(0, 0, -22), _ground(), true)
@@ -71,10 +75,255 @@ func build(id: String) -> void:
 			_forest()
 		else:
 			_road()
+	if not baking:
+		_lights(id)
 
 
 func _ground() -> ShaderMaterial:
-	return Mats.make("ground", {"color_a": Color(theme.ground[0]), "color_b": Color(theme.ground[1]), "color_c": Color(theme.ground[2]), "path": theme.path, "scatter": 0.8})
+	ground_mat = Mats.make("ground", {"color_a": Color(theme.ground[0]), "color_b": Color(theme.ground[1]), "color_c": Color(theme.ground[2]), "path": theme.path, "scatter": 0.8})
+	return ground_mat
+
+
+func _load_light(id: String) -> Dictionary:
+	var raw := FileAccess.get_file_as_bytes("res://assets/light/%s.bin" % id)
+	if raw.size() < 8:
+		return {}
+	var n := GI_CELLS.x * GI_CELLS.y * GI_CELLS.z * 6 * 4
+	var d := raw.slice(4).decompress(n + AO_CELLS.x * AO_CELLS.y, FileAccess.COMPRESSION_DEFLATE)
+	if d.size() != n + AO_CELLS.x * AO_CELLS.y:
+		return {}
+	var slices: Array[Image] = []
+	var one := GI_CELLS.x * GI_CELLS.y * 4
+	for i in GI_CELLS.z * 6:
+		slices.append(Image.create_from_data(GI_CELLS.x, GI_CELLS.y, false, Image.FORMAT_RGBA8, d.slice(i * one, (i + 1) * one)))
+	var t := ImageTexture3D.new()
+	t.create(Image.FORMAT_RGBA8, GI_CELLS.x, GI_CELLS.y, slices.size(), false, slices)
+	var ao := ImageTexture.create_from_image(Image.create_from_data(AO_CELLS.x, AO_CELLS.y, false, Image.FORMAT_L8, d.slice(n)))
+	return {"gi_tex": t, "gi_org": GI_ORG, "gi_size": GI_SIZE, "gi_nz": float(GI_CELLS.z), "gi_max": raw.decode_float(0), "ao_tex": ao,
+		"ao_rect": Vector4(GI_ORG.x, GI_ORG.z, GI_SIZE.x, GI_SIZE.z)}
+
+
+func _reflections(id: String) -> Dictionary:
+	var p := []
+	var c := []
+	for l in Lights.SETS[id]:
+		if l.fix in ["cone", "bulb"]:
+			var k := Color(l.c).srgb_to_linear()
+			p.append(Vector4(l.at.x, l.at.y, l.at.z, 0.30 if l.fix == "cone" else 0.45))
+			c.append(Vector4(k.r, k.g, k.b, 1))
+	while p.size() < 8:
+		p.append(Vector4.ZERO)
+		c.append(Vector4.ZERO)
+	return {"color_a": Color("12181b"), "color_b": Color("2c3839"), "lamp_pos": p, "lamp_col": c}
+
+
+# ---------------------------------------------------------------- luz
+
+func _lights(id: String) -> void:
+	for l in Lights.SETS[id]:
+		var first := get_child_count()
+		var c := Color(l.c)
+		_fixture(l, c)
+		if l.get("live", false):
+			var n: Light3D
+			if l.has("to"):
+				var s := SpotLight3D.new()
+				s.spot_range = l.r
+				s.spot_angle = l.ang
+				s.spot_attenuation = l.fall
+				s.spot_angle_attenuation = 1.0
+				n = s
+			else:
+				var o := OmniLight3D.new()
+				o.omni_range = l.r
+				o.omni_attenuation = l.fall
+				n = o
+			n.light_color = c
+			n.light_energy = l.e
+			n.position = l.at
+			add_child(n)
+			if l.has("to"):
+				n.basis = Basis.looking_at(l.to, Vector3.RIGHT if absf(l.to.normalized().y) > 0.99 else Vector3.UP)
+			n.shadow_bias = 0.12
+			n.shadow_normal_bias = 3.0
+			n.shadow_blur = 1.6
+			n.shadow_opacity = 0.88 if l.get("shadow", 0) == 1 else 0.70
+			n.set_meta("shadow", l.get("shadow", 0))
+			lamps.append({"n": n, "e": l.e, "faulty": l.get("faulty", false)})
+		for i in range(first, get_child_count()):
+			get_child(i).set_meta("luz", true)
+	flash = OmniLight3D.new()
+	flash.light_color = Color("ffc27a")
+	flash.omni_range = 5.0
+	flash.omni_attenuation = 1.6
+	flash.light_energy = 0.0
+	flash.visible = false
+	flash.set_meta("luz", true)
+	add_child(flash)
+	set_full(Mats.full)
+
+
+## Completa: duas sombras, ajuste de cor e facho no ar. Leve: uma sombra e o resto calculado.
+func set_full(on: bool) -> void:
+	for l in lamps:
+		var s: int = l.n.get_meta("shadow")
+		l.n.shadow_enabled = s == 1 or (s == 2 and on)
+	for x in extras:
+		x.visible = on
+	env.adjustment_enabled = on
+	RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if on else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	if is_inside_tree():
+		_shadow_atlas()
+
+
+func _shadow_atlas() -> void:
+	var v := get_viewport()
+	v.positional_shadow_atlas_size = 4096 if Mats.full else 2048
+	v.positional_shadow_atlas_16_bits = true
+	for q in 4:
+		v.set_positional_shadow_atlas_quadrant_subdiv(q, Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1)
+
+
+func _ready() -> void:
+	_shadow_atlas()
+
+
+func _process(d: float) -> void:
+	time += d
+	for l in lamps:
+		if l.faulty:
+			# mau contato: quase sempre firme, às vezes falha por um instante
+			var k := 1.0 - 0.05 * absf(sin(time * 23.0))
+			if fmod(time, 7.3) < 0.42:
+				k *= 0.45 + 0.55 * float(int(time * 26.0) % 3 != 0)
+			l.n.light_energy = l.e * k
+	if flash.visible:
+		flash.light_energy = move_toward(flash.light_energy, 0.0, d * 13.0)
+		flash.visible = flash.light_energy > 0.0
+
+
+## Clarão de faísca: ilumina os lutadores e o chão por um instante.
+func spark(p: Vector3, power: float) -> void:
+	flash.position = p + Vector3(0, 0.1, 0.35)
+	flash.light_energy = clampf(power * 0.5, 0.6, 1.8)
+	flash.visible = true
+
+
+## Sombra de contato dos pés e do corpo no chão.
+func contact(rigs: Array) -> void:
+	var v := []
+	for r in rigs:
+		for i in 2:
+			var f: Vector3 = r.foot[i]
+			v.append(Vector4(f.x, r.foot_lift[i], f.z, 0.21))
+		v.append(Vector4((r.foot[0].x + r.foot[1].x) * 0.5, 0.0, (r.foot[0].z + r.foot[1].z) * 0.5, 0.55))
+	while v.size() < 6:
+		v.append(Vector4.ZERO)
+	if ground_mat:
+		ground_mat.set_shader_parameter("feet", v)
+
+
+func _lit(c: Color, k := 1.0) -> ShaderMaterial:
+	return Mats.make("hill", {"color_a": c * k, "color_b": c * k, "grain": 0.0})
+
+
+func _halo(p: Vector3, c: Color, size: float, k: float) -> void:
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * size
+	_mi(q, Mats.make("glow", {"color_a": c, "amount": k}), p, Vector3.ZERO, false)
+
+
+func _fixture(l: Dictionary, c: Color) -> void:
+	var p: Vector3 = l.at
+	var iron := Mats.flat(Color("3a3a3c"), {"brush_scale": 2.0})
+	var enamel := Mats.flat(Color("4f5a55"), {"brush_scale": 2.0})
+	var bulb := SphereMesh.new()
+	bulb.radius = 0.075
+	bulb.height = 0.15
+	bulb.radial_segments = 12
+	bulb.rings = 6
+	match l.fix:
+		"flood":
+			_box(Vector3(0.7, 0.35, 0.22), p + Vector3(0, 0.22, 0.2), iron).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		"pendant", "cone":
+			var tilt := Basis(Quaternion(Vector3.DOWN, (l.to as Vector3).normalized()))
+			if l.fix == "pendant":
+				var a: Vector3 = l.arm
+				var d := p + Vector3(0, 0.22, 0) - a
+				var arm := _cyl(0.022, 0.022, d.length(), a + d * 0.5, iron, Vector3.ZERO, 6)
+				arm.basis = Basis(Quaternion(Vector3.UP, d.normalized()))
+				arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var sh := _cyl(0.24, 0.07, 0.17, p + Vector3(0, 0.12, -0.03), enamel, Vector3(-0.35, 0, 0), 16)
+				sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_mi(bulb, _lit(c.lerp(Color.WHITE, 0.55), 1.6), p, Vector3.ZERO, false)
+			_halo(p + Vector3(0, 0, 0.10), c, 1.5, 0.55)
+			# facho de luz no ar, só onde há poeira
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.16
+			cone.bottom_radius = 1.75
+			cone.height = 3.3
+			cone.radial_segments = 28
+			cone.rings = 4
+			cone.cap_top = false
+			cone.cap_bottom = false
+			var dir := tilt * Vector3.DOWN
+			dir = (dir + Vector3.DOWN * 0.9).normalized()
+			var b := _mi(cone, Mats.make("glow", {"color_a": c, "amount": 0.10, "mode": 1.0}), p + dir * 1.65, Vector3.ZERO, false)
+			b.basis = Basis(Quaternion(Vector3.DOWN, dir))
+			extras.append(b)
+			extras.append(_motes(p + dir * 1.5))
+		"tube":
+			_box(Vector3(1.35, 0.07, 0.16), p + Vector3(0, 0.07, 0), iron)
+			var t := CylinderMesh.new()
+			t.top_radius = 0.028
+			t.bottom_radius = 0.028
+			t.height = 1.2
+			t.radial_segments = 8
+			_mi(t, _lit(c.lerp(Color.WHITE, 0.4), 1.5), p, Vector3(0, 0, PI / 2), false)
+			var q := QuadMesh.new()
+			q.size = Vector2(3.0, 1.3)
+			_mi(q, Mats.make("glow", {"color_a": c, "amount": 0.22}), p + Vector3(0, 0, 0.1), Vector3.ZERO, false)
+		"work":
+			_box(Vector3(0.20, 0.05, 0.16), p + Vector3(0, -0.10, 0), iron).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_mi(bulb, _lit(c.lerp(Color.WHITE, 0.4), 1.4), p, Vector3.ZERO, false)
+			for i in 3:
+				_cyl(0.008, 0.008, 0.22, p + Vector3(cos(i * TAU / 3) * 0.10, 0.01, sin(i * TAU / 3) * 0.10), iron, Vector3.ZERO, 4).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_halo(p, c, 0.9, 0.35)
+		"bulb":
+			_mi(bulb, _lit(c.lerp(Color.WHITE, 0.3), 1.0), p, Vector3.ZERO, false)
+			_halo(p, c, 1.6, 0.30)
+
+
+func _motes(p: Vector3) -> CPUParticles3D:
+	var m := CPUParticles3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * 0.022
+	m.mesh = q
+	m.amount = 16
+	m.lifetime = 8.0
+	m.preprocess = 8.0
+	m.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	m.emission_sphere_radius = 1.2
+	m.position = p
+	m.direction = Vector3(1, 0.1, 0)
+	m.spread = 180.0
+	m.initial_velocity_min = 0.02
+	m.initial_velocity_max = 0.09
+	m.gravity = Vector3(0, -0.004, 0)
+	m.scale_amount_min = 0.5
+	var cv := Curve.new()
+	cv.add_point(Vector2(0, 0))
+	cv.add_point(Vector2(0.2, 1))
+	cv.add_point(Vector2(0.8, 1))
+	cv.add_point(Vector2(1, 0))
+	m.scale_amount_curve = cv
+	m.material_override = Mats.make("mote", {"color_a": Color(theme.dust), "glow_mul": 2.2})
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+	return m
+
+
+# ---------------------------------------------------------------- peças
 
 
 func _mi(m: Mesh, mat: Material, pos: Vector3, rot := Vector3.ZERO, shadow := true, parent: Node3D = self) -> MeshInstance3D:
@@ -139,7 +388,7 @@ func _hill(c: Color, h: float, z: float, bumps: float, mesa: bool, sd: int) -> v
 		for v in [[a, 1.0], [b, 1.0], [Vector3(b.x, -3, 0), 0.0], [a, 1.0], [Vector3(b.x, -3, 0), 0.0], [Vector3(a.x, -3, 0), 0.0]]:
 			st.set_uv(Vector2(0, v[1] * v[0].y / h))
 			st.add_vertex(v[0])
-	_mi(st.commit(), Mats.make("hill", {"color_a": c, "color_b": c.lerp(Color(theme.fog), 0.65)}), Vector3(0, 0, z), Vector3.ZERO, false)
+	_mi(st.commit(), Mats.make("hill", {"color_a": c, "color_b": c.lerp(Color(theme.low), 0.35), "lamps": 0.30 if h > 3.0 else 0.0}), Vector3(0, 0, z), Vector3.ZERO, false)
 
 
 ## Várias folhas/tufos de uma vez. items: [posição, tamanho, giro, normal]
@@ -263,10 +512,10 @@ func _road() -> void:
 	var wall := Mats.flat(Color("c79a78"), {"brush_scale": 0.7})
 	_box(Vector3(5.4, 2.6, 3.0), Vector3(6.6, 1.3, -9.5), wall)
 	_box(Vector3(6.2, 0.28, 3.8), Vector3(6.6, 2.75, -9.2), rust)
-	_box(Vector3(1.5, 1.1, 0.06), Vector3(5.4, 1.45, -7.97), Mats.flat(Color("3e4456")))
+	_box(Vector3(1.5, 1.1, 0.06), Vector3(5.4, 1.45, -7.97), Mats.flat(Color("3e4456"), {"glow": Color("6d7058")}))
 	_box(Vector3(0.95, 1.9, 0.06), Vector3(7.8, 0.95, -7.97), Mats.flat(Color("5a3c3a")))
 	_cyl(0.09, 0.09, 4.6, Vector3(1.9, 2.3, -7.2), metal)
-	_box(Vector3(1.9, 1.15, 0.16), Vector3(1.9, 4.6, -7.2), Mats.flat(Color("d9a441"), {"brush_scale": 1.0}))
+	_box(Vector3(1.9, 1.15, 0.16), Vector3(1.9, 4.6, -7.2), Mats.flat(Color("d9a441"), {"brush_scale": 1.0, "glow": Color("9a6420")}))
 	_box(Vector3(1.5, 0.16, 0.18), Vector3(1.9, 4.75, -7.18), rust)
 	_box(Vector3(0.9, 0.14, 0.18), Vector3(1.9, 4.42, -7.18), rust)
 	var cact := Mats.flat(Color("5d7350"), {"brush_scale": 2.0})
@@ -309,7 +558,7 @@ func _pier() -> void:
 		var s := SphereMesh.new()
 		s.radius = 0.10
 		s.height = 0.20
-		_mi(s, Mats.make("hill", {"color_a": Color("ffe2a6"), "color_b": Color("ffe2a6"), "grain": 0.0}), Vector3(x + 0.66, 3.60, -3.7), Vector3.ZERO, false)
+		_mi(s, Mats.make("hill", {"color_a": Color("e6f4f2") * 1.6, "color_b": Color("e6f4f2") * 1.6, "grain": 0.0}), Vector3(x + 0.66, 3.60, -3.7), Vector3.ZERO, false)
 	# barcos e estacas na névoa
 	for b in [[-6.0, -13.0, 1.0], [5.6, -18.0, 1.2], [13.0, -24.0, 1.4]]:
 		var p := Vector3(b[0], -1.0, b[1])
@@ -330,7 +579,7 @@ func _pier() -> void:
 	tor.ring_segments = 8
 	_mi(tor, Mats.flat(Color("c8553f")), Vector3(3.2, 0.72, -3.78), Vector3(PI / 2, 0, 0))
 	for i in 5:
-		_puff_card(Vector3(-14 + i * 7, 0.6 + i % 2, -6.0 - (i % 3) * 3.0), Vector2(16, 4.5), 0.34)
+		_puff_card(Vector3(-14 + i * 7, 0.6 + i % 2, -6.0 - (i % 3) * 3.0), Vector2(16, 4.5), 0.30)
 	_fall("dust", 14, Color("ffffff"), 0.03, Vector3(0.5, 0.05, 0))
 
 
@@ -376,11 +625,6 @@ func _fall(kind: String, n: int, c: Color, size: float, v: Vector3) -> void:
 	p.angular_velocity_min = -90.0
 	p.angular_velocity_max = 90.0
 	p.color = c
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR if kind == "leaves" else BaseMaterial3D.TRANSPARENCY_ALPHA
 	if kind == "leaves":
 		var pts := PackedVector3Array([Vector3(-0.5, 0, 0), Vector3(-0.05, 0.22, 0), Vector3(0.5, 0, 0), Vector3(-0.05, -0.22, 0)])
 		var st := SurfaceTool.new()
@@ -389,10 +633,6 @@ func _fall(kind: String, n: int, c: Color, size: float, v: Vector3) -> void:
 			st.set_normal(Vector3(0, 0, 1))
 			st.add_vertex(pts[i] * size)
 		p.mesh = st.commit()
-		m.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	else:
-		m.albedo_color = Color(1, 1, 1, 0.6)
-	p.material_override = m
+	p.material_override = Mats.make("mote", {"color_a": c, "leaf": 1.0 if kind == "leaves" else 0.0})
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(p)

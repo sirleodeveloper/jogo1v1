@@ -86,9 +86,12 @@ func _draw() -> void:
 		var c := Color("8fc0b4")
 		if o.exhausted:
 			c = Color("d9584a") if int(Time.get_ticks_msec() / 130) % 2 else Color("8c3a36")
-		elif o.stamina < 30:
+		elif not o.can_combine():
 			c = Color("e0a04c")
 		_bar(x0, y, w, s, shown[i], c)
+		# marca: abaixo dela, uma ação de cada vez
+		var mx := x0 + s * w * Sim.COMBO_STAMINA / Sim.MAX_STAMINA
+		draw_line(Vector2(mx, y - 2), Vector2(mx, y + 17), Color(Kit.CREAM, 0.85), 3.0)
 		# assaltos
 		for k in Sim.WINS_NEEDED:
 			var p := Vector2(x0 + s * (w - 14 - k * 34), 34)
@@ -104,6 +107,8 @@ func _draw() -> void:
 			st.append("perna ferida")
 		if o.exhausted:
 			st.append("sem fôlego")
+		elif not o.can_combine():
+			st.append("ofegante")
 		if not st.is_empty():
 			var t := ", ".join(st)
 			draw_string_outline(body_font, Vector2(tx, 104), t, HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 400, 20, 7, Color(0.1, 0.07, 0.09, 0.75))

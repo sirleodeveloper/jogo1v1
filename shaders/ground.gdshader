@@ -6,6 +6,9 @@ uniform vec3 color_b : source_color = vec3(0.4, 0.42, 0.2);
 uniform vec3 color_c : source_color = vec3(0.7, 0.45, 0.2);
 uniform float path = 0.0; // 0 terra, 1 asfalto com faixa, 2 tabuas
 uniform float scatter = 0.5;
+uniform sampler2D ao_tex : filter_linear, repeat_disable, hint_default_white;
+uniform vec4 ao_rect = vec4(-14.0, -13.0, 28.0, 16.2); // x, z, largura, fundo
+uniform vec4 feet[6]; // sombra de contato dos lutadores: posição e raio
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
@@ -34,5 +37,18 @@ void fragment() {
 	c *= 1.0 + (b.r - 0.5) * 0.35 + (b2.g - 0.5) * 0.22;
 	ALBEDO = c;
 	ROUGHNESS = clamp(b.r, 0.05, 1.0);
+	vec2 q = (wp.xz - ao_rect.xy) / ao_rect.zw;
+	vec2 e = smoothstep(vec2(0.0), vec2(0.04), q) * smoothstep(vec2(0.0), vec2(0.04), 1.0 - q);
+	float ao = mix(1.0, texture(ao_tex, q).r, e.x * e.y);
+	float touch = 1.0;
+	for (int i = 0; i < 6; i++) {
+		if (feet[i].w > 0.0) {
+			vec2 d = (wp.xz - feet[i].xz) / feet[i].w;
+			touch *= 1.0 - 0.62 * exp(-dot(d, d) * 1.6) * clamp(1.0 - feet[i].y * 5.0, 0.0, 1.0);
+		}
+	}
+	vec4 g = gi_read(vec3(wp.x, 0.0, wp.z), vec3(0.0, 1.0, 0.0));
+	EMISSION = ALBEDO * (g.rgb + gi_floor) * ao * touch * mix(0.6, 1.0, g.a);
+	ALBEDO *= mix(1.0, ao, 0.55) * mix(1.0, touch, 0.75);
 }
 #include "toon_light.gdshaderinc"

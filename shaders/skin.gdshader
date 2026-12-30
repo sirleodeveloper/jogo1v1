@@ -24,5 +24,6 @@ void fragment() {
 	c = mix(c, glove_color * (0.8 + b.r * 0.4), glove * smoothstep(0.3, 0.4, COLOR.r));
 	ALBEDO = c;
 	ROUGHNESS = clamp(b.r, 0.05, 1.0);
+	GI_APPLY;
 }
 #include "toon_light.gdshaderinc"

@@ -26,3 +26,15 @@
 **Músicas:** menu (violão calmo, 84 bpm), duelo A (tenso com tambor, 116 bpm), duelo B (104 bpm). Som ambiente para cada lugar. Falas: uma antes e uma depois de cada duelo da Jornada, só em texto (`game/rivals.gd`).
 
 **Depois:** partida online (a lógica já é determinística e separada da tela), versão PC.
+
+## Luz e ambiente
+
+Uma civilização que vive há muito tempo no subsolo. Não existe sol: toda luz vem de luminária industrial, lâmpada, painel ou lanterna. Sem claridade uniforme, sem cor saturada demais, sem futurismo.
+
+- **Luz refletida e oclusão:** calculadas antes, por radiosidade com 4 rebatidas, e lidas de um volume 3D.
+- **Ao vivo:** 5 luminárias por cenário com queda pela distância, duas com sombra, e o clarão das faíscas.
+- **Leve:** opção com uma sombra só, sem facho no ar nem ajuste de cor. O celular que ficar abaixo de 40 quadros por segundo passa sozinho para ela.
+
+## Fôlego
+
+O corpo desacelera junto com a barra: com ela zerada, anda a menos da metade da velocidade e golpeia mais devagar. Abaixo da marca (50) só faz uma ação por vez: não anda com a guarda erguida, não finta e não emenda esquiva em golpe.

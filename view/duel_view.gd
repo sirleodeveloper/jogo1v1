@@ -32,6 +32,8 @@ var last_step := [0, 0]
 var training_mode := 0
 var train_t := 0
 var player_input := Callable()
+var watch_t := 0.0
+var watch_n := 0
 var demo: Bot ## outro robô no lugar do jogador (testes e demonstração)
 
 
@@ -57,7 +59,24 @@ func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training:
 	_sync(0.0, 0.0)
 
 
+## Celular que não segura a luz completa passa sozinho para a leve.
+func _watch(delta: float) -> void:
+	if not Mats.full or not OS.has_feature("mobile") or sim.phase != Sim.Ph.FIGHT:
+		return
+	watch_t += delta
+	watch_n += 1
+	if watch_t > 5.0:
+		if watch_n / watch_t < 40.0:
+			Mats.full = false
+			Save.data.light = 0
+			Save.store()
+			arena.set_full(false)
+		watch_t = 0.0
+		watch_n = 0
+
+
 func _process(delta: float) -> void:
+	_watch(delta)
 	delta = minf(delta, 0.05)
 	var dt := delta
 	if stop > 0.0:
@@ -121,6 +140,7 @@ func _sync(dt: float, frac: float) -> void:
 			_snd("step", 0.35, 1.0, 3)
 		var on: bool = o.state == Sim.St.ATTACK and o.t >= o.wind * 0.80 and o.t < o.wind + o.act + o.rec * 0.25
 		trails[i].push(r.base_world, r.tip_world, on, dt)
+	arena.contact(rigs)
 
 
 func _camera(delta: float) -> void:
@@ -309,6 +329,7 @@ func _burst(p: Vector3, n: int, c: Color, c2: Color, sz: Vector2, speed: float, 
 
 
 func _sparks(p: Vector3, n: int) -> void:
+	arena.spark(p, 1.2 + n * 0.12)
 	_burst(p, n, Color("fff3c8"), Color("ff9d45"), Vector2(0.09, 0.016), 5.0, 0.35, 9.0)
 	var m := MeshInstance3D.new()
 	var q := QuadMesh.new()
@@ -329,7 +350,7 @@ func _petals(p: Vector3, n: int, dir: int) -> void:
 
 
 func _dust(p: Vector3, n: int) -> void:
-	_burst(p + Vector3(0, 0.08, 0.1), n, Color(arena.theme.ground[0]).lightened(0.25), Color(arena.theme.fog), Vector2(0.14, 0.09), 1.1, 0.5, -0.4)
+	_burst(p + Vector3(0, 0.08, 0.1), n, Color(arena.theme.ground[0]).darkened(0.35), Color(arena.theme.fog).lightened(0.12), Vector2(0.14, 0.09), 1.1, 0.5, -0.4)
 
 
 func _float(p: Vector3, t: String, c: Color) -> void:

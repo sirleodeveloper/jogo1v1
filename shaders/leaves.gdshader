@@ -21,5 +21,6 @@ void fragment() {
 	ALBEDO = mix(color_b, color_a, clamp(t.r * 0.9 + vr * 0.5 - 0.1, 0.0, 1.0)) * (0.75 + t.r * 0.5);
 	ROUGHNESS = clamp(t.r, 0.05, 1.0);
 	if (!FRONT_FACING) NORMAL = -NORMAL;
+	GI_APPLY;
 }
 #include "toon_light.gdshaderinc"

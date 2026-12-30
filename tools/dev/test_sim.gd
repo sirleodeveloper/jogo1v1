@@ -59,6 +59,27 @@ func _init() -> void:
 	ok("feint" in types(ev) and s.f[1].wounds == 0, "finta cancela o golpe")
 	var li := A.stats(bd("jian", "vento", 0).sword, "vento"); var he := A.stats(bd("montante", "pedra", 4).sword, "pedra")
 	ok(li.time < he.time * 0.65 and he.cut > li.cut * 1.6, "leve %.2f/%.2f x pesada %.2f/%.2f (tempo/dano)" % [li.time, li.cut, he.time, he.cut])
+	# folego: velocidade cai aos poucos e, cansado, uma acao de cada vez
+	var walk := func(st: float, bits: int) -> float:
+		var q := fresh(); q.f[0].x = 0.0; q.f[1].x = 3.0
+		for i in 30: q.f[0].stamina = st; q.step(bits, 0)
+		return absf(q.f[0].x)
+	var ws := [100.0, 70.0, 45.0, 20.0, 1.0].map(func(st): return walk.call(st, Sim.LEFT))
+	var falls := true
+	for i in 4: falls = falls and ws[i + 1] < ws[i] - 0.02
+	ok(falls and ws[4] < ws[0] * 0.6, "andar fica mais lento conforme o folego cai: %s" % [ws.map(func(v): return snappedf(v / ws[0], 0.01))])
+	ok(walk.call(100.0, Sim.LEFT | Sim.BLOCK) > 0.1, "inteiro, recua com a guarda erguida")
+	ok(walk.call(45.0, Sim.LEFT | Sim.BLOCK) < 0.04, "cansado, nao recua defendendo")
+	var spd := func(st: float, bits: int) -> int:
+		var q := fresh(); q.f[0].stamina = st; q.step(bits, 0); return q.f[0].dur
+	ok(spd.call(30.0, Sim.ATTACK) > spd.call(100.0, Sim.ATTACK), "golpe cansado demora mais")
+	var fe := func(st: float) -> bool:
+		var q := fresh(); var out := false
+		for i in 12:
+			q.f[0].stamina = st; q.step(Sim.ATTACK if i < 2 else (Sim.BLOCK if i > 3 else 0), 0)
+			out = out or "feint" in types(q.events)
+		return out
+	ok(fe.call(90.0) and not fe.call(40.0), "cansado, nao finta")
 	# mesmo resultado com as mesmas entradas
 	var h := []
 	for k in 2:

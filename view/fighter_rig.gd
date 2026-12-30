@@ -148,6 +148,10 @@ func _dress(body: Node3D, look: Dictionary) -> void:
 				mi.material_override = Mats.make("hair", {"color_a": hair})
 		else:
 			mi.queue_free()
+		if mi.material_override is ShaderMaterial:
+			mi.material_override.set_shader_parameter("fill", 2.2)
+			mi.material_override.set_shader_parameter("gain", 1.35)
+			mi.material_override.set_shader_parameter("rim_amount", 0.6)
 
 
 # ---------------------------------------------------------------- animação

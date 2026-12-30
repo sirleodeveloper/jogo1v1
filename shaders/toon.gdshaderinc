@@ -1,7 +1,8 @@
 uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
-uniform vec3 shade_tint : source_color = vec3(0.60, 0.52, 0.66);
+uniform float gain = 1.0; // lutadores recebem um pouco mais, para o golpe ficar legível
 uniform float rim_amount = 0.35;
 uniform float spec_amount = 0.0;
+#include "gi.gdshaderinc"
 varying vec3 lpos;
 varying vec3 lnor;
 vec3 tri_brush(vec3 p, vec3 n) {

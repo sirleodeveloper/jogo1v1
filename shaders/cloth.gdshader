@@ -8,6 +8,7 @@ uniform vec3 color_in : source_color = vec3(0.8, 0.8, 0.8); // abertura da frent
 uniform float open_front = 0.0; // 0 fechada .. 1 aberta
 uniform float pattern = 0.0; // 1 xadrez, 2 listras
 uniform float brush_scale = 3.0;
+uniform vec3 glow : source_color = vec3(0.0); // janela ou placa acesa por dentro
 void vertex() { lpos = VERTEX; lnor = NORMAL; }
 void fragment() {
 	vec3 b = tri_brush(lpos * brush_scale, lnor);
@@ -33,5 +34,7 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = clamp(b.r, 0.05, 1.0);
 	if (!FRONT_FACING) { NORMAL = -NORMAL; ALBEDO *= 0.6; }
+	EMISSION = glow * (0.45 + b.r * 0.4 + 0.5 * smoothstep(-0.4, 0.6, lpos.y));
+	GI_APPLY;
 }
 #include "toon_light.gdshaderinc"

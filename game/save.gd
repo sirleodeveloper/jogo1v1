@@ -22,6 +22,7 @@ static func load_all() -> void:
 		"arena": clampi(int(raw.get("arena", 0)), 0, 2),
 		"music": clampf(float(raw.get("music", 0.7)), 0, 1),
 		"sfx": clampf(float(raw.get("sfx", 0.9)), 0, 1),
+		"light": clampi(int(raw.get("light", 1)), 0, 1),
 		"vibrate": bool(raw.get("vibrate", true)),
 		"seen_help": bool(raw.get("seen_help", false)),
 		"wins": int(raw.get("wins", 0)), "losses": int(raw.get("losses", 0)),

@@ -48,21 +48,21 @@
     "semantic_hash": ""
   },
   "version.json": {
-    "mtime": 1798633525.2534306,
-    "seen": 1798633580.372882,
+    "mtime": 1798633586.7275693,
+    "seen": 1798637451.7468383,
     "ast_hash": "03d73e6d2db9da909bd482039a0ffe42",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798633489.2926233,
-    "seen": 1798633519.0201025,
-    "ast_hash": "dd4eb99538209b07f3af78a9c7ca7e69",
+    "mtime": 1798637441.5350742,
+    "seen": 1798637451.7468426,
+    "ast_hash": "34dbbf71e8f644c9096e134d4667ae39",
     "semantic_hash": ""
   },
   "design/brief.md": {
-    "mtime": 1798633415.7460382,
-    "seen": 1798633447.7522533,
-    "ast_hash": "007c959486de2a7f86eec8a51e66bb32",
+    "mtime": 1798637441.5358531,
+    "seen": 1798637451.7468452,
+    "ast_hash": "350b4baa02def50f4ce2cbd19195173e",
     "semantic_hash": ""
   },
   ".claude/settings.json": {
@@ -81,6 +81,18 @@
     "mtime": 1798633489.2915854,
     "seen": 1798633519.0201006,
     "ast_hash": "8720bffd1a4eabff52adb0a5f5404b9e",
+    "semantic_hash": ""
+  },
+  "tools/build_light.py": {
+    "mtime": 1798637049.8731146,
+    "seen": 1798637451.7468157,
+    "ast_hash": "c37bf1a34b4462015a6ce7638c3fadf7",
+    "semantic_hash": ""
+  },
+  "updates/version.json": {
+    "mtime": 1798633596.282255,
+    "seen": 1798637451.746836,
+    "ast_hash": "67ffb6865102a9dc9859a879267d4cdf",
     "semantic_hash": ""
   }
 }

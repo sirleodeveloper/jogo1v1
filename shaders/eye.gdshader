@@ -14,5 +14,6 @@ void fragment() {
 	c *= mix(0.55, 1.0, smoothstep(-0.55, -0.1, p.y));
 	ALBEDO = c;
 	ROUGHNESS = 0.5;
+	GI_APPLY;
 }
 #include "toon_light.gdshaderinc"

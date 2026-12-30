@@ -11,7 +11,8 @@ void fragment() {
 	c *= 1.0 + (b.r - 0.5) * 0.25;
 	ALBEDO = c;
 	float gl = smoothstep(0.55, 0.95, abs(dot(reflect(-VIEW, NORMAL), normalize((VIEW_MATRIX * vec4(0.3, 0.8, 0.5, 0.0)).xyz))));
-	EMISSION = color_a * (gl * 0.35 + 0.10) + vec3(1.0, 0.8, 0.5) * heat;
+	EMISSION = color_a * (gl * 0.22 + 0.05) + vec3(1.0, 0.8, 0.5) * heat;
 	ROUGHNESS = clamp(b.r, 0.05, 1.0);
+	GI_APPLY;
 }
 #include "toon_light.gdshaderinc"

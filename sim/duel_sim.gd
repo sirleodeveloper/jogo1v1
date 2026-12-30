@@ -18,6 +18,11 @@ enum Ph { INTRO, FIGHT, ROUND_END, MATCH_END }
 const ARENA := 4.6
 const BODY_GAP := 1.08
 const MAX_STAMINA := 100.0
+const COMBO_STAMINA := 50.0 ## abaixo disso o corpo só faz uma coisa de cada vez
+const SLOW_FROM := 85.0 ## acima disso ainda está inteiro
+const SLOW_WALK := 0.52 ## andar com o fôlego zerado
+const SLOW_DODGE := 0.72
+const SLOW_ATTACK := 1.16 ## tempo do golpe com o fôlego zerado
 const ROUND_LIMIT := 40 * 60 ## depois disso todo golpe limpo é fatal
 const WINS_NEEDED := 2
 
@@ -49,6 +54,7 @@ class Fighter:
 	var block_lock := 0
 	var stun := 0
 	var dodge_dir := Vector2.ZERO
+	var dodge_k := 1.0
 	var stamina := 100.0
 	var regen_wait := 0
 	var exhausted := false
@@ -70,6 +76,14 @@ class Fighter:
 		if t < wind:
 			return "wind"
 		return "act" if t < wind + act else "rec"
+
+	## 0 sem fôlego, 1 inteiro. Cai aos poucos, junto com a barra.
+	func breath() -> float:
+		return clampf(stamina / SLOW_FROM, 0.0, 1.0)
+
+	## Ainda consegue juntar duas ações (andar com a guarda, emendar passo e golpe, fintar)?
+	func can_combine() -> bool:
+		return stamina >= COMBO_STAMINA and not exhausted
 
 
 var f: Array[Fighter] = []
@@ -234,15 +248,16 @@ func _update(i: int, now: int) -> void:
 			elif not (now & BLOCK):
 				_enter(o, St.IDLE)
 				o.block_lock = 14
-			else:
+			elif o.can_combine():
 				_walk(o, now, 0.42)
+			# cansado, defender é defender: os pés ficam no lugar
 		St.ATTACK:
 			_update_attack(i, now)
 		St.DODGE:
 			_update_dodge(o)
 			if o.t >= o.dur:
 				_enter(o, St.IDLE)
-			elif o.t > o.dur * 0.72 and o.buf == "attack":
+			elif o.can_combine() and o.t > o.dur * 0.72 and o.buf == "attack":
 				_try_action(i, now)
 		St.STAGGER, St.HURT:
 			if o.t >= o.dur:
@@ -263,13 +278,13 @@ func _walk(o: Fighter, now: int, k: float) -> void:
 	var d := int((now & RIGHT) != 0) - int((now & LEFT) != 0)
 	if d == 0:
 		return
-	var sp: float = 0.034 * o.stats.move * k
+	var sp: float = 0.034 * o.stats.move * k * lerpf(SLOW_WALK, 1.0, o.breath())
 	if d != o.facing:
 		sp *= 0.80
 	if o.leg_wound:
 		sp *= 0.72
 	if o.exhausted:
-		sp *= 0.80
+		sp *= 0.85
 	o.vel = d * sp
 	o.x += o.vel
 
@@ -306,13 +321,14 @@ func _try_action(i: int, now: int) -> bool:
 func _start_attack(i: int, atk: String) -> void:
 	var o := f[i]
 	var a: Dictionary = ATTACKS[atk]
-	var chained := o.state == St.ATTACK or o.state == St.BLOCK or o.state == St.DODGE
+	var chained := o.can_combine() and (o.state == St.ATTACK or o.state == St.BLOCK or o.state == St.DODGE)
+	var slow := lerpf(SLOW_ATTACK, 1.0, o.breath())
 	var fresh := _spend(o, a.cost * o.stats.cost)
-	var k: float = o.stats.time
+	var k: float = o.stats.time * slow
 	if o.arm_wound:
 		k *= 1.16
 	if not fresh:
-		k *= 1.30
+		k *= 1.22
 	var kw := k * (0.86 if chained else 1.0)
 	if atk == "thrust" and o.stats.thrust_reach > 0.0:
 		kw *= 0.92
@@ -333,7 +349,7 @@ func _update_attack(i: int, now: int) -> void:
 	var o := f[i]
 	var a: Dictionary = ATTACKS[o.attack]
 	# finta: largar o golpe no começo da preparação
-	if o.t < o.wind * 0.45 and (now & BLOCK) and not (o.prev & BLOCK):
+	if o.can_combine() and o.t < o.wind * 0.45 and (now & BLOCK) and not (o.prev & BLOCK):
 		events.append({"type": "feint", "who": i})
 		_enter_block(o, now)
 		return
@@ -353,6 +369,7 @@ func _update_attack(i: int, now: int) -> void:
 
 func _start_dodge(i: int, bits: int) -> void:
 	var o := f[i]
+	o.dodge_k = lerpf(SLOW_DODGE, 1.0, o.breath())
 	var fresh := _spend(o, 19.0 * o.stats.dodge_cost)
 	var d := Vector2.ZERO
 	var fwd := RIGHT if o.facing > 0 else LEFT
@@ -372,7 +389,7 @@ func _start_dodge(i: int, bits: int) -> void:
 
 func _update_dodge(o: Fighter) -> void:
 	var p := float(o.t) / o.dur
-	var k: float = (0.82 if o.leg_wound else 1.0) * lerpf(1.0, o.stats.move, 0.5)
+	var k: float = (0.82 if o.leg_wound else 1.0) * lerpf(1.0, o.stats.move, 0.5) * o.dodge_k
 	var bell := sin(PI * minf(1.0, p * 1.25))
 	if o.dodge_dir.y != 0.0:
 		o.lane = o.dodge_dir.y * 0.62 * sin(PI * minf(1.0, p * 1.05)) * k

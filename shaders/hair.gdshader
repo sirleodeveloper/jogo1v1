@@ -10,5 +10,6 @@ void fragment() {
 	c += color_a * smoothstep(0.62, 0.95, COLOR.b) * 0.30;
 	ALBEDO = c;
 	ROUGHNESS = clamp(b.g, 0.05, 1.0);
+	GI_APPLY;
 }
 #include "toon_light.gdshaderinc"

@@ -17,6 +17,7 @@ Baixe e instale o [um-golpe.apk](https://github.com/sirleodeveloper/jogo1v1/raw/
 ## Pastas
 - `sim/`: regras do duelo, robô e conta das espadas. Não depende da tela.
 - `view/`: personagens, espada, câmera, cenários. `shaders/`: visual pintado.
+- `view/lights.gd`: todas as luminárias. A luz refletida e a oclusão são calculadas por `tools/build_light.py` e ficam em `assets/light/`. **Mexeu nas lâmpadas ou nos objetos do cenário, rode esse script de novo** (cerca de 40 s; precisa de `numpy` e `scipy`).
 - `ui/`, `game/`: controles, telas, som, progresso, rivais.
 - `boot.gd`: atualização. É a única parte que só muda com APK novo.
 - `tools/`: geradores de arte e som, testes e publicação. `design/brief.md`: o projeto em uma página.

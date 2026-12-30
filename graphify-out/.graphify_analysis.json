@@ -2,11 +2,17 @@
   "communities": {
     "0": [
       "concurrent_futures",
+      "glob",
+      "json",
       "math",
       "numpy",
+      "os",
       "pil",
+      "re",
+      "scipy",
       "subprocess",
       "sys",
+      "tempfile",
       "tools_build_audio",
       "tools_build_audio_boom",
       "tools_build_audio_filt",
@@ -25,6 +31,18 @@
       "tools_build_audio_track_put",
       "tools_build_audio_verb",
       "tools_build_audio_whoosh",
+      "tools_build_light",
+      "tools_build_light_bake",
+      "tools_build_light_bake_radiance",
+      "tools_build_light_cell",
+      "tools_build_light_direct",
+      "tools_build_light_march",
+      "tools_build_light_points",
+      "tools_build_light_rationale_2",
+      "tools_build_light_rationale_25",
+      "tools_build_light_rationale_38",
+      "tools_build_light_rationale_51",
+      "tools_build_light_sphere",
       "tools_build_textures",
       "tools_build_textures_bar",
       "tools_build_textures_blobs",
@@ -32,7 +50,12 @@
       "tools_build_textures_rationale_2",
       "tools_build_textures_rationale_64",
       "tools_build_textures_strokes",
-      "tools_dev_sheet"
+      "tools_dev_sheet",
+      "tools_mapa",
+      "tools_mapa_link",
+      "tools_mapa_node",
+      "tools_mapa_rationale_2",
+      "zlib"
     ],
     "1": [
       "game_audio",
@@ -80,6 +103,7 @@
       "game_main_unhandled_key_input",
       "game_main_version_name",
       "game_rivals",
+      "game_save",
       "game_save_build",
       "game_save_store",
       "sim_arsenal_bars",
@@ -102,6 +126,8 @@
       "sim_duel_sim",
       "sim_duel_sim_advance_passive",
       "sim_duel_sim_attack_from_dir",
+      "sim_duel_sim_breath",
+      "sim_duel_sim_can_combine",
       "sim_duel_sim_clash",
       "sim_duel_sim_distance",
       "sim_duel_sim_e_factor",
@@ -138,13 +164,16 @@
       "tools_dev_test_sim_ok",
       "tools_dev_test_sim_play",
       "tools_dev_test_sim_types",
+      "ui_hud",
+      "ui_hud_bar",
+      "ui_hud_draw",
+      "ui_hud_process",
+      "ui_hud_ready",
+      "ui_hud_say",
+      "view_duel_view_tick",
       "view_duel_view_train_bot"
     ],
     "3": [
-      "glob",
-      "json",
-      "os",
-      "re",
       "struct",
       "tools_build_character",
       "tools_build_character_bone_of",
@@ -184,11 +213,7 @@
       "tools_build_character_smooth",
       "tools_build_character_sstep",
       "tools_build_character_target",
-      "tools_build_character_unit",
-      "tools_mapa",
-      "tools_mapa_link",
-      "tools_mapa_node",
-      "tools_mapa_rationale_2"
+      "tools_build_character_unit"
     ],
     "4": [
       "readme",
@@ -200,18 +225,79 @@
       "readme_um_golpe"
     ],
     "5": [
+      "shaders_glow",
+      "shaders_ground",
+      "shaders_hill",
+      "shaders_leaves",
+      "shaders_mote",
+      "shaders_sky",
+      "shaders_trail",
+      "shaders_water",
+      "tools_dev_arena_dump",
+      "tools_dev_arena_dump_init",
+      "tools_dev_light_dump",
+      "tools_dev_light_dump_init",
+      "view_arena",
+      "view_arena_box",
+      "view_arena_build",
+      "view_arena_cap",
+      "view_arena_cards",
+      "view_arena_cyl",
+      "view_arena_fall",
+      "view_arena_fixture",
+      "view_arena_forest",
+      "view_arena_ground",
+      "view_arena_halo",
+      "view_arena_hill",
+      "view_arena_lights",
+      "view_arena_lit",
+      "view_arena_load_light",
+      "view_arena_mi",
+      "view_arena_motes",
+      "view_arena_pier",
+      "view_arena_process",
+      "view_arena_puff_card",
+      "view_arena_quad",
+      "view_arena_ready",
+      "view_arena_reflections",
+      "view_arena_road",
+      "view_arena_rock",
+      "view_arena_scatter",
+      "view_arena_set_full",
+      "view_arena_shadow_atlas",
+      "view_arena_tree",
+      "view_lights",
+      "view_mats",
+      "view_mats_flat",
+      "view_mats_make",
+      "view_trail",
+      "view_trail_push",
+      "view_trail_ready"
+    ],
+    "6": [
       "game_main_process",
+      "game_save_guard_look",
+      "game_save_load_all",
       "shaders_cloth",
       "shaders_eye",
       "shaders_hair",
       "shaders_skin",
       "shaders_slash",
+      "sim_arsenal",
+      "sim_arsenal_default_look",
+      "sim_arsenal_default_sword",
+      "sim_arsenal_fix",
+      "sim_arsenal_stats",
+      "tools_dev_arena_prev",
+      "tools_dev_arena_prev_ready",
+      "tools_dev_poses",
+      "tools_dev_poses_ready",
+      "view_arena_contact",
       "view_fighter_rig",
       "view_fighter_rig_add_wound",
       "view_fighter_rig_animate",
       "view_fighter_rig_arm",
       "view_fighter_rig_child",
-      "view_fighter_rig_clear_wounds",
       "view_fighter_rig_dress",
       "view_fighter_rig_ease_io",
       "view_fighter_rig_ease_out",
@@ -219,7 +305,6 @@
       "view_fighter_rig_feet",
       "view_fighter_rig_frame",
       "view_fighter_rig_ik",
-      "view_fighter_rig_impact",
       "view_fighter_rig_limb",
       "view_fighter_rig_place_sword",
       "view_fighter_rig_setup",
@@ -231,40 +316,9 @@
       "view_poses_mix",
       "view_poses_over"
     ],
-    "6": [
-      "shaders_ground",
-      "shaders_hill",
-      "shaders_leaves",
-      "shaders_sky",
-      "shaders_trail",
-      "shaders_water",
-      "view_arena",
-      "view_arena_box",
-      "view_arena_build",
-      "view_arena_cap",
-      "view_arena_cards",
-      "view_arena_cyl",
-      "view_arena_fall",
-      "view_arena_forest",
-      "view_arena_ground",
-      "view_arena_hill",
-      "view_arena_mi",
-      "view_arena_pier",
-      "view_arena_puff_card",
-      "view_arena_quad",
-      "view_arena_road",
-      "view_arena_rock",
-      "view_arena_scatter",
-      "view_arena_tree",
-      "view_mats",
-      "view_mats_flat",
-      "view_mats_make",
-      "view_trail",
-      "view_trail_push",
-      "view_trail_ready"
-    ],
     "7": [
       "shaders_flash",
+      "view_arena_spark",
       "view_duel_view",
       "view_duel_view_burst",
       "view_duel_view_buzz",
@@ -281,7 +335,9 @@
       "view_duel_view_sparks",
       "view_duel_view_start",
       "view_duel_view_sync",
-      "view_duel_view_tick"
+      "view_duel_view_watch",
+      "view_fighter_rig_clear_wounds",
+      "view_fighter_rig_impact"
     ],
     "8": [
       "boot",
@@ -299,21 +355,20 @@
     ],
     "9": [
       "design_brief",
+      "design_brief_fôlego",
+      "design_brief_luz_e_ambiente",
       "design_brief_um_golpe_nome_provisório"
     ],
     "10": [
-      "game_save",
-      "game_save_guard_look",
-      "game_save_load_all",
-      "sim_arsenal",
-      "sim_arsenal_default_look",
-      "sim_arsenal_default_sword",
-      "sim_arsenal_fix",
-      "sim_arsenal_stats",
-      "tools_dev_arena_prev",
-      "tools_dev_arena_prev_ready",
-      "tools_dev_poses",
-      "tools_dev_poses_ready"
+      "shaders_blade",
+      "view_sword_mesh",
+      "view_sword_mesh_ball",
+      "view_sword_mesh_blade",
+      "view_sword_mesh_bow",
+      "view_sword_mesh_build",
+      "view_sword_mesh_crescent",
+      "view_sword_mesh_mi",
+      "view_sword_mesh_tube"
     ],
     "11": [
       "tools_dev_snap",
@@ -332,22 +387,6 @@
       "tools_release_sh__entry"
     ],
     "15": [
-      "shaders_blade",
-      "view_sword_mesh",
-      "view_sword_mesh_ball",
-      "view_sword_mesh_blade",
-      "view_sword_mesh_bow",
-      "view_sword_mesh_build",
-      "view_sword_mesh_crescent",
-      "view_sword_mesh_mi",
-      "view_sword_mesh_tube"
-    ],
-    "16": [
-      "claude",
-      "claude_graphify",
-      "claude_jogo"
-    ],
-    "17": [
       "ui_touch",
       "ui_touch_draw",
       "ui_touch_input",
@@ -358,7 +397,12 @@
       "ui_touch_sword",
       "ui_touch_update"
     ],
-    "18": [
+    "16": [
+      "claude",
+      "claude_graphify",
+      "claude_jogo"
+    ],
+    "17": [
       "tools_dev_test_touch",
       "tools_dev_test_touch_dr",
       "tools_dev_test_touch_fr",
@@ -367,22 +411,14 @@
       "tools_dev_test_touch_run",
       "tools_dev_test_touch_t"
     ],
-    "19": [
-      "ui_hud",
-      "ui_hud_bar",
-      "ui_hud_draw",
-      "ui_hud_process",
-      "ui_hud_ready",
-      "ui_hud_say"
-    ],
-    "20": [
+    "18": [
       "ui_bars",
       "ui_bars_draw",
       "ui_bars_init",
       "ui_bars_process",
       "ui_bars_stroke"
     ],
-    "21": [
+    "19": [
       "tools_dev_tour",
       "tools_dev_tour_ready",
       "tools_dev_tour_shot",
@@ -390,28 +426,26 @@
     ]
   },
   "cohesion": {
-    "0": 0.15524193548387097,
-    "1": 0.12406015037593984,
-    "2": 0.1111111111111111,
-    "3": 0.06382978723404255,
+    "0": 0.08148148148148149,
+    "1": 0.12220205686630368,
+    "2": 0.08665269042627533,
+    "3": 0.08076923076923077,
     "4": 0.2857142857142857,
-    "5": 0.11954022988505747,
-    "6": 0.1724137931034483,
-    "7": 0.22875816993464052,
+    "5": 0.10372340425531915,
+    "6": 0.09615384615384616,
+    "7": 0.1761904761904762,
     "8": 0.4090909090909091,
-    "9": 1.0,
-    "10": 0.3181818181818182,
+    "9": 0.5,
+    "10": 0.4444444444444444,
     "11": 1.0,
     "12": 1.0,
     "13": 1.0,
     "14": 1.0,
-    "15": 0.4444444444444444,
+    "15": 0.3055555555555556,
     "16": 0.6666666666666666,
-    "17": 0.3055555555555556,
-    "18": 0.47619047619047616,
-    "19": 0.4,
-    "20": 0.5,
-    "21": 0.8333333333333334
+    "17": 0.47619047619047616,
+    "18": 0.5,
+    "19": 0.8333333333333334
   },
   "gods": [
     {
@@ -425,8 +459,18 @@
       "degree": 17
     },
     {
+      "id": "view_mats_make",
+      "label": "make()",
+      "degree": 17
+    },
+    {
       "id": "game_main_menu",
       "label": "menu()",
+      "degree": 15
+    },
+    {
+      "id": "view_arena_build",
+      "label": "build()",
       "degree": 15
     },
     {
@@ -452,16 +496,6 @@
     {
       "id": "game_main_quick",
       "label": "quick()",
-      "degree": 13
-    },
-    {
-      "id": "view_fighter_rig_animate",
-      "label": "animate()",
-      "degree": 13
-    },
-    {
-      "id": "view_duel_view_event",
-      "label": "_event()",
       "degree": 13
     }
   ],
@@ -500,15 +534,15 @@
       "why": "connects across different repos/directories; bridges separate communities"
     },
     {
-      "source": "_process()",
-      "target": "animate()",
+      "source": "options()",
+      "target": "set_full()",
       "source_files": [
         "game/main.gd",
-        "view/fighter_rig.gd"
+        "view/arena.gd"
       ],
       "confidence": "EXTRACTED",
       "relation": "calls",
-      "why": "connects across different repos/directories; peripheral node `_process()` unexpectedly reaches hub `animate()`"
+      "why": "connects across different repos/directories; bridges separate communities"
     },
     {
       "source": "forge()",
@@ -526,7 +560,7 @@
     {
       "type": "bridge_node",
       "question": "Why does `build()` connect `build` to `numpy`?",
-      "why": "High betweenness centrality (0.025) - this node is a cross-community bridge."
+      "why": "High betweenness centrality (0.024) - this node is a cross-community bridge."
     },
     {
       "type": "verify_inferred",
@@ -535,28 +569,28 @@
     },
     {
       "type": "low_cohesion",
+      "question": "Should `numpy` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.08148148148148149 - nodes in this community are weakly interconnected."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `make()` connect `arena.gd` to `fighter_rig.gd`, `duel_view.gd`, `sword_mesh.gd`?",
+      "why": "High betweenness centrality (0.014) - this node is a cross-community bridge."
+    },
+    {
+      "type": "low_cohesion",
       "question": "Should `main.gd` be split into smaller, more focused modules?",
-      "why": "Cohesion score 0.12406015037593984 - nodes in this community are weakly interconnected."
+      "why": "Cohesion score 0.12220205686630368 - nodes in this community are weakly interconnected."
     },
     {
       "type": "bridge_node",
       "question": "Why does `_dress()` connect `fighter_rig.gd` to `arena.gd`?",
-      "why": "High betweenness centrality (0.017) - this node is a cross-community bridge."
+      "why": "High betweenness centrality (0.014) - this node is a cross-community bridge."
     },
     {
       "type": "low_cohesion",
       "question": "Should `duel_sim.gd` be split into smaller, more focused modules?",
-      "why": "Cohesion score 0.1111111111111111 - nodes in this community are weakly interconnected."
-    },
-    {
-      "type": "bridge_node",
-      "question": "Why does `build()` connect `arena.gd` to `arsenal.gd`?",
-      "why": "High betweenness centrality (0.012) - this node is a cross-community bridge."
-    },
-    {
-      "type": "low_cohesion",
-      "question": "Should `build` be split into smaller, more focused modules?",
-      "why": "Cohesion score 0.06382978723404255 - nodes in this community are weakly interconnected."
+      "why": "Cohesion score 0.08665269042627533 - nodes in this community are weakly interconnected."
     }
   ]
 }

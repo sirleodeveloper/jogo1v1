@@ -131,7 +131,7 @@ func think(sim: Sim) -> int:
 				a = "low"
 			elif e.state == Sim.St.BLOCK and e.guard_low and opts.has("over"):
 				a = "over"
-			if rng.randf() < lv.feint:
+			if o.can_combine() and rng.randf() < lv.feint:
 				feint_at = roundi(Sim.ATTACKS[a].wind * o.stats.time * 0.35)
 			return _attack(sim, o, a, fwd)
 	if wander <= 0:

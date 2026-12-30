@@ -12,6 +12,7 @@ const Bars = preload("res://ui/bars.gd")
 const Touch = preload("res://ui/touch.gd")
 const Hud = preload("res://ui/hud.gd")
 const Arena = preload("res://view/arena.gd")
+const Mats = preload("res://view/mats.gd")
 const Rig = preload("res://view/fighter_rig.gd")
 const SwordMesh = preload("res://view/sword_mesh.gd")
 const DuelView = preload("res://view/duel_view.gd")
@@ -36,6 +37,7 @@ var fade: ColorRect
 func _ready() -> void:
 	randomize()
 	Save.load_all()
+	Mats.full = Save.data.light == 1
 	audio = Audio.new()
 	add_child(audio)
 	add_child(layer)
@@ -155,7 +157,16 @@ func _stage() -> void:
 		var turn := Node3D.new()
 		world.add_child(turn)
 		turn.position = Vector3(20, 1.4, 0)
-		stage = {"rig": rig, "cam": cam, "turn": turn, "o": Sim.Fighter.new(), "yaw": 0.25, "auto": true}
+		# lâmpada da bancada, para a tela da espada
+		var bench := SpotLight3D.new()
+		bench.position = Vector3(18.7, 3.4, 2.6)
+		bench.spot_range = 9.0
+		bench.spot_angle = 55.0
+		bench.light_color = Color("ffd9ac")
+		bench.light_energy = 4.5
+		world.add_child(bench)
+		bench.look_at(Vector3(20, 1.3, 0))
+		stage = {"rig": rig, "cam": cam, "turn": turn, "o": Sim.Fighter.new(), "yaw": 0.25, "auto": true, "arena": ar}
 		_refresh_rig()
 	audio.set_music("music_menu")
 	audio.set_ambience("amb_clareira")
@@ -192,6 +203,7 @@ func _process(d: float) -> void:
 	stage.o.t += 1
 	stage.rig.rotation.y = lerp_angle(stage.rig.rotation.y, stage.yaw, k)
 	stage.rig.animate(stage.o, 1.0, d)
+	stage.arena.contact([stage.rig])
 	stage.turn.rotation.y = sin(t * 0.7) * 0.7
 
 
@@ -292,7 +304,7 @@ func help() -> void:
 		["Aparar", "Aperte bloquear no instante do golpe. O rival fica aberto por um momento."],
 		["Esquivar", "Para trás: recuo. Para a frente: avanço. Para cima ou para baixo: passo para o lado, que escapa do corte alto e da estocada, mas não do corte lateral."],
 		["Fintar", "Aperte bloquear logo depois de atacar para desistir do golpe."],
-		["Fôlego", "Atacar, bloquear e esquivar cansam. Sem fôlego a guarda quebra e o golpe sai fraco."],
+		["Fôlego", "Cansado, você anda e golpeia mais devagar. Abaixo da marca na barra, só dá para fazer uma ação por vez."],
 		["Ferimento", "Golpe forte ou bem colocado mata na hora. Golpe fraco fere braço ou perna; o segundo sempre decide."],
 	]:
 		var h := HBoxContainer.new()
@@ -323,6 +335,11 @@ func options() -> void:
 	v.add_child(Kit.stepper("Sons", pct.call("sfx"), chg.call("sfx")))
 	v.add_child(Kit.stepper("Vibração", func() -> String: return "Ligada" if Save.data.vibrate else "Desligada", func(_d: int) -> void:
 		Save.data.vibrate = not Save.data.vibrate
+		_tap()))
+	v.add_child(Kit.stepper("Luz", func() -> String: return "Completa" if Save.data.light else "Leve", func(_d: int) -> void:
+		Save.data.light = 1 - Save.data.light
+		Mats.full = Save.data.light == 1
+		stage.arena.set_full(Mats.full)
 		_tap()))
 	v.add_child(Kit.label("Vitórias %d   Derrotas %d" % [Save.data.wins, Save.data.losses], 20, Kit.DIM))
 	var c := Kit.label("Versão %s. Arte, sons e código feitos com apoio de IA. Base dos corpos: MakeHuman (CC0). Letras: Caveat Brush e Nunito Sans (OFL)." % version_name(), 17, Kit.DIM)

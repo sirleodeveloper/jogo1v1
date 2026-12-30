@@ -1,29 +1,31 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, cull_disabled, shadows_disabled;
+// teto da caverna: rocha quase no escuro, com um resto de claridade das luzes distantes perto do horizonte
 uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
-uniform vec3 top : source_color = vec3(0.3, 0.4, 0.6);
-uniform vec3 mid : source_color = vec3(0.9, 0.6, 0.45);
-uniform vec3 low : source_color = vec3(1.0, 0.85, 0.6);
-uniform vec3 cloud : source_color = vec3(1.0, 0.75, 0.6);
-uniform vec2 sun = vec2(0.62, 0.62);
-uniform float sun_size = 0.03;
-uniform vec3 sun_color : source_color = vec3(1.0, 0.95, 0.8);
-uniform float cloud_amount = 0.5;
+uniform vec3 top : source_color = vec3(0.03, 0.03, 0.04);
+uniform vec3 mid : source_color = vec3(0.09, 0.08, 0.08);
+uniform vec3 low : source_color = vec3(0.20, 0.15, 0.11);
+uniform vec2 town = vec2(0.6, 0.72); // de onde vem a claridade
 void fragment() {
 	vec2 u = UV;
-	float asp = 2.4;
 	vec3 b = texture(brush, u * vec2(3.0, 1.6)).rgb;
-	vec3 b2 = texture(brush, u * vec2(7.0, 3.0) + 0.3).rgb;
-	float y = u.y + (b.r - 0.5) * 0.05;
-	vec3 c = mix(top, mid, smoothstep(0.05, 0.55, y));
-	c = mix(c, low, smoothstep(0.45, 0.80, y));
-	float n = texture(brush, u * vec2(1.3, 2.6) + vec2(TIME * 0.0012, 0.0)).b * 0.65 + texture(brush, u * vec2(3.1, 6.5) + vec2(TIME * 0.002, 0.2)).b * 0.35;
-	n += (b.r - 0.5) * 0.22 + (b2.g - 0.5) * 0.10;
-	float cl = smoothstep(0.62 - cloud_amount * 0.25, 0.74 - cloud_amount * 0.2, n) * smoothstep(0.78, 0.35, u.y);
-	c = mix(c, cloud, cl * 0.75);
-	c = mix(c, cloud * 1.12, cl * smoothstep(0.70, 0.80, n) * 0.6);
-	float d = length((u - sun) * vec2(asp, 1.0)) + (b2.g - 0.5) * 0.004;
-	c += sun_color * exp(-d * 5.5) * 0.38;
-	c = mix(c, sun_color * 1.15, 1.0 - smoothstep(sun_size, sun_size + 0.004, d));
+	vec3 b2 = texture(brush, u * vec2(8.0, 5.0) + 0.3).rgb;
+	float y = u.y + (b.r - 0.5) * 0.10 + (b2.g - 0.5) * 0.03;
+	vec3 c = mix(top, mid, smoothstep(0.25, 0.62, y));
+	c = mix(c, low, smoothstep(0.55, 0.80, y));
+	float ridge = texture(brush, vec2(u.x * 3.0 + b2.r * 0.03, u.y * 5.0 + b.g * 0.12)).b;
+	c *= 0.80 + 0.28 * smoothstep(0.30, 0.72, ridge);
+	c += low * 0.75 * exp(-length((u - town) * vec2(2.2, 3.6)) * 3.2) * (0.7 + b2.r * 0.5);
+	// rocha pendurada do teto, em duas distâncias
+	for (int k = 0; k < 2; k++) {
+		float fk = float(k);
+		float x = u.x * (46.0 - fk * 17.0) + fk * 5.3 + (b2.g - 0.5) * 0.10;
+		float id = floor(x);
+		float r = fract(sin(id * 91.7 + fk * 13.0) * 4375.5);
+		float r2 = fract(sin(id * 37.1 + fk * 7.0) * 9137.3);
+		float t = abs(fract(x) - 0.3 - r2 * 0.4) * 2.0;
+		float tip = 0.50 - fk * 0.05 + 0.03 * sin(u.x * 17.0 + fk) + r * r * 0.15 * pow(max(0.0, 1.0 - t), 1.7) + (b.r - 0.5) * 0.02;
+		c = mix(c, mix(top, mid, 0.42 - fk * 0.34) * (0.75 + 0.5 * b2.g), smoothstep(0.004, -0.004, u.y - tip));
+	}
 	ALBEDO = c;
 }
