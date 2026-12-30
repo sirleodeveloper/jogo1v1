@@ -1,9 +1,9 @@
 {
- "build": 3,
- "name": "0.2.0",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/pack-3.pck",
- "sha256": "5e8dbaf8ddb6d9f5939bc99c9bdcc32eb1bdf2637d79c5c37e2e50573fe8ed50",
- "size": 8826612,
+ "build": 4,
+ "name": "0.3.0",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/pack-4.pck",
+ "sha256": "1703f4552fe445c83a416c056fba9759b31cc5fcae3db5aa2ceed677a924d2cc",
+ "size": 12508228,
  "min_apk": 1,
- "notes": "O fôlego agora pesa no corpo. Iluminação nova: os duelos acontecem no subsolo."
+ "notes": "Mundo medieval com cinco lugares, roupas e espadas históricas, movimento mais solto e golpes próprios para cada tipo de arma."
 }
