@@ -28,3 +28,6 @@ im = np.dstack([k, tone, np.clip(h + .5, 0, 1), wet]); Image.fromarray((im * 255
 h16 = zoom(h, .25, order=1).astype(np.float32); h16.tofile(R + "terreno.bin"); print("altura", h16.shape, h.min().round(3), h.max().round(3), "clareira", h[(flat > .95)].min().round(3), h[(flat > .95)].max().round(3))
 a = np.array(Image.open(R + "scene/perto.webp"))[2:501, 1538:2004, 3]; a = np.array(Image.fromarray(a).resize((256, 256), Image.LANCZOS)); a[-1] = a[0] = 0; a[:, 0] = a[:, -1] = 0
 Image.fromarray(np.dstack([a] * 4), "RGBA").save(R + "tex/copa.png")
+# as duas normais do chao num arquivo so': RG = terra, BA = palha (uma leitura a menos por ponto)
+a, b = (np.array(Image.open(R + f"tex/{n}_n.png").convert("RGB")) for n in ("mud", "dry"))
+Image.fromarray(np.dstack([a[..., 0], a[..., 1], b[..., 0], b[..., 1]]), "RGBA").save(R + "tex/chao_nn.png")

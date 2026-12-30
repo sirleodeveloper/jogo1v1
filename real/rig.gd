@@ -81,7 +81,7 @@ func setup(b: Dictionary) -> void:
 				mi.material_override = RM.make("hair", {"tex": load(T + "lash.png"), "color_a": Color("0c0a09"), "cut": 0.5, "shine": 0.0})
 			_:
 				mi.material_override = o[n]
-		if n in ["brows", "lashes", "eyes", "kyahan"]:
+		if n in ["brows", "lashes", "eyes", "kyahan", "juban", "collar", "obi", "himo", "tabi", "tekko", "cord", "mask"]: # tapados por outra peca: nao mudam a sombra
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if not n in ["brows", "lashes", "eyes", "hair"]:
 			skins.append(mi.material_override)

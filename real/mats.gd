@@ -8,6 +8,7 @@ static var _sh := {}
 
 ## No nivel Leve o mesmo arquivo compila com LITE: menos leituras de textura por ponto.
 static func make(shader: String, params := {}) -> ShaderMaterial:
+	Quality.wind()
 	var m := ShaderMaterial.new()
 	var lite: bool = Quality.now().lite
 	var id := shader + ("|lite" if lite else "")

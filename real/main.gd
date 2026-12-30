@@ -33,6 +33,8 @@ func _ready() -> void:
 		var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(CFG))
 		if v is Dictionary:
 			cfg.merge(v, true)
+	if int(cfg.get("v", 0)) < 2: # niveis refeitos: volta a escolher sozinho
+		cfg.merge({"level": 2, "auto": true, "v": 2}, true)
 	cfg.level = clampi(int(cfg.level), 0, 3)
 	cfg.side = clampi(int(cfg.side), 0, 1)
 	audio = Audio.new()
@@ -144,7 +146,7 @@ func menu() -> void:
 			cfg.auto = false
 			_store()
 			apply()
-			q.text = "Imagem: %s" % Quality.LEVELS[cfg.level].name)
+			menu())
 		v.add_child(q))
 
 

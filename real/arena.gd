@@ -185,7 +185,7 @@ func _ground_() -> void:
 				st.add_index(v)
 	var g := MeshInstance3D.new()
 	g.mesh = st.commit()
-	ground = RM.make("ground", {"land": load(R + "tex/terreno.png"), "marks": soil.tex, "a_c": load(R + "tex/mud.jpg"), "a_n": load(R + "tex/mud_n.png"), "b_c": load(R + "tex/dry.jpg"), "b_n": load(R + "tex/dry_n.png")})
+	ground = RM.make("ground", {"land": load(R + "tex/terreno.png"), "marks": soil.tex, "a_c": load(R + "tex/mud.jpg"), "b_c": load(R + "tex/dry.jpg"), "nn": load(R + "tex/chao_nn.png")})
 	g.material_override = ground
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(g)
@@ -299,7 +299,7 @@ func _drag(i: int, r: Node3D) -> void:
 
 
 func step(p: Vector3, yaw: float, k := 1.0) -> void:
-	soil.foot(p, yaw, 0.62 * k)
+	soil.foot(p, yaw, 0.80 * k)
 	leaves.kick(p, 0.34, Vector3.ZERO, 0.8 * k)
 
 

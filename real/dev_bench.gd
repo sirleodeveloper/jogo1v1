@@ -4,6 +4,7 @@ const Duel = preload("res://real/duel.gd")
 const Save = preload("res://game/save.gd")
 var lv := 2
 var foto := ""
+var quadro := 100
 
 
 func _ready() -> void:
@@ -11,6 +12,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("nivel="):
 			lv = int(a.trim_prefix("nivel="))
+		elif a.begins_with("quadro="):
+			quadro = int(a.trim_prefix("quadro="))
 		elif a.begins_with("foto="):
 			foto = a.trim_prefix("foto=")
 	Save.load_all()
@@ -26,8 +29,11 @@ func _ready() -> void:
 	var d: Node3D = Duel.new()
 	add_child(d)
 	d.start({"sword": k, "style": "rio", "look": {}, "real": "ronin"}, {"sword": k.duplicate(), "style": "pedra", "look": {}, "real": "samurai"}, "capim", 2, false, 7)
-	for i in 100:
+	d.demo = load("res://sim/bot.gd").new()
+	d.demo.setup(2, 0, 11)
+	for i in quadro:
 		d._process(1.0 / 60.0)
+		d.arena._process(1.0 / 60.0)
 	d.process_mode = Node.PROCESS_MODE_DISABLED
 	RenderingServer.render_loop_enabled = true
 	var ms := await _time(true)
@@ -35,6 +41,12 @@ func _ready() -> void:
 	print("nivel %d: %.0f ms, tri %d, chamadas %d, video %d MB" % [lv, ms, ri.call(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), ri.call(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), ri.call(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576])
 	if "partes" in OS.get_cmdline_user_args():
 		await _parts(d, ms)
+	if "pes" in OS.get_cmdline_user_args(): # close no chao
+		var h: Vector3 = d.rigs[0].global_position
+		d.cam.position = h + Vector3(0.6, 1.0, 2.6)
+		d.cam.look_at(h + Vector3(0.5, 0.1, 0))
+		await _one()
+		await _one()
 	if foto != "":
 		get_viewport().get_texture().get_image().save_png(foto)
 	get_tree().quit()
