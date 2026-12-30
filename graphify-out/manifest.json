@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "version.json": {
-    "mtime": 1798655842.4337664,
-    "seen": 1798659461.1917243,
-    "ast_hash": "1834ad472aef598cd8707cd91193e587",
+    "mtime": 1798659502.044982,
+    "seen": 1798660030.081819,
+    "ast_hash": "1f79192c7291a17dfcf70a635fd394ad",
     "semantic_hash": ""
   },
   "README.md": {
@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "design/brief.md": {
-    "mtime": 1798651788.8572547,
-    "seen": 1798651920.0598285,
-    "ast_hash": "9e97a62a55db37b118bf30b13f845dc6",
+    "mtime": 1798660027.9799259,
+    "seen": 1798660030.0818229,
+    "ast_hash": "88da3a9ac72ade32dbd3986e59738e4e",
     "semantic_hash": ""
   },
   ".claude/settings.json": {
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "updates/version.json": {
-    "mtime": 1798655858.0632877,
-    "seen": 1798659461.191723,
-    "ast_hash": "fa595744956213c285e5bbb1e149dca8",
+    "mtime": 1798659517.223339,
+    "seen": 1798660030.0818176,
+    "ast_hash": "84e99467b6c8258a4b716c950d39b490",
     "semantic_hash": ""
   },
   "tools/dev/shots.sh": {
@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "tools/build_scene.py": {
-    "mtime": 1798658225.3463976,
-    "seen": 1798659461.191703,
-    "ast_hash": "872069d7ccda5a9a4d33d0f771566886",
+    "mtime": 1798659708.093605,
+    "seen": 1798660030.0817986,
+    "ast_hash": "d8f3955b892bfe1b5026f6a853bad613",
     "semantic_hash": ""
   },
   "tools/pack_scenes.py": {
@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "tools/scenes.py": {
-    "mtime": 1798658829.2520216,
-    "seen": 1798659461.1917217,
-    "ast_hash": "046cd16c4e423016af86f2525916a5cc",
+    "mtime": 1798659838.9169436,
+    "seen": 1798660030.0818164,
+    "ast_hash": "4dba17e56536cf976dd82f1d217b496a",
     "semantic_hash": ""
   },
   "tools/dev/vistas.sh": {

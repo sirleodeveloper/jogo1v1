@@ -80,17 +80,18 @@ def lirios(B, out, w, h, spp, only):
     S.scatter("perto", li, 120, 2.9, 3.7, (.8, 1.1), lambda x, z: .10 + .9 * (math.sin(x * .8 + 1) > .1), y=-.22); S.scatter("perto", g, 120, 2.9, 3.8, (.8, 1.1), y=-.1)
 
     def sky(w, h):
-        im = B.sky(w, h, [(-.38, "3a2620"), (-.03, "8a5640"), (.03, "c47a52"), (.12, "bf7350"), (.22, "96584a"), (.34, "5c3d42")], ("6d4440", .6, 5, 26, .1), 4, (-.17, .115, .098, "f4b468", "7a3418", .8))
-        im = B.ridges(im, [(.055, .085, "8d5a48", "c07a55", 5, None, 11), (.022, .085, "6d4840", "a86a4c", 6, (180, .0016, .006, 0), 23), (-.008, .060, "493432", "8a5842", 7, (420, .0016, .013, 0), 31)], 1)
+        im = B.sky(w, h, [(-.38, "331d1a"), (-.03, "84443a"), (.03, "a85444"), (.12, "944a42"), (.22, "743c3c"), (.34, "4a2c32")], ("6d4440", .6, 5, 26, .1), 4)
+        im = B.disc(im, w, h, -.13, .125, .225, "d85a3e", "7a2c1c", .5, .12, 5, .35)
+        im = B.ridges(im, [(.055, .085, "7c4238", "a85848", 5, None, 11), (.022, .085, "5c3430", "8c4a3e", 6, (180, .0016, .006, 0), 23), (-.008, .060, "3a2424", "6e3a34", 7, (420, .0016, .013, 0), 31)], 1)
         X, Y = B.ray(w, h)  # lago com o reflexo do sol
         k = np.clip((-.022 - Y) / .008, 0, 1) * np.clip((Y + .10) / .02, 0, 1)
         n = B.fbm(h, w, w / 8, h / 150, 5, 4)
-        c = B.lin("8a5a48") * (1 + .12 * n[..., None]) + B.lin("f0a060") * (np.exp(-((X + .20) / .05) ** 2) * np.clip(n * .8 + .45, 0, 1.3))[..., None] * .9
+        c = B.lin("70403a") * (1 + .12 * n[..., None]) + B.lin("d8603a") * (np.exp(-((X + .13) / .07) ** 2) * np.clip(n * .8 + .45, 0, 1.3))[..., None] * .9
         im = im * (1 - k[..., None]) + c * k[..., None]
-        return B.paint(im, r=2, grain=.05)
+        return B.paint(im, r=2, sat=.80, grain=.05)
     P = dict(r=1, sat=.95, con=1.0)
     _go(B, S, out, w, h, spp, only, "lirios", sky, {
-        "meio": dict(fog=("9a614a", 14, 66, .92), paint=dict(P, gain=.85)),
+        "meio": dict(fog=("7d463c", 14, 66, .88), paint=dict(P, gain=.85)),
         "campo": dict(fog=("8f5542", 8, 30, .75), paint=dict(P, gain=.95)),
         "chao": dict(fog=("8f5542", 9, 18, .6), paint=dict(P, gain=.9), fade=(-2.3, -1.5)),
         "frente": dict(paint=dict(P, gain=.62)),
@@ -123,10 +124,10 @@ def colina(B, out, w, h, spp, only):
 
     S.field("longe", m("serra", "4d6262", "3c5050", noise=.35, scale=.02, up=("b9c6c6", .60, 95.)), -520, 520, -860, -150, 1000, 460, lambda X, Z: np.maximum(np.maximum(_mount(B, 71, 210, 235, -80, -860, -330, .55, 0)(X, Z), _mount(B, 83, 130, 135, -62, -430, -190, -.4)(X, Z)), _mount(B, 95, 70, 58, -44, -250, -150, .3)(X, Z)))
 
-    def sky(w, h):
-        im = B.sky(w, h, [(-.38, "2c4444"), (-.02, "a8b8b0"), (.05, "c6cdbf"), (.14, "a3b3b4"), (.34, "64808c")], ("d9dccd", .85, 3.0, 11, -.05), 8)
-        X, Y = B.ray(w, h); im = im + (B.lin("fff0cc") * .45) * np.exp(-(np.hypot(X + .52, (Y - .22) * 1.2) / .26) ** 1.2)[..., None]
-        im = _over(B, S, im, w, h, spp, ("a9bcb8", 110, 900, .76))
+    def sky(w, h):  # lua cheia, enorme, entre as serras
+        im = B.sky(w, h, [(-.38, "343c36"), (-.02, "8f8369"), (.05, "94805f"), (.16, "7a6a54"), (.34, "4c4c44")], ("a8946f", .45, 3.0, 11, .05), 8)
+        im = B.disc(im, w, h, -.335, .140, .190, "f2dcae", "b88c54", .40, .34, 9)
+        im = _over(B, S, im, w, h, spp, ("8f9a8a", 110, 900, .72))
         return B.paint(im, r=2, sat=.9, grain=.045)
     P = dict(r=1, sat=.90, con=1.0)
     _go(B, S, out, w, h, spp, only, "colina", sky, {
@@ -138,12 +139,12 @@ def colina(B, out, w, h, spp, only):
 
 
 def torii(B, out, w, h, spp, only):
-    """Agua parada, um torii sozinho, ceu frio."""
+    """Agua parada, um torii sozinho, lua enorme."""
     S = B.Scene(); m = B.mat
     wood = m("madeira", "191616", noise=.35, scale=4); rock = m("pedra", "33383a", "24282a", noise=.4, scale=2.4, bump=.6)
     reed = m("junco", "3a3d30", "55543e", .3, z=("16191a", .4)); sand = m("areia", "34393a", "2c3132", noise=.35, scale=1.1, bump=.5)
     r = [B.grass(16, .95, .22, .35, .0055, [reed], (.18, 0), 7, i) for i in range(3)]
-    S.world("a4b2c2", "b0a49c", 1.0); S.sun((-.12, -.75, .45), "ffe0bc", 3.4, .1)
+    S.world("5a7480", "48606a", .8); S.sun((-.05, -.35, .90), "cfe2e6", 3.0, .1)
     t = B.torii([wood], 5.4, 5.6); S.put("meio", t, -.9, -.12, -15.5)
     for i, (x, z, k) in enumerate([(-11, -12, 1.3), (-12.4, -13, .8), (10.5, -17, 1.8), (12.6, -16, 1.0), (15, -24, 2.4)]):
         S.put("meio", B.stone_slab("pedra", i, [rock]), x, 0, z, k, i)
@@ -153,17 +154,19 @@ def torii(B, out, w, h, spp, only):
         x = B.rng.uniform(-13, 13); S.put("campo", B.stone_slab("pedra", 20 + i, [rock]), x, -.05, B.rng.uniform(-7, -2.4), B.rng.uniform(.15, .55), i)
     S.scatter("perto", r, 34, 2.9, 3.6, (.6, .85), lambda x, z: 1. if abs(x) > 3 and math.sin(x * .9 + 2) > .45 else 0, y=-.2)
 
-    S.field("longe", m("serra", "5a6470", "4c5662", noise=.3, scale=.02, up=("b8bcc2", .6, 40.)), -900, 900, -1050, -620, 1300, 420, lambda X, Z: _mount(B, 44, 170, 92, -62, -1050, -680, .55, -120)(X, Z))
+    S.field("longe", m("serra", "5a6470", "4c5662", noise=.3, scale=.02, up=("7f959c", .6, 40.)), -900, 900, -1050, -620, 1300, 420, lambda X, Z: _mount(B, 44, 170, 104, -84, -1050, -680, .75, -120)(X, Z))
 
-    def sky(w, h):
-        im = B.sky(w, h, [(-.38, "8c9299"), (-.029, "c3b5a8"), (.03, "c9bdb0"), (.11, "a2adb6"), (.21, "71859a"), (.34, "4c6078")], ("d5cdc6", .75, 2.6, 15, .05), 21)
-        X, Y = B.ray(w, h); im = im + (B.lin("ffe0b8") * .55) * np.exp(-(np.hypot(X + .06, (Y - .02) * 1.5) / .30) ** 1.2)[..., None]
-        im = _over(B, S, im, w, h, spp, ("c0b4ab", 300, 1000, .86))
-        hz = np.exp(-((Y + .022) / .016) ** 2)[..., None] * .8; im = im * (1 - hz) + B.lin("cfc2b4") * hz  # a linha onde agua e ceu se perdem
-        return B.paint(im, r=2, sat=.85, grain=.04)
+    def sky(w, h):  # noite clara: a lua sai de dentro da agua, atras do portal
+        im = B.sky(w, h, [(-.38, "0e222c"), (-.029, "4a6a72"), (.03, "3a5964"), (.12, "223c48"), (.22, "14262f"), (.34, "0c181f")], ("5f7f88", .35, 2.6, 15, .15), 21)
+        im = B.stars(im, w, h, 520)
+        im = B.disc(im, w, h, -.035, .055, .235, "c4d4d0", "5f8a92", .55, .50, 9)
+        im = _over(B, S, im, w, h, spp, ("3f5c66", 300, 1000, .80))
+        X, Y = B.ray(w, h)
+        hz = np.exp(-((Y + .022) / .012) ** 2)[..., None] * .75; im = im * (1 - hz) + B.lin("56757c") * hz  # a linha onde agua e ceu se perdem
+        return B.paint(im, r=1, sat=.85, grain=.04)
     P = dict(r=1, sat=.8, con=1.0)
     _go(B, S, out, w, h, spp, only, "torii", sky, {
-        "meio": dict(fog=("949c9e", 12, 90, .8), paint=dict(P, gain=.8)),
+        "meio": dict(fog=("3c5862", 12, 120, .55), paint=dict(P, gain=.55)),
         "campo": dict(fog=("7f898c", 7, 50, .6), paint=dict(P, gain=.75)),
         "perto": dict(blur=8, scale=.5, paint=dict(P, r=0, gain=.25))})
 

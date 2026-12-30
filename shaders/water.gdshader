@@ -8,6 +8,8 @@ uniform vec4 mid_rect = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec3 cam = vec3(0.0, 1.60, 8.6);
 uniform vec3 view = vec3(1.12, -0.38, 0.32);
 uniform vec3 deep : source_color = vec3(0.1, 0.13, 0.15);
+uniform vec4 moon = vec4(0.0, 0.2, 0.0, 0.0); // onde a lua nasce, largura, brilho na agua
+uniform vec3 moon_c : source_color = vec3(0.8);
 uniform vec4 rings[12]; // x, z, idade 0..1, forca
 varying vec3 wp;
 void vertex() { wp = VERTEX; }
@@ -16,6 +18,7 @@ vec2 back(vec3 p, vec3 r, float z) { // onde o raio refletido cruza a camada pin
 	vec2 t = q.xy / -q.z;
 	return vec2(t.x / view.x * 0.5 + 0.5, (view.z - t.y) / (view.z - view.y));
 }
+float f0(float y) { return clamp(y * 1.6, 0.0, 1.0); }
 void fragment() {
 	vec3 v = wp - INV_VIEW_MATRIX[3].xyz;
 	float d = length(v);
@@ -42,7 +45,14 @@ void fragment() {
 	c = mix(c, m.rgb, m.a * in_k * 0.85);
 	float f = pow(1.0 - clamp(-v.y, 0.0, 1.0), 3.0); // de perto se ve o fundo escuro, de longe so o ceu
 	c = mix(deep * (0.8 + 0.5 * texture(brush, wp.xz * 0.12).r), c * 0.94, clamp(0.34 + 0.70 * f, 0.0, 1.0));
-	c += vec3(0.20, 0.19, 0.17) * crest;
+	if (moon.z > 0.0) { // caminho de luz: pontos que acendem e apagam na crista das ondas
+		float off = (v.x / max(-v.z, 0.05) - moon.x) / (moon.y * (1.0 + 2.2 * f0(-v.y)));
+		vec2 q = vec2(wp.x * 1.25, wp.z * 3.6);
+		float g = texture(brush, q * 0.55 + vec2(TIME * 0.018, TIME * 0.010)).r * texture(brush, q * 0.83 - vec2(TIME * 0.015, TIME * 0.021)).g;
+		float broad = texture(brush, wp.xz * vec2(0.05, 0.16) + TIME * 0.006).b;
+		c += moon_c * moon.z * exp(-off * off) * smoothstep(moon.w, moon.w + 0.16, g * (0.75 + 0.5 * broad));
+	}
+	c += moon_c * 0.24 * crest;
 	ALBEDO = c;
 	ALPHA = smoothstep(-45.0, -34.0, wp.z);
 }

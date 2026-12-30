@@ -674,6 +674,27 @@ def sky(w, h, stops, cloud, seed, sunp=None):
     return img
 
 
+def disc(img, w, h, x, y, r, c, glow, halo=.7, marks=.35, seed=9, bands=0.):
+    """lua ou sol enorme encostado no horizonte: manchas largas e claridade em volta"""
+    X, Y = ray(w, h); d = np.hypot(X - x, Y - y)
+    img = img + lin(glow) * (halo * np.exp(-np.clip(d - r * .9, 0, None) / (r * .75)))[..., None]
+    a = np.clip((r - d) / (3.0 * TX / w * 2), 0, 1)
+    n = fbm(h, w, w / 13, h / 6, seed, 6)
+    n2 = fbm(h, w, w / 60, h / 26, seed + 7, 5)
+    k = 1 - marks * (.72 * np.clip(n * 1.1 + .30, 0, 1) + .28 * np.clip(n2 + .4, 0, 1)) - .16 * np.clip(d / r, 0, 1) ** 4
+    a = a * (1 - bands * np.clip(fbm(h, w, w / 5, h / 40, seed + 3, 4) * .9 + (y - Y) / r * .45, 0, .9))
+    return img * (1 - a[..., None]) + lin(c) * k[..., None] * a[..., None]
+
+
+def stars(img, w, h, n, seed=2):
+    X, Y = ray(w, h); g = np.random.default_rng(seed); f = np.zeros((h, w))
+    ys = (g.random(n) ** 1.3 * h * .5).astype(int); xs = g.integers(0, w, n)
+    f[ys, xs] = g.random(n) ** 3 * 1.6 + .10
+    f = ndi.gaussian_filter(f, w / 2400) * 5
+    milk = np.clip(fbm(h, w, w / 6, h / 4, seed + 1, 6) + .1, 0, 1)
+    return img + (f * np.clip((Y - .03) / .12, 0, 1))[..., None] * lin("cfe0e4") + (milk * np.clip((Y - .05) / .2, 0, 1) * .045)[..., None] * lin("9fc4cc")
+
+
 def fog(rgb, z, col, d0, d1, k=1.0, ground=None):
     f = np.clip((z - d0) / (d1 - d0), 0, 1) ** .8 * k
     f = f[..., None]

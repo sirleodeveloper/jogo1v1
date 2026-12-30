@@ -16,6 +16,7 @@ uniform float force = 1.0;
 uniform float lean = 0.35;
 uniform vec4 who[2]; // xz do lutador, raio, quanto o capim baixa
 uniform float sheen = 0.5;
+uniform vec3 sun = vec3(0.0, 0.4, 0.0); // contraluz: posicao no horizonte, largura, forca
 varying vec3 col;
 void vertex() {
 	float t = COLOR.r;
@@ -63,7 +64,11 @@ void vertex() {
 	c = mix(c, tip_c, smoothstep(0.45, 1.0, t) * (0.35 + 0.65 * r1));
 	c *= 0.72 + 0.56 * n;
 	c += tip_c * key_col * sheen * t * t * smoothstep(0.35, 1.25, bend) * (0.25 + 0.75 * gust); // a folha deitada devolve o ceu
-	if (COLOR.b > 0.5) c = bloom_c * (0.40 + 0.55 * r1 + 0.35 * CUSTOM0.w) * (0.65 + 0.5 * n) * (0.55 + 0.45 * smoothstep(0.0, 0.05, length(CUSTOM0.xyz)));
+	vec3 cam = INV_VIEW_MATRIX[3].xyz;
+	float off = ((p.x - cam.x) / max(cam.z - p.z, 0.5) - sun.x) / sun.y;
+	float lit = sun.z * exp(-off * off); // debaixo do sol a ponta da folha acende
+	c += key_col * tip_c * lit * t * t * (0.35 + 0.65 * r1);
+	if (COLOR.b > 0.5) c = (1.0 + lit * 0.5) * bloom_c * (0.40 + 0.55 * r1 + 0.35 * CUSTOM0.w) * (0.65 + 0.5 * n) * (0.55 + 0.45 * smoothstep(0.0, 0.05, length(CUSTOM0.xyz)));
 	float d = -(VIEW_MATRIX * vec4(p, 1.0)).z;
 	col = mix(c, haze_c, haze_max * smoothstep(haze_z.x, haze_z.y, d));
 }

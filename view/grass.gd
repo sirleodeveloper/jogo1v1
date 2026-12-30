@@ -22,7 +22,7 @@ func build(s: Dictionary, sun: Color, wind: Vector2) -> void:
 	var relief: Callable = s.relief
 	for k in s.kinds:
 		var mat := Mats.make("grass", {"low_c": Color(s.low), "mid_c": Color(s.mid), "tip_c": Color(s.tip), "bloom_c": Color(s.get("bloom", s.tip)), "haze_c": Color(s.haze),
-			"haze_z": s.get("haze_z", Vector2(9, 30)), "haze_max": s.get("haze_max", 0.7), "gale": wind, "force": s.get("force", 1.0), "lean": s.get("lean", 0.35), "sheen": s.get("sheen", 0.4)})
+			"haze_z": s.get("haze_z", Vector2(9, 30)), "haze_max": s.get("haze_max", 0.7), "gale": wind, "force": s.get("force", 1.0), "lean": s.get("lean", 0.35), "sheen": s.get("sheen", 0.4), "sun": s.get("sun", Vector3(0, 0.4, 0))})
 		mat.set_shader_parameter("key_col", Vector3(sun.r, sun.g, sun.b))
 		mat.set_shader_parameter("who", who)
 		mats.append(mat)
@@ -78,7 +78,7 @@ func thin() -> void:
 		f[0].visible_instance_count = int(f[1] * density)
 
 
-func part(i: int, p: Vector3, r: float, low := 0.45) -> void:
+func part(i: int, p: Vector3, r: float, low := 0.32) -> void:
 	who[i] = Vector4(p.x, p.z, r, low)
 	for m in mats:
 		m.set_shader_parameter("who", who)

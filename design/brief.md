@@ -18,8 +18,8 @@
 | Lugar | Rivais | Objetivo | Dificuldade |
 |---|---|---|---|
 | Floresta de cerejeiras | Tainá | distância | aprendiz |
-| Mar de capim | Bento | não bloquear tudo | duelista |
-| Espelho sem fim, água até o horizonte | Ícaro | passo lateral contra estocada | duelista |
+| Mar de capim, lua cheia | Bento | não bloquear tudo | duelista |
+| Espelho sem fim, lua dentro da água | Ícaro | passo lateral contra estocada | duelista |
 | Passo nevado | Akemi | fintas e cortes baixos | veterana |
 | Acima das nuvens | Mestre Aurora | paciência | mestre |
 

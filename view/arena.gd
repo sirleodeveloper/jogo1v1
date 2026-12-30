@@ -9,17 +9,17 @@ const Grass = preload("res://view/grass.gd")
 ## key: de onde vem a luz | top/low: luz do céu e do chão | fill: luz fraca da frente | haze: cor da névoa
 ## cast: para onde a sombra corre por metro de altura
 const THEMES := {
-	"colina": {"name": "Mar de capim", "sub": "O vento corre pelo vale",
-		"key": Vector3(-0.60, 0.62, -0.50), "key_c": "f0ead0", "key_k": 1.05, "top": "93a8a6", "low": "3a4632", "fill": "6c7a74", "haze": "93aaa2", "haze_k": 0.06, "lift": 1.25,
-		"cast": Vector2(0.36, 0.26), "soft": 0.16, "shade": "26321f", "shade_k": 0.60, "mist": "c4d8d2", "mist_k": 0.30, "wind": 0.0030, "dust": "56603c",
+	"colina": {"name": "Mar de capim", "sub": "O vento corre sob a lua cheia",
+		"key": Vector3(-0.52, 0.50, -0.70), "key_c": "ffe2b0", "key_k": 1.20, "top": "8c9a94", "low": "4a4632", "fill": "74786c", "haze": "95947e", "haze_k": 0.06, "lift": 1.25,
+		"cast": Vector2(0.34, 0.40), "soft": 0.14, "shade": "26241a", "shade_k": 0.60, "mist": "d2c6a6", "mist_k": 0.26, "wind": 0.0030, "dust": "7a6e4c",
 		"skip": ["campo", "chao", "frente", "perto"], "gale": Vector2(1.5, 0.35),
-		"grass": {"h": 1.0, "low": "12190c", "mid": "434e2b", "tip": "949a62", "haze": "7d958c", "haze_z": Vector2(12, 34), "haze_max": 0.70, "force": 1.0, "lean": 0.42, "sheen": 0.42, "lane": 0.26, "front": 0.62, "kinds": [["grass", 1.0, 1.08]], "z0": -20.0},
-		"fall": [{"n": 46, "color_a": "c8c89c", "color_b": "8f9a6c", "size": 0.040, "slim": 0.35, "fall": 0.10, "gale": Vector2(2.3, 0.2), "sway": 0.25}]},
-	"torii": {"name": "Espelho sem fim", "sub": "Água rasa até onde a vista alcança",
-		"key": Vector3(-0.12, 0.55, -0.80), "key_c": "ffe4c4", "key_k": 0.95, "top": "98a2ae", "low": "5a5650", "fill": "6d6c6c", "haze": "b5aba2", "haze_k": 0.08, "lift": 1.25,
-		"cast": Vector2(0.04, 0.30), "soft": 0.14, "shade": "3a3c40", "shade_k": 0.34, "mist": "d8cdc2", "mist_k": 0.30, "wind": 0.0, "dust": "b9bfc2",
-		"skip": ["campo", "chao", "frente", "perto"], "gale": Vector2(0.4, 0.0), "water": "39424a",
-		"sheets": [{"z": -30.0, "y": 0.6, "h": 3.4, "w": 90.0, "tint": "d9cec3", "power": 0.55, "drift": Vector2(0.006, 0.0), "thin": 0.34}, {"z": -11.0, "y": 0.25, "h": 1.1, "w": 44.0, "tint": "cfc8c0", "power": 0.30, "drift": Vector2(0.010, 0.0), "thin": 0.42}],
+		"grass": {"h": 1.0, "low": "17170f", "mid": "57523a", "tip": "b0a27c", "haze": "8d8e78", "haze_z": Vector2(12, 34), "haze_max": 0.62, "force": 1.0, "lean": 0.42, "sheen": 0.40, "sun": Vector3(-0.31, 0.34, 0.75), "lane": 0.40, "front": 0.66, "kinds": [["grass", 1.0, 1.08]], "z0": -20.0},
+		"fall": [{"n": 46, "color_a": "e6d8ac", "color_b": "a89a70", "size": 0.036, "slim": 0.35, "fall": 0.10, "gale": Vector2(2.3, 0.2), "sway": 0.25}]},
+	"torii": {"name": "Espelho sem fim", "sub": "A lua nasce de dentro da água",
+		"key": Vector3(-0.10, 0.50, -0.86), "key_c": "d6ecee", "key_k": 1.35, "top": "6f8a98", "low": "3c5058", "fill": "5e7078", "haze": "42606a", "haze_k": 0.07, "lift": 1.25,
+		"cast": Vector2(0.03, 0.34), "soft": 0.14, "shade": "0a1418", "shade_k": 0.40, "mist": "7f9ea6", "mist_k": 0.22, "wind": 0.0, "dust": "93a9b0",
+		"skip": ["campo", "chao", "frente", "perto"], "gale": Vector2(0.4, 0.0), "water": "0f2730", "moon": Vector4(-0.034, 0.17, 0.80, 0.30), "moon_c": "cfe3e2",
+		"sheets": [{"z": -30.0, "y": 0.4, "h": 2.6, "w": 90.0, "tint": "6f8f98", "power": 0.40, "drift": Vector2(0.006, 0.0), "thin": 0.38}, {"z": -11.0, "y": 0.20, "h": 0.9, "w": 44.0, "tint": "6a8790", "power": 0.22, "drift": Vector2(0.010, 0.0), "thin": 0.44}],
 		"fall": []},
 	"sakura": {"name": "Floresta de cerejeiras", "sub": "As flores caem sem pressa",
 		"key": Vector3(-0.42, 0.62, -0.66), "key_c": "ffe0c4", "key_k": 1.05, "top": "a89a9c", "low": "4c3c3a", "fill": "7c6e6c", "haze": "b59c9a", "haze_k": 0.07, "lift": 1.25,
@@ -40,17 +40,17 @@ const THEMES := {
 		"layers": {"meio": [-34.0, -8, 0.0, 0.0], "campo": [-5.4, -5, 0.0, 0.0], "chao": [0.0, -6, 0.0, 0.0]}, "gale": Vector2(0.9, 0.0),
 		"sheets": [{"z": -30.0, "y": -2.2, "h": 6.0, "w": 100.0, "tint": "ecd3bd", "power": 0.75, "drift": Vector2(0.010, 0.0), "thin": 0.32, "order": -7}, {"z": -12.0, "y": -1.5, "h": 3.4, "w": 50.0, "tint": "e6cdb9", "power": 0.70, "drift": Vector2(0.018, 0.0), "thin": 0.36, "order": -7}, {"z": -4.6, "y": 0.25, "h": 1.3, "w": 30.0, "tint": "e0cab8", "power": 0.34, "drift": Vector2(0.030, 0.0), "thin": 0.44}, {"z": 2.4, "y": -0.05, "h": 0.9, "w": 20.0, "tint": "e0cab8", "power": 0.30, "drift": Vector2(0.050, 0.0), "thin": 0.46}],
 		"fall": [{"n": 30, "color_a": "f0dcc4", "color_b": "c9ad94", "size": 0.018, "slim": 1.0, "petal": 0.0, "fall": 0.05, "gale": Vector2(0.9, 0.0), "sway": 0.3}]},
-	"lirios": {"name": "Campo de lírios", "sub": "Sol se pondo sobre o lago",
-		"key": Vector3(-0.42, 0.40, -0.82), "key_c": "ffa468", "key_k": 1.35, "top": "8f706c", "low": "4a2c28", "fill": "7a5a52", "haze": "a8664a", "haze_k": 0.07, "lift": 1.25,
-		"cast": Vector2(0.34, 0.62), "soft": 0.10, "shade": "2a1512", "shade_k": 0.72, "mist": "d88a5c", "mist_k": 0.22, "wind": 0.0030, "dust": "6b4432",
+	"lirios": {"name": "Campo de lírios", "sub": "O sol se deita atrás das serras",
+		"key": Vector3(-0.42, 0.40, -0.82), "key_c": "ff8a5c", "key_k": 1.35, "top": "8f706c", "low": "4a2c28", "fill": "7a5a52", "haze": "8c4a3e", "haze_k": 0.07, "lift": 1.25,
+		"cast": Vector2(0.34, 0.62), "soft": 0.10, "shade": "2a1512", "shade_k": 0.72, "mist": "b8604a", "mist_k": 0.22, "wind": 0.0030, "dust": "6b4432",
 		"skip": ["campo", "chao", "frente", "perto"], "gale": Vector2(-0.9, 0.2),
-		"grass": {"low": "150e0a", "mid": "3a3018", "tip": "7c5a32", "bloom": "a8241c", "haze": "935a44", "haze_z": Vector2(11, 34), "haze_max": 0.66, "force": 0.62, "lean": 0.32, "sheen": 0.40, "lane": 0.30, "front": 0.72, "kinds": [["grass", 0.62, 0.60], ["lily", 0.62, 0.84]], "z0": -20.0},
+		"grass": {"low": "150e0a", "mid": "35241a", "tip": "7a5440", "bloom": "98281f", "haze": "7e443a", "haze_z": Vector2(11, 34), "haze_max": 0.66, "force": 0.62, "lean": 0.32, "sheen": 0.40, "lane": 0.42, "sun": Vector3(-0.12, 0.36, 0.65), "front": 0.72, "kinds": [["grass", 0.66, 0.78], ["lily", 0.46, 0.90]], "z0": -20.0},
 		"fall": [{"n": 34, "color_a": "b8362a", "color_b": "7c1c18", "size": 0.05, "slim": 0.45, "fall": 0.25, "gale": Vector2(-0.9, 0.1), "sway": 0.3}]},
 	"capim": {"name": "Capim branco", "sub": "Cinza no céu, corvos ao longe",
 		"key": Vector3(-0.35, 0.62, -0.70), "key_c": "d4dae2", "key_k": 0.95, "top": "9a9fa6", "low": "44444a", "fill": "6c7076", "haze": "a0a5ac", "haze_k": 0.07, "lift": 1.25,
 		"cast": Vector2(0.22, 0.34), "soft": 0.15, "shade": "1c1c20", "shade_k": 0.60, "mist": "c8ccd2", "mist_k": 0.35, "wind": 0.0050, "dust": "6a6864",
 		"skip": ["campo", "chao", "frente", "perto"], "gale": Vector2(1.2, 0.3),
-		"grass": {"low": "141518", "mid": "474a48", "tip": "8b8e88", "bloom": "c6c8c2", "haze": "8f969d", "haze_z": Vector2(11, 34), "haze_max": 0.70, "force": 0.85, "lean": 0.40, "sheen": 0.32, "lane": 0.30, "front": 0.50, "kinds": [["grass", 0.62, 0.72], ["plume", 0.55, 1.15]], "z0": -20.0},
+		"grass": {"low": "141518", "mid": "474a48", "tip": "8b8e88", "bloom": "c6c8c2", "haze": "8f969d", "haze_z": Vector2(11, 34), "haze_max": 0.70, "force": 0.85, "lean": 0.40, "sheen": 0.32, "lane": 0.40, "front": 0.50, "kinds": [["grass", 0.62, 0.72], ["plume", 0.55, 1.15]], "z0": -20.0},
 		"fall": [{"n": 60, "color_a": "dcdde0", "color_b": "a9acb2", "size": 0.026, "slim": 0.6, "fall": 0.22, "gale": Vector2(1.4, 0.1), "sway": 0.3}]},
 	"ruinas": {"name": "Abadia caída", "sub": "Túmulos, névoa e brasas",
 		"key": Vector3(0.34, 0.60, -0.72), "key_c": "b4d0c4", "key_k": 0.95, "top": "78908a", "low": "2c3632", "fill": "586a64", "haze": "6f8a84", "haze_k": 0.10, "lift": 1.25,
@@ -249,7 +249,7 @@ func _lake(id: String) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = q
 	mi.position = Vector3(0, 0, -20)
-	water = Mats.make("water", {"tex": load("res://assets/scenes/%s_fundo.webp" % id), "mid": load("res://assets/scenes/%s_meio.webp" % id), "deep": Color(theme.water)})
+	water = Mats.make("water", {"tex": load("res://assets/scenes/%s_fundo.webp" % id), "mid": load("res://assets/scenes/%s_meio.webp" % id), "deep": Color(theme.water), "moon": theme.moon, "moon_c": Color(theme.moon_c)})
 	var r: Array = _info[id].meio
 	water.set_shader_parameter("mid_rect", Vector4(r[0], r[1], r[2], r[3]))
 	water.render_priority = -6
@@ -362,7 +362,7 @@ func _dots(c: Color, n: int, size: float, life: float) -> CPUParticles3D:
 func contact(rigs: Array) -> void:
 	if grass:
 		for i in mini(2, rigs.size()):
-			grass.part(i, rigs[i].hips_world(), 0.62)
+			grass.part(i, rigs[i].hips_world(), 0.55)
 	for i in shades.size():
 		var m: MeshInstance3D = shades[i]
 		m.visible = i < rigs.size()
