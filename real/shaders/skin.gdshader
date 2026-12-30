@@ -1,0 +1,38 @@
+shader_type spatial;
+// Pele: foto, poros, brilho em duas camadas e luz que espalha avermelhada na virada da sombra.
+uniform sampler2D brush : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D tex_n : hint_normal, filter_linear_mipmap_anisotropic;
+uniform vec3 grime : source_color = vec3(0.16, 0.10, 0.07);
+#include "res://shaders/wounds.gdshaderinc"
+
+void fragment() {
+	vec3 p = vec3(UV2, COLOR.b - 0.5);
+	vec3 c = texture(tex, UV).rgb;
+	vec3 b = texture(brush, p.xy * 1.7 + p.zz).rgb;
+	vec3 b2 = texture(brush, p.xy * 6.3 + p.zz * 3.0).rgb;
+	c = mix(c, c * grime * 4.0, smoothstep(0.45, 0.85, b.r * 0.7 + b2.b * 0.3) * 0.35);
+	vec3 w = wounds(c, p, b, b2);
+	float wet = clamp(length(w - c) * 6.0, 0.0, 1.0);
+	ALBEDO = w * mix(0.55, 1.0, COLOR.r);
+	ROUGHNESS = mix(0.50 + 0.18 * b2.g, 0.28, wet);
+	SPECULAR = 0.42;
+	NORMAL_MAP = texture(tex_n, UV).rgb;
+	NORMAL_MAP_DEPTH = 0.55;
+	AO = COLOR.r;
+	AO_LIGHT_AFFECT = 0.4;
+}
+
+void light() {
+	float nl = dot(NORMAL, LIGHT);
+	vec3 wrap = vec3(0.42, 0.16, 0.10);
+	vec3 d = clamp((vec3(nl) + wrap) / ((1.0 + wrap) * (1.0 + wrap)), 0.0, 1.0);
+	float a = ATTENUATION;
+	DIFFUSE_LIGHT += d * LIGHT_COLOR * mix(vec3(a), vec3(sqrt(a), a, a), 0.5) / PI;
+	vec3 h = normalize(LIGHT + VIEW);
+	float nh = max(dot(NORMAL, h), 0.0);
+	float k = ROUGHNESS;
+	float e = 2.0 / (k * k * k * k) - 2.0;
+	float f = 0.028 + 0.972 * pow(1.0 - max(dot(LIGHT, h), 0.0), 5.0);
+	SPECULAR_LIGHT += (pow(nh, e) * (e + 8.0) / 25.0 * 0.75 + pow(nh, e * 3.5) * (e * 3.5 + 8.0) / 25.0 * 0.25) * f * max(nl, 0.0) * a * LIGHT_COLOR;
+}
