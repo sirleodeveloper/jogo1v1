@@ -70,26 +70,57 @@ const WRAPS := ["2e2a30", "7a2f2a", "2f4a5c", "5b4630", "3f5a40", "c9b790", "6a4
 const SKIN_TONES := ["d9b69c", "c79b7c", "b0805e", "946345", "6f4631", "4c3027"]
 const HAIR_COLORS := ["1c1618", "3a2419", "6a3d22", "a5632f", "d3a560", "8d8a88", "7c2f2a", "2f4f63"]
 const CLOTH_COLORS := ["6e221d", "836338", "474f38", "2e4546", "2a3143", "45323f", "43352b", "201f22", "b3a78c", "68645e", "56432f", "743d26"]
+const EYE_COLORS := ["1f140f", "4a2c18", "5c4a22", "3c4a34", "3b4c5c", "5d6468"]
+const MARK_COLORS := ["191616", "5e1a16", "b9b09c", "2c3f52"]
+const SCABBARDS := ["3d2a20", "1c1a1c", "4a1d1a", "26343c", "39402c", "6b5c44"]
+const INKS := ["16161a", "8a6a34", "6a1f1b", "9aa0a4", "2f4a4c"]
 const HAIRS := [["short", "Curto"], ["buzz", "Raspado"], ["medium", "Médio"], ["long", "Longo"], ["ponytail", "Rabo de cavalo"], ["topknot", "Coque"]]
 const BEARDS := [["none", "Sem barba"], ["stubble", "Por fazer"], ["full", "Cheia"]]
-const TOPS := [["tunic", "Túnica de lã"], ["gambeson", "Gambesão"], ["leather", "Colete de couro"], ["mail", "Cota de malha"], ["surcoat", "Tabardo sobre malha"], ["plate", "Couraça de aço"], ["doublet", "Gibão"], ["kosode", "Quimono"]]
-const BOTTOMS := [["pants", "Calça de lã"], ["slim", "Calça justa"], ["wraps", "Calça com faixas"], ["hakama", "Hakama"]]
+const MARKS := [["none", "Nenhuma"], ["eye", "Corte no olho"], ["cheek", "Corte no rosto"], ["band", "Faixa pintada"], ["stripes", "Listras"], ["freckles", "Sardas"]]
+## uma peça por parte do corpo; cada peitoral já traz seus braços e nada passa da cintura
+const TOPS := [["kosode", "Quimono"], ["travel", "Quimono de viagem"], ["tunic", "Túnica de lã"], ["doublet", "Gibão"], ["gambeson", "Gambesão"], ["leather", "Colete de couro"], ["mail", "Cota de malha"], ["surcoat", "Tabardo sobre malha"], ["plate", "Couraça de aço"], ["cloak", "Couro com capa"]]
+const BOTTOMS := [["hakama", "Hakama"], ["pants", "Calça de lã"], ["slim", "Calça justa"], ["wraps", "Calça com faixas"], ["skirt", "Saiote"], ["long", "Saia de túnica"], ["tabard", "Pano de tabardo"], ["mail_skirt", "Saia de malha"], ["faulds", "Saia de aço"]]
 const SHOES := [["shoes", "Sapato de couro"], ["boots", "Botas"], ["greaves", "Botas com grevas"]]
-const HEADS := [["none", "Nada"], ["headband", "Faixa"], ["hood", "Capuz"], ["coif", "Coifa de malha"], ["helm", "Elmo nasal"], ["kettle", "Chapéu de ferro"], ["kasa", "Chapéu de palha"]]
-const CAPES := [["none", "Nada"], ["cape", "Capa longa"], ["mantle", "Manta de ombro"]]
-const ARMS := [["none", "Nada"], ["gloves", "Luvas"], ["bracers", "Braçadeiras"], ["shoulders", "Ombreiras"], ["full", "Ombreiras e braçadeiras"]]
-const EXTRAS := [["none", "Nada"], ["scarf", "Lenço"]]
+const HEADS := [["none", "Nada"], ["headband", "Faixa"], ["scarf", "Lenço no pescoço"], ["kasa", "Chapéu de palha"], ["hood", "Capuz"], ["coif", "Coifa de malha"], ["helm", "Elmo nasal"], ["kettle", "Chapéu de ferro"]]
+const ENGRAVES := ["Lisa", "Runas", "Folhagem", "Ondas", "Chamas", "Escamas", "Meu desenho"]
+const OWN := 6 ## gravura feita pelo jogador
+const WRAP_STYLES := ["Trançado", "Couro liso", "Fio de aço"]
+const LISTS := {"hair": HAIRS, "beard": BEARDS, "mark": MARKS, "top": TOPS, "bottom": BOTTOMS, "shoes": SHOES, "head": HEADS}
+const TINTS := {"skin": SKIN_TONES, "hair_color": HAIR_COLORS, "eye_color": EYE_COLORS, "mark_color": MARK_COLORS, "head_color": CLOTH_COLORS, "top_color": CLOTH_COLORS, "inner_color": CLOTH_COLORS, "bottom_color": CLOTH_COLORS, "shoes_color": CLOTH_COLORS}
 ## roupas de versões antigas viram a peça histórica mais próxima
 const OLD_LOOK := {"jacket": "leather", "hoodie": "tunic", "shirt": "tunic", "vest": "leather", "coat": "surcoat", "flannel": "gambeson"}
 
 
 static func default_sword() -> Dictionary:
-	return {"blade": "longa", "length": 2, "weight": 2, "guard": 1, "hilt": 1, "pommel": 3, "metal": 0, "fitting": 0, "wrap": 0}
+	return {"blade": "longa", "length": 2, "weight": 2, "guard": 1, "hilt": 1, "pommel": 3, "metal": 0, "fitting": 0, "wrap": 0,
+		"engrave": 0, "ink": 0, "scab": 0, "weave": 0, "drawing": ""}
 
 
 static func default_look() -> Dictionary:
-	return {"sex": "male", "skin": 1, "hair": "medium", "hair_color": 1, "beard": "stubble", "top": "kosode", "top_color": 7, "inner_color": 0, "bottom": "hakama", "bottom_color": 7, "shoes": "shoes", "shoes_color": 7,
-		"head": "kasa", "cape": "mantle", "cape_color": 7, "arms": "bracers", "extra": "none", "extra_color": 1}
+	return {"sex": "male", "skin": 1, "hair": "medium", "hair_color": 1, "beard": "stubble", "eye_color": 0, "mark": "none", "mark_color": 0, "top": "travel", "top_color": 7, "inner_color": 0,
+		"bottom": "hakama", "bottom_color": 7, "shoes": "shoes", "shoes_color": 7, "head": "kasa", "head_color": 7}
+
+
+## Aparência guardada quando capa, braços e pescoço eram peças soltas: passa para as partes de agora.
+static func migrate_look(d: Variant) -> Variant:
+	if not d is Dictionary or not d.has("cape"):
+		return d
+	var o: Dictionary = d.duplicate()
+	var top: String = OLD_LOOK.get(str(o.get("top", "")), str(o.get("top", "")))
+	if str(o.get("bottom", "")) in ["pants", "slim"]:
+		var skirt: String = {"tunic": "long", "gambeson": "skirt", "leather": "skirt", "doublet": "skirt", "kosode": "skirt", "mail": "mail_skirt", "surcoat": "tabard", "plate": "faulds"}.get(top, "")
+		if skirt != "":
+			o.bottom = skirt
+			o.bottom_color = o.get("top_color", 7)
+	if o.cape == "mantle" and top == "kosode":
+		top = "travel"
+	elif o.cape == "cape" and top in ["leather", "plate"]:
+		top = "cloak"
+	o.top = top
+	o.head_color = o.get("cape_color", 7) if str(o.get("head", "")) == "hood" else o.get("extra_color", 7)
+	if str(o.get("head", "none")) == "none" and str(o.get("extra", "none")) == "scarf":
+		o.head = "scarf"
+	return o
 
 
 ## Completa um dicionário salvo por uma versão antiga e descarta valores inválidos.
@@ -112,6 +143,23 @@ static func fix(d: Variant, base: Dictionary) -> Dictionary:
 		out.guard = clampi(out.guard, 0, GUARDS.size() - 1)
 		out.hilt = clampi(out.hilt, 0, HILTS.size() - 1)
 		out.pommel = clampi(out.pommel, 0, POMMELS.size() - 1)
+		out.metal = clampi(out.metal, 0, METALS.size() - 1)
+		out.fitting = clampi(out.fitting, 0, FITTINGS.size() - 1)
+		out.wrap = clampi(out.wrap, 0, WRAPS.size() - 1)
+		out.engrave = clampi(out.engrave, 0, ENGRAVES.size() - 1)
+		out.ink = clampi(out.ink, 0, INKS.size() - 1)
+		out.scab = clampi(out.scab, 0, SCABBARDS.size() - 1)
+		out.weave = clampi(out.weave, 0, WRAP_STYLES.size() - 1)
+		if out.drawing.length() > 6000:
+			out.drawing = ""
+	if out.has("sex"):
+		if not out.sex in ["male", "female"]:
+			out.sex = "male"
+		for k in LISTS:
+			if not LISTS[k].any(func(o: Array) -> bool: return o[0] == out[k]):
+				out[k] = LISTS[k][0][0]
+		for k in TINTS:
+			out[k] = clampi(out[k], 0, TINTS[k].size() - 1)
 	return out
 
 

@@ -30,12 +30,12 @@ func _ready():
 	if mode == "rosto":
 		for h in 5:
 			var l := A.default_look(); l.head = "none"; l.hair = ["short", "topknot", "long", "ponytail", "medium"][h % 5]; l.hair_color = h % A.HAIR_COLORS.size(); l.beard = ["none", "full", "stubble", "none", "full"][h]
-			l.sex = "female" if blade == "katana" else "male"; l.skin = h % A.SKIN_TONES.size(); l.cape = "none" if h % 2 else "mantle"; looks.append(l); list.append([Sim.St.IDLE, "", 30, 1])
+			l.sex = "female" if blade == "katana" else "male"; l.skin = h % A.SKIN_TONES.size(); l.mark = A.MARKS[h + 1][0]; l.eye_color = h; l.top = "kosode" if h % 2 else "travel"; looks.append(l); list.append([Sim.St.IDLE, "", 30, 1])
 	for i in list.size():
 		var d: Array = list[i]
 		var r := Rig.new(); add_child(r)
 		var look := A.default_look()
-		if args.size() > 3: look.cape = "none"; look.head = "none"; look.hair = "topknot"; look.sex = args[3]
+		if args.size() > 3: look.top = "kosode"; look.head = "none"; look.hair = "topknot"; look.sex = args[3]
 		if looks: look = looks[i]
 		var sw := A.default_sword(); sw.blade = blade
 		var f: int = d[3]

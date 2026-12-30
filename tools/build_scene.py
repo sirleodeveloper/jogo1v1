@@ -100,7 +100,7 @@ class M:
         return me
 
 
-def mat(name, a, b=None, trans=0.0, rough=1.0, noise=0.0, scale=3.0, emit=0.0, vary=0.25, bump=0.0, z=None):
+def mat(name, a, b=None, trans=0.0, rough=1.0, noise=0.0, scale=3.0, emit=0.0, vary=0.25, bump=0.0, z=None, up=None):
     """a..b: cor aleatoria por objeto; z=(cor, altura): escurece perto do chao"""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -126,6 +126,13 @@ def mat(name, a, b=None, trans=0.0, rough=1.0, noise=0.0, scale=3.0, emit=0.0, v
         mr = N.new("ShaderNodeMapRange"); mr.inputs[2].default_value = z[1]; L.new(sx.outputs[2], mr.inputs[0])
         m2 = N.new("ShaderNodeMix"); m2.data_type = "RGBA"; m2.inputs[6].default_value = (*lin(z[0]), 1)
         L.new(mr.outputs[0], m2.inputs[0]); L.new(col, m2.inputs[7]); col = m2.outputs[2]
+    if up:  # neve ou musgo: (cor, inclinacao minima, altura minima) so no que olha para cima
+        g = N.new("ShaderNodeNewGeometry"); sx = N.new("ShaderNodeSeparateXYZ"); L.new(g.outputs["Normal"], sx.inputs[0])
+        sp = N.new("ShaderNodeSeparateXYZ"); L.new(g.outputs["Position"], sp.inputs[0])
+        a1 = N.new("ShaderNodeMapRange"); a1.inputs[1].default_value = up[1] - .10; a1.inputs[2].default_value = up[1] + .10; L.new(sx.outputs[2], a1.inputs[0])
+        a2 = N.new("ShaderNodeMapRange"); a2.inputs[1].default_value = up[2]; a2.inputs[2].default_value = up[2] + max(.05, abs(up[2]) * .5); L.new(sp.outputs[2], a2.inputs[0])
+        mu = N.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(a1.outputs[0], mu.inputs[0]); L.new(a2.outputs[0], mu.inputs[1])
+        m3 = N.new("ShaderNodeMix"); m3.data_type = "RGBA"; L.new(mu.outputs[0], m3.inputs[0]); L.new(col, m3.inputs[6]); m3.inputs[7].default_value = (*lin(up[0]), 1); col = m3.outputs[2]
     d = N.new("ShaderNodeBsdfDiffuse"); L.new(col, d.inputs[0])
     if bump:
         bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = bump; bp.inputs["Distance"].default_value = .05
@@ -257,6 +264,88 @@ def tree(seed, mats, h=6., leaves=0, spread=.62, leaf=.16, droop=0., flat=0., th
         P = c[:, None] + u[:, None] * (s[:, None] * q)[..., None]
         m.strips(P, s[:, None] * np.array([.05, .30, .04])[None], w, 1)
     return m.mesh("arvore", mats)
+
+
+def sakura(seed, mats, h=6., flowers=26000, leaf=.13, thick=.05, wide=1.45, clear=0.):
+    """cerejeira: tronco torto que se abre cedo e copa larga em nuvens de flor"""
+    r = np.random.default_rng(seed); m = M(); tips = []
+
+    def go(p, d, L, rad, lv):
+        k = 7; path = [p]; dd = d.copy()
+        for i in range(k):
+            dd = dd + r.normal(0, .20, 3) + np.array([0, 0, .07 if lv < 2 else -.02])
+            dd /= np.linalg.norm(dd)
+            path.append(path[-1] + dd * L / k)
+        m.tube(path, np.linspace(rad, rad * .60, k + 1), 9 if lv < 2 else 4, 0)
+        if lv >= 2:
+            tips.extend(path[1:])
+        if lv < 5:
+            for i in range(3 if lv < 3 else 2):
+                a = r.uniform(0, 2 * np.pi); u = np.array([math.cos(a) * wide, math.sin(a) * wide, r.uniform(.0, .55)])
+                nd = dd * .42 + u * .58
+                go(path[-1 if i == 0 else r.integers(3, k + 1)], nd / np.linalg.norm(nd), L * r.uniform(.62, .84), rad * (.66 if i == 0 else .50), lv + 1)
+    go(np.zeros(3), np.array([r.normal(0, .22), r.normal(0, .1), 1.]), h * .30, h * thick, 0)
+    tp = np.array(tips)
+    tp = tp[tp[:, 2] > h * clear]
+    c = tp[r.integers(0, len(tp), flowers)] + r.normal(0, h * .035, (flowers, 3))
+    u = r.normal(0, 1, (flowers, 3)); u /= np.linalg.norm(u, axis=1)[:, None]
+    w = np.cross(u, r.normal(0, 1, (flowers, 3))); w /= np.linalg.norm(w, axis=1)[:, None]
+    q = leaf * r.uniform(.5, 1., flowers); t = np.array([0, .5, 1.])
+    half = flowers * 2 // 3
+    for a, b, i in ((0, half, 1), (half, flowers, 2)):
+        m.strips(c[a:b, None] + u[a:b, None] * (q[a:b, None] * t)[..., None], q[a:b, None] * np.array([.12, .42, .12])[None], w[a:b], i)
+    return m.mesh("cerejeira", mats)
+
+
+def branch(seed, mats, L=4., flowers=5000, leaf=.10):
+    """galho florido que entra no quadro"""
+    r = np.random.default_rng(seed); m = M(); pts = []
+
+    def go(p, d, l, rad, lv):
+        path = [p]; dd = d.copy()
+        for i in range(8):
+            dd = dd + r.normal(0, .14, 3) + np.array([0, 0, -.05]); dd /= np.linalg.norm(dd); path.append(path[-1] + dd * l / 8)
+        m.tube(path, np.linspace(rad, rad * .4, 9), 5, 0); pts.extend(path[2:] if lv else path[4:])
+        if lv < 3:
+            for i in range(4 if lv == 0 else 3):
+                a = r.normal(0, 1, 3); a[2] -= .35; nd = dd * .8 + a * .6
+                go(path[r.integers(2, 9)], nd / np.linalg.norm(nd), l * r.uniform(.35, .6), rad * .5, lv + 1)
+    go(np.zeros(3), np.array([1., 0, -.12]), L, L * .012, 0)
+    tp = np.array(pts); c = tp[r.integers(0, len(tp), flowers)] + r.normal(0, .07, (flowers, 3))
+    u = r.normal(0, 1, (flowers, 3)); u /= np.linalg.norm(u, axis=1)[:, None]; w = np.cross(u, r.normal(0, 1, (flowers, 3))); w /= np.linalg.norm(w, axis=1)[:, None]
+    q = leaf * r.uniform(.5, 1., flowers); t = np.array([0, .5, 1.])
+    m.strips(c[:, None] + u[:, None] * (q[:, None] * t)[..., None], q[:, None] * np.array([.12, .42, .12])[None], w, 1)
+    return m.mesh("galho", mats)
+
+
+def rough(X, Z, size, seed, oct=7, ridge=True, warp=.35):
+    """relevo 0..1: cristas de montanha (ridge) ou colinas lisas"""
+    r = np.random.default_rng(seed); out = np.zeros(X.shape); amp = 1.; tot = 0.; w = 1.
+    g = r.normal(0, 1, (oct + 2, 256, 256)); g = np.clip(g / 2.2, -1, 1)
+    f = lambda k, x, z: ndi.map_coordinates(g[k], [z, x], order=1 if k > 3 else 3, mode="grid-wrap")
+    X = X / size; Z = Z / size
+    dx, dz = f(-1, X * .7 + 9, Z * .7), f(-2, X * .7, Z * .7 + 5); X = X + dx * warp; Z = Z + dz * warp
+    for i in range(oct):
+        n = f(i, X * 2 ** i + i * 17.3, Z * 2 ** i + i * 9.1)
+        n = (1 - np.minimum(np.abs(n), 1)) ** 2.2 if ridge else n * .5 + .5
+        out += n * amp * w; tot += amp
+        w = np.clip(n * 1.6, 0, 1) if ridge else 1.
+        amp *= .5
+    return out / tot
+
+
+def puffs(X, Z, sizes, seed):
+    """mar de nuvens: calotas redondas de varios tamanhos, umas sobre as outras"""
+    from scipy.spatial import cKDTree
+    r = np.random.default_rng(seed); out = np.zeros(X.shape); q = np.c_[X.ravel(), Z.ravel()]
+    x0, x1, z0, z1 = X.min(), X.max(), Z.min(), Z.max()
+    for s in sizes:
+        n = int((x1 - x0) * (z1 - z0) / (s * s) * 1.5)
+        p = np.c_[r.uniform(x0, x1, n), r.uniform(z0, z1, n)]; k = r.uniform(.6, 1.1, n)
+        d, i = cKDTree(p).query(q, k=3)
+        cap = np.sqrt(np.clip(1 - (d / (s * k[i])) ** 2, 0, 1)) * s * k[i]
+        out += cap.max(1).reshape(X.shape) * .55
+    return out
 
 
 def pine(seed, mats, h=7.):
@@ -431,6 +520,17 @@ class Scene:
         o = bpy.data.objects.new("chao", q.mesh("chao", [m], True)); s.layer(layer).objects.link(o)
         return o
 
+    def field(s, layer, m, x0, x1, z0, z1, nx, nz, h, smooth=True):
+        """relevo grande: h(X, Z) devolve a altura de cada ponto"""
+        X, Z = np.meshgrid(np.linspace(x0, x1, nx), np.linspace(z0, z1, nz)); Y = h(X, Z)
+        i = np.arange((nz - 1) * nx).reshape(nz - 1, nx)[:, :-1].ravel()
+        me = bpy.data.meshes.new("relevo"); f = np.stack([i, i + 1, i + nx + 1, i + nx], 1).astype(np.int32)
+        me.vertices.add(X.size); me.vertices.foreach_set("co", np.stack([X, -Z, Y], 2).astype(np.float32).ravel())
+        me.loops.add(f.size); me.loops.foreach_set("vertex_index", f.ravel()); me.polygons.add(len(f))
+        me.polygons.foreach_set("loop_start", np.arange(0, f.size, 4, dtype=np.int32)); me.polygons.foreach_set("use_smooth", np.full(len(f), smooth))
+        me.materials.append(m); me.update(calc_edges=True); me.validate()
+        o = bpy.data.objects.new("relevo", me); s.layer(layer).objects.link(o); return o
+
     def sun(s, d, col, e, soft=.05):
         import mathutils
         l = bpy.data.lights.new("sol", "SUN"); l.color = lin(col); l.energy = e; l.angle = soft
@@ -460,7 +560,7 @@ class Scene:
             for o in c.objects:
                 o.visible_camera = n == layer
                 # capim da frente nao pode escurecer o resto
-                on = n == layer or n in ('meio', 'campo') and not (n == 'campo' and layer in ('chao', 'frente', 'perto'))
+                on = n == layer or n in ('meio', 'campo') and layer != 'longe' and not (n == 'campo' and layer in ('chao', 'frente', 'perto'))
                 o.visible_shadow = o.visible_diffuse = o.visible_transmission = on
         r = sc.render; r.engine = "CYCLES"; r.resolution_x, r.resolution_y, r.resolution_percentage = w, h, 100
         r.film_transparent = True; r.threads_mode = "AUTO"

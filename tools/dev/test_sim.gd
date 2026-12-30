@@ -105,6 +105,24 @@ func _init() -> void:
 	ok(h[0] == h[1], "simulacao deterministica")
 	if "balance" in OS.get_cmdline_user_args(): balance()
 	else: levels(150)
+	# aparência: save antigo vira partes, e nada fora da lista sobrevive
+	var old := {"sex": "female", "skin": 2.0, "hair": "long", "hair_color": 3.0, "beard": "none", "top": "plate", "top_color": 4.0, "inner_color": 1.0, "bottom": "slim", "bottom_color": 7.0, "shoes": "greaves", "shoes_color": 6.0, "head": "none", "cape": "none", "cape_color": 5.0, "arms": "full", "extra": "scarf", "extra_color": 3.0}
+	var nw := A.fix(A.migrate_look(old), A.default_look())
+	ok(nw.top == "plate" and nw.bottom == "faulds" and nw.head == "scarf" and nw.head_color == 3 and nw.hair == "long" and not nw.has("cape"), "aparencia antiga migra")
+	ok(A.fix(A.migrate_look(nw), A.default_look()) == nw, "migrar de novo nao muda nada")
+	var junk := A.fix({"top": "xx", "bottom": 3, "skin": 99.0, "sex": "?", "mark": "zz"}, A.default_look())
+	ok(junk.top == "kosode" and junk.skin == A.SKIN_TONES.size() - 1 and junk.sex == "male" and junk.mark == "none", "aparencia estragada volta ao valido")
+	var sw := A.fix({"blade": "katana", "engrave": 99.0, "ink": -4.0}, A.default_sword())
+	ok(sw.engrave == A.OWN and sw.ink == 0 and sw.scab == 0, "espada antiga ganha as partes novas")
+	var E = load("res://view/engrave.gd")
+	var strokes := [[Vector2(3, 4), Vector2(200, 30)], [Vector2(9, 9)]]
+	ok(E.decode(E.encode(strokes)) == strokes, "desenho da lamina vai e volta")
+	ok(E.decode("a,b 9;;,,, 5,x").is_empty() and E.decode("999,-7")[0][0] == Vector2(256, 0), "desenho estragado nao derruba")
+	for rv in load("res://game/rivals.gd").LIST:
+		ok(A.fix(rv.look, A.default_look()) == rv.look and A.fix(rv.sword, A.default_sword()) == rv.sword, "rival %s com pecas validas" % rv.name)
+	var Ar = load("res://view/arena.gd")
+	for id in Ar.ORDER:
+		ok(FileAccess.file_exists("res://assets/audio/amb_%s.ogg.import" % Ar.AMB.get(id, id)) and FileAccess.file_exists("res://assets/scenes/%s_vista.webp.import" % id), "lugar %s completo" % id)
 	print("FALHAS: %d" % fails); quit(fails)
 
 func duel(a, b, la, lb, sd) -> Array:

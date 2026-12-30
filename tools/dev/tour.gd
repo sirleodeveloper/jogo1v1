@@ -1,6 +1,6 @@
 extends Node
 var slow_shot := true
-## Percorre as telas e tira fotos: snap.sh res://tools/dev/tour.tscn -- pasta [telas|luta|jornada]
+## Percorre as telas e tira fotos: snap.sh res://tools/dev/tour.tscn -- pasta [telas|luta|campanha]
 func _ready():
 	var a := OS.get_cmdline_user_args()
 	var dir: String = a[0]
@@ -10,20 +10,20 @@ func _ready():
 	await wait(1.0)
 	if a[1] == "telas":
 		m.menu(); await wait(1.2); await shot(dir + "/01_menu.png")
-		m.forge(); await wait(1.6); await shot(dir + "/02_espada.png")
-		m.style_screen(); await wait(1.4); await shot(dir + "/03_estilo.png")
-		m.look_screen(); await wait(1.4); await shot(dir + "/04_aparencia.png")
+		m.Save.data.sword.engrave = 2
+		for k in 7: m.part = k; m.look_screen(); await wait(1.4); await shot(dir + "/02_parte%d.png" % k)
+		m.sword_tab = 1; m.Save.data.sword.engrave = 6; m.Save.data.sword.drawing = "10,16 40,8 70,24 100,8 130,24 160,8 190,24 220,16"; m.look_screen(); await wait(1.0); await shot(dir + "/03_desenho.png")
+		m.sword_tab = 2; m.look_screen(); await wait(0.5); await shot(dir + "/03_cores.png")
+		m.sword_tab = 3; m.look_screen(); await wait(1.0); await shot(dir + "/03_estilo.png")
 		m.Save.data.journey = 2
-		m.look_tab = 1; m.look_screen(); await wait(0.5); await shot(dir + "/04b_roupa.png")
-		m.look_tab = 2; m.look_screen(); await wait(0.5); await shot(dir + "/04c_protecao.png")
-		m.journey(); await wait(1.2); await shot(dir + "/05_jornada.png")
-		m.quick(); await wait(1.0); await shot(dir + "/06_duelo_rapido.png")
+		m.journey(); await wait(1.2); await shot(dir + "/05_campanha.png")
+		m.training(); await wait(1.0); await shot(dir + "/06_treino.png")
 		m.help(); await wait(0.6); await shot(dir + "/07_como_lutar.png")
-		m.options(); await wait(0.6); await shot(dir + "/08_opcoes.png")
+		m.options(); await wait(0.6); await shot(dir + "/08_configuracao.png")
 	else:
 		var Bot = load("res://sim/bot.gd")
 		var i := int(a[2]) if a.size() > 2 else 0
-		if a[1] == "treino": m.training()
+		if a[1] == "treino": m.fight({"mode": "training", "rival": m.random_build(), "name": "Parceiro", "level": 1, "arena": "colina"})
 		else: m._rival_intro(i)
 		await wait(0.6)
 		m.duel.demo = Bot.new(); m.duel.demo.setup(3, 0, 77 + i)

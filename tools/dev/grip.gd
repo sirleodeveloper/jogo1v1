@@ -12,7 +12,7 @@ func _ready() -> void:
 	var blades := ["longa", "katana", "sabre", "rapieira", "gladio"]
 	for i in 5:
 		var r := Rig.new(); add_child(r); r.position = Vector3(-1.55 + i * 0.78, 0, 0); r.rotation.y = yaw
-		var L := A.default_look(); L.cape = "none"; L.head = "none"; L.arms = "none"; L.hair = "short"
+		var L := A.default_look(); L.top = "kosode"; L.head = "none"; L.hair = "short"
 		var sw := A.default_sword(); sw.blade = blades[i] if A.BLADES.has(blades[i]) else A.BLADE_ORDER[i]
 		r.setup({"sword": sw, "look": L, "style": "rio"})
 		var o := Sim.Fighter.new(); o.stats = A.stats(sw, "rio"); o.facing = 1 if yaw > 0 else -1

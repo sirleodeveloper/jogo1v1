@@ -17,6 +17,7 @@ const SWAY := {"cape": [1.30, 1.0, 1.0], "mantle": [1.36, 0.3, 0.12], "tunic": [
 ## peça de fora sempre na frente da de dentro
 const LAYER := {"boots": 1, "tunic": 1, "tunic_short": 1, "mail_skirt": 1, "faulds": 2, "top_vest": 2, "tabard": 2, "cuirass": 2, "hakama": 2, "belt": 3, "belt_over": 4, "wraps": 1, "greaves": 2, "kneecaps": 3,
 	"bracers": 2, "pauldrons": 4, "mantle": 4, "collar": 2, "scarf": 5, "helm": 2, "kettle": 2, "hood_up": 1, "headband": 1}
+const MARKS := ["none", "eye", "cheek", "band", "stripes", "freckles"]
 const WRIST := 0.78 ## dobra máxima do punho, em radianos
 const SLIDE := 0.45 ## quanto o cabo pode deitar na palma além da diagonal natural
 const CHANNELS := ["hip", "hr", "ch", "h", "o", "two", "yl", "yr"]
@@ -159,8 +160,7 @@ func _dress(body: Node3D, look: Dictionary) -> void:
 	var inner: Color = cc.call("inner_color")
 	var bot: Color = cc.call("bottom_color")
 	var shoe: Color = cc.call("shoes_color")
-	var cape: Color = cc.call("cape_color")
-	var ext: Color = cc.call("extra_color")
+	var ext: Color = cc.call("head_color")
 	var hide := Color("4a3424")
 	var show := {"skin_head": 1, "skin_hands": 1, "eyes": 1, "lashes": 1}
 	var cloth := {}
@@ -168,79 +168,89 @@ func _dress(body: Node3D, look: Dictionary) -> void:
 	var steel := func(x := {}) -> Dictionary: return _with({"color_a": Color("73787d"), "color_b": Color("73787d"), "color_c": Color("5a564e"), "pattern": 6.0, "spec_amount": 0.40, "brush_scale": 5.0}, x)
 	var mail := func() -> Dictionary: return {"color_a": Color("45484b"), "color_b": Color("45484b"), "color_c": Color("4a4840"), "pattern": 3.0, "spec_amount": 0.18}
 	var leather := func(c: Color) -> Dictionary: return {"color_a": c, "color_b": c, "color_c": c.darkened(0.35), "pattern": 5.0, "spec_amount": 0.10}
-	var skirts := true
+	# peitoral: da cintura para cima, já com os braços da peça
+	var glove := false
 	match look.top:
 		"tunic":
 			cloth["top_long"] = wool.call(top, inner)
-			cloth["tunic"] = wool.call(top, inner)
+			cloth["bracers"] = leather.call(hide.lightened(0.05))
 		"gambeson":
 			cloth["top_long"] = wool.call(top, inner, {"pattern": 4.0})
-			cloth["tunic_short"] = wool.call(top, inner, {"pattern": 4.0})
 			cloth["collar"] = wool.call(top.darkened(0.15), inner)
-		"leather":
+			glove = true
+		"leather", "cloak":
 			cloth["top_long"] = wool.call(inner, inner.darkened(0.25))
 			cloth["top_vest"] = leather.call(top.lerp(hide, 0.5))
-			cloth["tunic_short"] = leather.call(top.lerp(hide, 0.5))
+			cloth["bracers"] = leather.call(hide.lightened(0.05))
+			if look.top == "cloak":
+				cloth["cape"] = wool.call(top, top.darkened(0.3))
 		"mail":
 			cloth["top_long"] = mail.call()
-			cloth["mail_skirt"] = mail.call()
-			cloth["collar"] = wool.call(inner, inner)
+			cloth["collar"] = wool.call(top, inner)
+			glove = true
 		"surcoat":
 			cloth["top_long"] = mail.call()
-			cloth["mail_skirt"] = mail.call()
 			cloth["top_vest"] = wool.call(top, inner)
-			cloth["tabard"] = wool.call(top, inner)
+			glove = true
 		"plate":
 			cloth["top_long"] = mail.call()
 			cloth["cuirass"] = steel.call()
-			cloth["faulds"] = steel.call()
+			cloth["pauldrons"] = steel.call()
+			cloth["bracers"] = steel.call()
+			glove = true
 		"doublet":
 			cloth["top_long"] = wool.call(top, inner, {"color_in": inner, "open_front": 0.10, "pattern": 2.0, "color_c": top.darkened(0.22)})
-			cloth["tunic_short"] = wool.call(top, inner)
 			cloth["collar"] = wool.call(Color("cdbf9f"), inner)
-		"kosode":
+			glove = true
+		"kosode", "travel":
 			cloth["top_long"] = wool.call(top, top.darkened(0.45), {"color_in": inner, "open_front": 0.6})
-			cloth["tunic_short"] = wool.call(top, top.darkened(0.45))
-			cloth["collar"] = wool.call(top.darkened(0.35), inner)
+			if look.top == "travel":
+				cloth["mantle"] = wool.call(top, top.darkened(0.3))
+				cloth["bracers"] = leather.call(hide.lightened(0.05))
+	# pernas: da cintura para baixo
+	var under := wool.call(bot.darkened(0.35), bot.darkened(0.45)) as Dictionary
+	var skirts := true
 	match look.bottom:
 		"pants":
 			cloth["pants"] = wool.call(bot, bot.darkened(0.25))
+			skirts = false
 		"slim":
 			cloth["pants_slim"] = wool.call(bot, bot.darkened(0.15))
+			skirts = false
 		"wraps":
 			cloth["pants_slim"] = wool.call(bot, bot.darkened(0.15))
 			cloth["wraps"] = wool.call(Color("a3947a"), Color("7d705a"), {"pattern": 2.0})
+			skirts = false
 		"hakama":
 			cloth["hakama"] = wool.call(bot, bot.darkened(0.3))
 			cloth["pants_slim"] = wool.call(bot.darkened(0.4), bot.darkened(0.4))
 			skirts = false
+		"skirt":
+			cloth["tunic_short"] = wool.call(bot, bot.darkened(0.3))
+		"long":
+			cloth["tunic"] = wool.call(bot, bot.darkened(0.3))
+		"tabard":
+			cloth["tabard"] = wool.call(bot, bot.darkened(0.3))
+		"mail_skirt":
+			cloth["tunic"] = mail.call()
+		"faulds":
+			cloth["faulds"] = steel.call()
 	if skirts:
-		if look.top != "plate":
+		cloth["pants_slim"] = under
+		if look.top != "plate" or look.bottom != "faulds":
 			cloth["belt_over"] = leather.call(hide)
 	else:
-		for k in ["tunic", "tunic_short", "tabard", "mail_skirt", "faulds"]:
-			cloth.erase(k)
-		cloth["belt"] = wool.call(top.darkened(0.5), top.darkened(0.5))
+		cloth["belt" if look.bottom == "hakama" else "belt_over"] = wool.call(top.darkened(0.5), top.darkened(0.5)) if look.top in ["kosode", "travel"] else leather.call(hide)
 	cloth["shoes" if look.shoes == "shoes" else "boots"] = leather.call(shoe.lerp(hide, 0.45))
 	if look.shoes == "greaves":
 		cloth["greaves"] = steel.call()
 		cloth["kneecaps"] = steel.call()
-	if look.arms == "bracers":
-		cloth["bracers"] = leather.call(hide.lightened(0.05))
-	if look.arms == "full":
-		cloth["bracers"] = steel.call()
-	if look.arms in ["shoulders", "full"]:
-		cloth["pauldrons"] = steel.call()
-	if look.cape == "cape":
-		cloth["cape"] = wool.call(cape, cape.darkened(0.3))
-	if look.cape == "mantle" or look.head == "hood":
-		cloth["mantle"] = wool.call(cape, cape.darkened(0.3))
 	var covered := false
 	match look.head:
 		"headband":
 			cloth["headband"] = wool.call(ext, ext)
 		"hood":
-			cloth["hood_up"] = wool.call(cape, cape.darkened(0.3))
+			cloth["hood_up"] = wool.call(ext, ext.darkened(0.3))
 			covered = true
 		"coif":
 			cloth["coif"] = mail.call()
@@ -250,14 +260,14 @@ func _dress(body: Node3D, look: Dictionary) -> void:
 			cloth["helm"] = steel.call({"color_c": Color("8a7142")})
 			covered = true
 		"kettle":
-			cloth["coif"] = wool.call(Color("5a5040"), Color("4a4236"))
+			cloth["coif"] = wool.call(ext.lerp(Color("5a5040"), 0.4), ext.darkened(0.3))
 			cloth["kettle"] = steel.call()
 			covered = true
 		"kasa":
 			cloth["kasa"] = wool.call(Color("8a7450"), Color("3a2c20"), {"pattern": 9.0, "brush_scale": 5.0})
 	if cloth.has("coif"):
 		cloth.erase("collar")
-	if look.extra == "scarf":
+	if look.head == "scarf":
 		cloth["scarf"] = wool.call(ext, ext)
 		cloth.erase("collar")
 	if look.beard == "full" and look.sex == "male" and not look.head in ["coif", "helm", "kettle"]:
@@ -266,7 +276,6 @@ func _dress(body: Node3D, look: Dictionary) -> void:
 		look = look.merged({"hair": "short"}, true)
 	if not covered or look.head == "hood": # sob malha ou elmo o cabelo não aparece
 		show["hair_" + ("buzz" if covered else look.hair)] = 1
-	var glove: bool = look.arms in ["gloves", "full"]
 	swaying.clear()
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		var n := String(mi.name)
@@ -275,7 +284,7 @@ func _dress(body: Node3D, look: Dictionary) -> void:
 			var d: Dictionary = cloth[n]
 			d["rest_uv"] = 1.0
 			d["layer"] = float(LAYER.get(n, 0))
-			if skirts and n in ["top_long", "top_vest", "cuirass"]:
+			if look.bottom != "hakama" and n in ["top_long", "top_vest", "cuirass"]:
 				d["cut_y"] = rest.Hips.y + 0.07
 			mi.material_override = Mats.make("cloth", d)
 			if n == "kasa":
@@ -294,9 +303,10 @@ func _dress(body: Node3D, look: Dictionary) -> void:
 			if n.begins_with("skin"):
 				mi.material_override = Mats.make("skin", {"sober": 1.0, "color_a": skin, "lip_color": Color(0.80, 0.42, 0.38), "brow_color": hair.darkened(0.25), "is_face": 1.0 if n == "skin_head" else 0.0,
 					"beard_tex": load("res://assets/characters/beard_%s.png" % look.sex), "beard": {"stubble": 0.55, "full": 1.25}.get(look.beard, 0.0) if look.sex == "male" else 0.0,
+					"mark": MARKS.find(look.mark), "mark_color": Color(Arsenal.MARK_COLORS[look.mark_color]),
 					"glove": 1.0 if glove and n == "skin_hands" else 0.0, "glove_color": hide, "face": load("res://assets/characters/face_%s.png" % look.sex)})
 			elif n == "eyes":
-				mi.material_override = Mats.make("eye")
+				mi.material_override = Mats.make("eye", {"color_a": Color(Arsenal.EYE_COLORS[look.eye_color])})
 			elif n == "lashes":
 				mi.material_override = Mats.make("hair", {"color_a": Color("150d0d")})
 			else:
@@ -723,7 +733,7 @@ func _feet(o: Sim.Fighter, p: Dictionary, fstep: float, delta: float, live: bool
 			foot[i] = foot_from[i].lerp(want, q)
 			foot_lift[i] = pow(sin(PI * pow(foot_t[i], 0.85)), 1.2) * (0.05 if quick else lerpf(0.045, 0.085, walk))
 			if foot_t[i] >= 1.0:
-				stepped = 1
+				stepped = 1 + i
 		else:
 			foot_lift[i] = 0.0
 			var err: float = foot[i].distance_to(want)

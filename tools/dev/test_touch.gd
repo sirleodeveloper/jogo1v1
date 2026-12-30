@@ -14,7 +14,7 @@ func run():
 		root.size = sz; root.content_scale_size = Vector2i(1280, 720)
 		var m = load("res://game/main.tscn").instantiate(); root.add_child(m); await fr(5)
 		m.Save.data.seen_help = true
-		m.training(); await fr(140)
+		m.fight({"mode": "training", "rival": m.random_build(), "name": "Parceiro", "level": 1, "arena": "colina"}); await fr(140)
 		var tc = m.duel.touch; var s: Vector2 = tc.size
 		var ins := true
 		for b in tc.buttons: ins = ins and Rect2(Vector2.ZERO, s).grow(-b.r).has_point(b.pos)

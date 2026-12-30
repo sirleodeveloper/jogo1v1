@@ -19,6 +19,10 @@ Baixe e instale o [um-golpe.apk](https://github.com/sirleodeveloper/jogo1v1/raw/
 - `view/`: personagens, espada, câmera, cenários. `shaders/`: visual pintado.
 - `view/poses.gd`: guardas, golpes e ritmo de cada categoria de arma. `view/fighter_rig.gd`: transições, inércia, passos e roupas.
 - `view/arena.gd`: cenários em camadas pintadas (fundo, meio, campo, chão, frente) e a luz que cai sobre os lutadores. As camadas saem de `tools/build_scene.py` e `tools/scenes.py` (precisa de `bpy`, cerca de 5 min por cenário) e `tools/pack_scenes.py` recorta e grava em `assets/scenes`.
+- `view/grass.gd` e `shaders/grass.gdshader`: capim vivo. As moitas saem em poucos desenhos e o vento, a curva de cada folha e o caminho aberto pelos lutadores são feitos no vídeo. `game/pace.gd` rareia o capim antes de baixar a nitidez.
+- `shaders/water.gdshader` e `mirror.gdshader`: água que reflete o céu pintado e os lutadores. `fall.gdshader`: pétalas e neve. `mist.gdshader`: névoa que anda.
+- `view/engrave.gd` e `ui/pad.gd`: gravuras prontas e o desenho que o jogador faz na lâmina.
+- `tools/dev/vistas.sh`: refaz os retratos dos lugares usados em Campanha e Treino.
 - `view/fx.gd`: sangue, poeira e fagulhas, criados uma vez só e reaproveitados.
 - `game/pace.gd`: quadros no compasso da tela e nitidez que se ajusta ao celular, sempre com a tela escura.
 - `game/diary.gd`: diário de falhas no próprio aparelho (Opções > Relatório de falhas).

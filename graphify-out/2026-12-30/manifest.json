@@ -48,15 +48,15 @@
     "semantic_hash": ""
   },
   "version.json": {
-    "mtime": 1798649617.4343877,
-    "seen": 1798651920.0598202,
-    "ast_hash": "69cf0d366b22bc230bbea0156488949f",
+    "mtime": 1798655842.4337664,
+    "seen": 1798659461.1917243,
+    "ast_hash": "1834ad472aef598cd8707cd91193e587",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798651788.8570495,
-    "seen": 1798651920.0598261,
-    "ast_hash": "fa88acc19143ebebc32c7239c4edbd6e",
+    "mtime": 1798659459.5195136,
+    "seen": 1798659461.191727,
+    "ast_hash": "4bfd4aa437bc4051e45cb0971747a49b",
     "semantic_hash": ""
   },
   "design/brief.md": {
@@ -84,33 +84,51 @@
     "semantic_hash": ""
   },
   "updates/version.json": {
-    "mtime": 1798649633.381915,
-    "seen": 1798651920.0598176,
-    "ast_hash": "3ad91b5a5f68f2aade8d1fba8a799b1f",
+    "mtime": 1798655858.0632877,
+    "seen": 1798659461.191723,
+    "ast_hash": "fa595744956213c285e5bbb1e149dca8",
     "semantic_hash": ""
   },
   "tools/dev/shots.sh": {
-    "mtime": 1798644518.7215123,
-    "seen": 1798645894.407632,
-    "ast_hash": "31f96663048392202ef2ae615b5f761f",
+    "mtime": 1798657752.3428357,
+    "seen": 1798659461.1917083,
+    "ast_hash": "44055d5594c1452426aca9587f411e71",
     "semantic_hash": ""
   },
   "tools/build_scene.py": {
-    "mtime": 1798643882.2898912,
-    "seen": 1798645894.4076269,
-    "ast_hash": "915b4001e0599dda9b0e7b88c44317b6",
+    "mtime": 1798658225.3463976,
+    "seen": 1798659461.191703,
+    "ast_hash": "872069d7ccda5a9a4d33d0f771566886",
     "semantic_hash": ""
   },
   "tools/pack_scenes.py": {
-    "mtime": 1798645754.5193918,
-    "seen": 1798645894.4076395,
-    "ast_hash": "348c77f37c5b93afdcae6734f39cfd76",
+    "mtime": 1798658467.8762786,
+    "seen": 1798659461.1917188,
+    "ast_hash": "6ee12d75c5ebabc7888cc2da7e918afb",
     "semantic_hash": ""
   },
   "tools/scenes.py": {
-    "mtime": 1798644228.1021786,
-    "seen": 1798645894.4076421,
-    "ast_hash": "70fab60bdb873d0e24239a7319681092",
+    "mtime": 1798658829.2520216,
+    "seen": 1798659461.1917217,
+    "ast_hash": "046cd16c4e423016af86f2525916a5cc",
+    "semantic_hash": ""
+  },
+  "tools/dev/vistas.sh": {
+    "mtime": 1798658621.5632362,
+    "seen": 1798659461.1917129,
+    "ast_hash": "6482820cc9e546c27f483fc3cbdf814d",
+    "semantic_hash": ""
+  },
+  "tools/engine/template.sh": {
+    "mtime": 1798654397.5133111,
+    "seen": 1798659461.1917143,
+    "ast_hash": "1f19abf0a543846d28dfe7fa7d451b91",
+    "semantic_hash": ""
+  },
+  "tools/engine/LEIA.md": {
+    "mtime": 1798655518.799212,
+    "seen": 1798659461.191729,
+    "ast_hash": "9cfc9c963aec34480ed395faddb51cb5",
     "semantic_hash": ""
   }
 }

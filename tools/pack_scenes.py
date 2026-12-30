@@ -11,7 +11,7 @@ SRC, OUT = sys.argv[1], os.path.join(os.path.dirname(__file__), "..", "assets", 
 os.makedirs(OUT, exist_ok=True)
 J = os.path.join(OUT, "scenes.json")
 info = json.load(open(J)) if os.path.exists(J) else {}
-for s in ("lirios", "colina", "torii", "capim", "ruinas"):
+for s in ("lirios", "colina", "torii", "capim", "ruinas", "sakura", "neve", "nuvens", "menu"):
     for n in ("fundo", "meio", "campo", "chao", "frente", "perto"):
         p = f"{SRC}/{s}_{n}.webp"
         if not os.path.exists(p):
@@ -22,6 +22,8 @@ for s in ("lirios", "colina", "torii", "capim", "ruinas"):
             a = np.asarray(im).astype(np.float32); a[..., :3] *= a[..., 3:] / 255
             b = np.stack([np.asarray(Image.fromarray(a[..., c].astype(np.uint8)).filter(ImageFilter.GaussianBlur(W / 170))) for c in range(4)], 2).astype(np.float32)
             b[..., :3] *= 255 / np.maximum(b[..., 3:], 1); im = Image.fromarray(np.clip(b, 0, 255).astype(np.uint8))
+        if (s, n) == ("nuvens", "campo"):  # o piso e' da camada da frente
+            a = np.asarray(im).copy(); a[int(H * .6385):, :, 3] = 0; im = Image.fromarray(a)
         box = (0, 0, W, H)
         if im.mode == "RGBA":
             a = np.asarray(im)[..., 3] > 3

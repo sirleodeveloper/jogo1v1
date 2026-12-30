@@ -13,19 +13,21 @@
 - Contra-ataque e abertura aumentam a gravidade. Aos 40 s começa a morte súbita.
 - Sem especiais, poderes ou habilidades. Estilos só mudam postura e números.
 
-**Fases (Jornada)**
+**Fases (Campanha)**
 
 | Lugar | Rivais | Objetivo | Dificuldade |
 |---|---|---|---|
-| Campo de lírios, sol baixo | Tainá | distância | aprendiz |
-| Colina do vento | Bento | não bloquear tudo | duelista |
-| Portal na água, céu frio | Ícaro | passo lateral contra estocada | duelista |
-| Capim branco, céu de cinza | Akemi | fintas e cortes baixos | veterana |
-| Ruínas na névoa | Mestre Aurora | paciência | mestre |
+| Floresta de cerejeiras | Tainá | distância | aprendiz |
+| Mar de capim | Bento | não bloquear tudo | duelista |
+| Espelho sem fim, água até o horizonte | Ícaro | passo lateral contra estocada | duelista |
+| Passo nevado | Akemi | fintas e cortes baixos | veterana |
+| Acima das nuvens | Mestre Aurora | paciência | mestre |
+
+No treino há ainda campo de lírios, capim branco e abadia caída.
 
 **Na tela do duelo:** nomes, assaltos ganhos, fôlego, ferimentos, tempo, direcional e três botões.
 
-**Som:** música só no menu (nota grave, koto esparso, sopro, tambor). Na luta, nenhuma: só vento, passos, aço, golpe e corpo, de gravações reais. Falas: uma antes e uma depois de cada duelo da Jornada, só em texto (`game/rivals.gd`).
+**Som:** música só no menu (nota grave, koto esparso, sopro, tambor). Na luta, nenhuma: só vento, passos, aço, golpe e corpo, de gravações reais. Falas: uma antes e uma depois de cada duelo da Campanha, só em texto (`game/rivals.gd`).
 
 **Depois:** partida online (a lógica já é determinística e separada da tela), versão PC.
 
@@ -62,7 +64,7 @@ Contidos: arco fino e apagado só na ponta, conforme a velocidade real da lâmin
 
 ## Roupas
 
-De épocas diferentes: túnica, gambesão, couro, malha, tabardo, couraça, gibão, quimono; capuz, coifa, elmo nasal, chapéu de ferro, chapéu de palha; capa, manta, braçadeiras, ombreiras, grevas. Cores de tingimento natural.
+Uma peça por parte do corpo, sem sobreposição: cabeça (acessório), cabelo, rosto, peitoral (da cintura para cima, já com os braços), pernas (da cintura para baixo), pés e espada (forma, desenho, cores, estilo). Cores de tingimento natural.
 
 ## Morte
 

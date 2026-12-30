@@ -54,6 +54,7 @@ func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training:
 		var r := Rig.new()
 		add_child(r)
 		r.setup(d)
+		arena.reflect(r)
 		rigs.append(r)
 		var t := Trail.new()
 		add_child(t)
@@ -136,6 +137,8 @@ func _sync(dt: float, frac: float) -> void:
 		var e := sim.f[1 - i]
 		r.incoming = e.attack if e.state == Sim.St.ATTACK and e.t < e.wind + e.act + 6 else ""
 		r.animate(o, intro, dt, frac)
+		if r.stepped:
+			arena.step(r.foot[r.stepped - 1], r.rotation.y)
 		if r.stepped and sim.phase == Sim.Ph.FIGHT:
 			_snd("step", 0.32 * (0.75 + 0.25 * o.stats.mass))
 		var on: bool = o.state == Sim.St.ATTACK and o.t >= o.wind * 0.55 and o.t < o.wind + o.act + o.rec * 0.4

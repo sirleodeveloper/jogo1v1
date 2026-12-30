@@ -12,13 +12,14 @@ const Bars = preload("res://ui/bars.gd")
 const Touch = preload("res://ui/touch.gd")
 const Hud = preload("res://ui/hud.gd")
 const Arena = preload("res://view/arena.gd")
+const Pad = preload("res://ui/pad.gd")
 const Pace = preload("res://game/pace.gd")
 const Diary = preload("res://game/diary.gd")
 const Rig = preload("res://view/fighter_rig.gd")
 const SwordMesh = preload("res://view/sword_mesh.gd")
 const DuelView = preload("res://view/duel_view.gd")
 
-const STAGE := "lirios" ## lugar do menu
+const STAGE := "menu" ## lugar do menu
 const NAMES := ["Iara", "Caio", "Noa", "Rui", "Lia", "Davi", "Zuri", "Téo", "Maia", "Otto", "Inês", "Kenzo"]
 
 var audio: Node
@@ -135,7 +136,7 @@ func _clear_ui(name: String) -> void:
 	if name != "duel":
 		var g := GradientTexture2D.new()
 		g.gradient = Gradient.new()
-		g.gradient.colors = PackedColorArray([Color(0.03, 0.03, 0.04, 0.80), Color(0.03, 0.03, 0.04, 0.0)])
+		g.gradient.colors = PackedColorArray([Color(0.03, 0.03, 0.04, 0.58 if name == "menu" else 0.80), Color(0.03, 0.03, 0.04, 0.0)])
 		g.width = 256
 		g.height = 4
 		var veil := TextureRect.new()
@@ -189,7 +190,7 @@ func _stage() -> void:
 		stage = {"rig": rig, "cam": cam, "turn": turn, "o": Sim.Fighter.new(), "yaw": 0.25, "auto": true, "arena": ar}
 		_refresh_rig()
 	audio.set_music("music_menu")
-	audio.set_ambience("amb_" + STAGE)
+	audio.set_ambience("amb_" + Arena.AMB.get(STAGE, STAGE))
 	audio.refresh()
 
 
@@ -222,8 +223,13 @@ func _process(d: float) -> void:
 	cam.look_at(cam_look + Vector3(sin(t * 0.4) * 0.02, cos(t * 0.33) * 0.015, 0))
 	stage.o.t += 1
 	stage.rig.rotation.y = lerp_angle(stage.rig.rotation.y, stage.yaw, k)
-	stage.rig.animate(stage.o, 1.0, d)
-	stage.arena.contact([stage.rig])
+	if stage.rig.visible:
+		stage.rig.animate(stage.o, 1.0, d)
+	stage.arena.contact([stage.rig] if stage.rig.visible else [])
+	if stage.arena.grass: # quem se veste pisa num claro: os pés ficam à vista
+		var at := Vector3(stage.rig.position.x, 0, 0.1) if stage.rig.visible else Vector3(99, 0, 0)
+		stage.arena.grass.part(0, at, 0.95, 0.97)
+		stage.arena.grass.part(1, at + Vector3(-0.1, 0, 1.6), 1.7, 0.97)
 	stage.turn.rotation.y = sin(t * 0.7) * 0.7
 
 
@@ -231,17 +237,33 @@ func _show(pos: Vector3, look: Vector3, yaw: float, x := 1.25, calm := true) -> 
 	cam_to = {"pos": pos, "look": look}
 	stage.yaw = yaw
 	stage.rig.position.x = x
+	stage.rig.visible = true
 	stage.rig.feet_ready = false
 	stage.rig.calm = calm
 	stage.o.state = Sim.St.IDLE
 	stage.turn.visible = false
 
 
+## Só o lugar, sem ninguém.
+func _empty(pos := Vector3(0.0, 1.45, 7.6), look := Vector3(0.0, 1.50, 0)) -> void:
+	cam_to = {"pos": pos, "look": look}
+	stage.rig.visible = false
+	stage.turn.visible = false
+
+
+## Põe a câmera de um jeito que o que está em x apareça no meio do espaço livre ao lado do painel.
+func _beside(x: float, dist: float) -> void:
+	var v := get_viewport().get_visible_rect().size
+	var c := x - dist * tan(deg_to_rad(17.0)) * v.aspect() * (740.0 + inset) / v.x
+	cam_to.pos.x = c
+	cam_to.look.x = c
+
+
 func _header(title: String, sub := "") -> void:
 	var v := VBoxContainer.new()
-	v.position = Vector2(40 + inset, 22)
-	v.add_theme_constant_override("separation", -4)
-	v.add_child(Kit.label(title, 44, Kit.CREAM, true))
+	v.position = Vector2(56 + inset, 20)
+	v.add_theme_constant_override("separation", 0)
+	v.add_child(Kit.label(title, 38, Kit.CREAM, true))
 	if sub != "":
 		var l := Kit.label(sub, 19, Kit.CREAM)
 		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
@@ -251,7 +273,7 @@ func _header(title: String, sub := "") -> void:
 		Save.store()
 		menu(), false, 120)
 	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	b.position += Vector2(-150 - inset, 24)
+	b.position += Vector2(-160 - inset, 24)
 	ui.add_child(b)
 
 
@@ -272,36 +294,27 @@ func menu() -> void:
 		_clear_world()
 	_clear_ui("menu")
 	_stage()
-	_show(Vector3(0.1, 1.28, 4.3), Vector3(0.0, 1.05, 0), -0.35, 0.85)
+	_empty()
 	var v := VBoxContainer.new()
-	v.position = Vector2(56 + inset, 40)
-	v.add_theme_constant_override("separation", 9)
+	v.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	v.offset_left = 84 + inset
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 6)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(v)
-	var t := Kit.label("Um Golpe", 88, Kit.CREAM, true)
+	var t := Kit.label("Um Golpe", 76, Kit.CREAM, true)
 	v.add_child(t)
-	var s := Kit.label("Sem barra de vida. Quem acerta primeiro decide.", 21)
-	s.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
-	v.add_child(s)
+	v.add_child(Kit.rule(430))
 	var gap := Control.new()
-	gap.custom_minimum_size.y = 8
+	gap.custom_minimum_size.y = 22
 	v.add_child(gap)
-	v.add_child(Kit.primary(_btn("Duelo rápido", quick, true, 330)))
-	v.add_child(_btn("Jornada", journey, true, 330))
-	v.add_child(_btn("Treino", training, true, 330))
-	var h := HBoxContainer.new()
-	for x in [["Espada", forge], ["Estilo", style_screen], ["Aparência", look_screen]]:
-		h.add_child(_btn(x[0], x[1], false, 138))
-	var g2 := Control.new()
-	g2.custom_minimum_size.y = 6
-	v.add_child(g2)
-	v.add_child(h)
-	var h2 := HBoxContainer.new()
-	h2.add_child(_btn("Como lutar", help, false, 170))
-	h2.add_child(_btn("Opções", options, false, 138))
-	v.add_child(h2)
-	var ver := Kit.label("v" + version_name(), 16, Color(Kit.CREAM, 0.7))
-	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	ver.position += Vector2(-70 - inset, -34)
+	for x in [["CAMPANHA", journey], ["TREINO", training], ["PERSONALIZAÇÃO", look_screen], ["CONFIGURAÇÃO", options]]:
+		v.add_child(Kit.entry(x[0], func() -> void:
+			_tap()
+			x[1].call()))
+	var ver := Kit.label(version_name(), 15, Color(Kit.CREAM, 0.55))
+	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	ver.position += Vector2(86 + inset, -14)
 	ui.add_child(ver)
 	if not Save.data.seen_help:
 		Save.data.seen_help = true
@@ -317,8 +330,9 @@ static func version_name() -> String:
 func help() -> void:
 	_clear_ui("help")
 	_stage()
+	_empty()
 	_header("Como lutar")
-	var v := _panel(Rect2(40, 108, 1130, 0))
+	var v := _panel(Rect2(56, 100, 1130, 0))
 	for r in [
 		["Andar", "O direcional é livre: ande para qualquer lado, devagar ou depressa. Dá para rodear o rival e sair da linha da estocada e do corte alto."],
 		["Direção + atacar", "Para cima: corte alto, forte e lento. Para a frente: estocada, longa. Para baixo: corte nas pernas. Parado ou para trás: corte lateral."],
@@ -345,8 +359,9 @@ func help() -> void:
 func options() -> void:
 	_clear_ui("options")
 	_stage()
-	_header("Opções")
-	var v := _panel(Rect2(40, 120, 520, 300))
+	_empty()
+	_header("Configuração")
+	var v := _panel(Rect2(56, 100, 540, 300))
 	var pct := func(k: String) -> Callable: return func() -> String: return "%d%%" % roundi(Save.data[k] * 100)
 	var chg := func(k: String) -> Callable:
 		return func(d: int) -> void:
@@ -361,11 +376,15 @@ func options() -> void:
 	v.add_child(Kit.stepper("Imagem", func() -> String: return "Automática" if Save.data.light else "Leve", func(_d: int) -> void:
 		Save.data.light = 1 - Save.data.light
 		Save.data.sharp = 1.0
+		Save.data.grass = 1.0
 		Save.data.calm_fps = false
 		pace.auto = 1.0
 		pace.apply()
 		_tap()))
-	v.add_child(_btn("Relatório de falhas", crash_report, false, 260))
+	var h := HBoxContainer.new()
+	h.add_child(_btn("Como lutar", help, false, 240))
+	h.add_child(_btn("Relatório de falhas", crash_report, false, 250))
+	v.add_child(h)
 	v.add_child(Kit.label("Vitórias %d   Derrotas %d" % [Save.data.wins, Save.data.losses], 20, Kit.DIM))
 	var c := Kit.label("Versão %s. Arte, sons e código feitos com apoio de IA. Corpos: MakeHuman (CC0). Sons gravados: OpenGameArt, Kenney e Freesound (CC0); tambor de whatsanickname4u (CC BY 3.0). Letras: Shippori Mincho e Alegreya Sans (OFL)." % version_name(), 18, Kit.DIM)
 	c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -378,8 +397,9 @@ func crash_report() -> void:
 	var t := diary.report()
 	_clear_ui("report")
 	_stage()
+	_empty()
 	_header("Relatório de falhas", "Fica só no seu aparelho. Copie e mande para quem faz o jogo.")
-	var v := _panel(Rect2(40, 128, 900, 420))
+	var v := _panel(Rect2(56, 128, 900, 420))
 	var l := Kit.label(t, 17)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 850
@@ -397,23 +417,135 @@ func crash_report() -> void:
 
 # ---------------------------------------------------------------- montagem
 
+const PARTS := ["Cabeça", "Cabelo", "Rosto", "Peitoral", "Pernas", "Pés", "Espada"]
+## de onde a câmera olha cada parte: posição, alvo, giro do corpo
+const VIEWS := [
+	[Vector3(0.20, 1.62, 2.35), Vector3(0.20, 1.56, 0), -0.30], [Vector3(0.24, 1.62, 2.10), Vector3(0.24, 1.58, 0), 0.75], [Vector3(0.36, 1.60, 1.75), Vector3(0.36, 1.56, 0), -0.22],
+	[Vector3(0.12, 1.35, 3.0), Vector3(0.12, 1.22, 0), -0.30], [Vector3(0.12, 0.95, 3.2), Vector3(0.12, 0.66, 0), -0.30], [Vector3(0.22, 0.62, 2.5), Vector3(0.22, 0.32, 0), -0.55]]
+var part := 0
+var sword_tab := 0
+
+
+func look_screen() -> void:
+	_clear_ui("look")
+	_stage()
+	_header("Personalização")
+	var tabs := VBoxContainer.new()
+	tabs.position = Vector2(56 + inset, 100)
+	tabs.add_theme_constant_override("separation", 6)
+	ui.add_child(tabs)
+	for i in PARTS.size():
+		var tb := _btn(PARTS[i], func() -> void:
+			part = i
+			look_screen(), false, 168)
+		tb.custom_minimum_size.y = 60
+		if i == part:
+			Kit.primary(tb)
+		tabs.add_child(tb)
+	if part == 6:
+		_sword_part()
+		return
+	var w: Array = VIEWS[part]
+	_show(w[0], w[1], w[2], 0.85)
+	_beside(0.85, w[0].z)
+	var l: Dictionary = Save.data.look
+	var v := _panel(Rect2(240, 100, 500, 0))
+	var pick := func(k: String) -> Control:
+		return Kit.choices(Arsenal.LISTS[k], func() -> String: return l[k], func(id: String) -> void:
+			_tap()
+			l[k] = id
+			_refresh_rig())
+	var col := func(n: String, k: String) -> Control:
+		return Kit.swatches(n, Arsenal.TINTS[k], l[k], func(i: int) -> void:
+			_tap()
+			l[k] = i
+			_refresh_rig())
+	match part:
+		0:
+			v.add_child(pick.call("head"))
+			v.add_child(col.call("Cor", "head_color"))
+		1:
+			v.add_child(pick.call("hair"))
+			v.add_child(col.call("Cor", "hair_color"))
+			if l.head in ["coif", "helm", "kettle", "hood"]:
+				v.add_child(Kit.label("O que está na cabeça cobre o cabelo.", 18, Kit.DIM))
+		2:
+			v.add_child(Kit.choices([["male", "Masculino"], ["female", "Feminino"]], func() -> String: return l.sex, func(id: String) -> void:
+				_tap()
+				l.sex = id
+				_refresh_rig()
+				look_screen()))
+			v.add_child(col.call("Pele", "skin"))
+			v.add_child(col.call("Olhos", "eye_color"))
+			if l.sex == "male":
+				v.add_child(Kit.label("Barba", 19, Kit.DIM))
+				v.add_child(Kit.choices(Arsenal.BEARDS, func() -> String: return l.beard, func(id: String) -> void:
+					_tap()
+					l.beard = id
+					_refresh_rig(), 3, 148))
+			v.add_child(Kit.label("Marcas", 19, Kit.DIM))
+			v.add_child(Kit.choices(Arsenal.MARKS, func() -> String: return l.mark, func(id: String) -> void:
+				_tap()
+				l.mark = id
+				_refresh_rig(), 3, 148))
+			v.add_child(col.call("Tinta", "mark_color"))
+		3:
+			v.add_child(pick.call("top"))
+			v.add_child(col.call("Cor", "top_color"))
+			v.add_child(col.call("Detalhe", "inner_color"))
+		4:
+			v.add_child(pick.call("bottom"))
+			v.add_child(col.call("Cor", "bottom_color"))
+		5:
+			v.add_child(pick.call("shoes"))
+			v.add_child(col.call("Cor", "shoes_color"))
+	var h := HBoxContainer.new()
+	h.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	h.position += Vector2(-420 - inset, -80)
+	h.add_child(_btn("Girar", func() -> void: stage.yaw += PI / 3, false, 120))
+	h.add_child(_btn("Inteiro", func() -> void:
+		_show(Vector3(0.05, 1.10, 4.2), Vector3(0.05, 0.92, 0), stage.yaw, 0.85)
+		_beside(0.85, 4.2), false, 120))
+	h.add_child(_btn("Sortear", func() -> void:
+		l.merge(_random_look(), true)
+		_refresh_rig()
+		look_screen(), false, 130))
+	ui.add_child(h)
+
+
 func _cycle(dict: Dictionary, k: String, n: int) -> Callable:
 	return func(d: int) -> void:
 		dict[k] = posmod(dict[k] + d, n)
 
 
 func forge() -> void:
-	_clear_ui("forge")
-	_stage()
-	_header("Espada", "Leve corre mais. Pesada mata mais fácil.")
-	_refresh_sword()
-	_show(Vector3(-0.28, 1.45, 4.35), Vector3(-0.28, 1.30, 2), 0.0, 9.0)
-	stage.turn.visible = true
+	part = 6
+	look_screen()
+
+
+func _sword_part() -> void:
 	var s: Dictionary = Save.data.sword
+	_refresh_sword()
+	var far := 4.3 / get_viewport().get_visible_rect().size.aspect()
+	_show(Vector3(0, 1.36, 2.0 + far), Vector3(0, 1.20, 2), 0.0, 9.0)
+	_beside(0.0, far)
+	stage.turn.visible = true
+	var v := _panel(Rect2(240, 100, 500, 0))
+	v.add_theme_constant_override("separation", 7)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 6)
+	v.add_child(tabs)
+	for i in 4:
+		var tb := _btn(["Forma", "Desenho", "Cores", "Estilo"][i], func() -> void:
+			sword_tab = i
+			look_screen(), false, 112)
+		if i == sword_tab:
+			Kit.primary(tb)
+		tabs.add_child(tb)
 	var bars := Bars.new()
 	var desc := Kit.label("", 19)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size = Vector2(330, 78)
+	desc.custom_minimum_size = Vector2(250, 78)
 	var kg := Kit.label("", 19, Kit.DIM)
 	var upd := func() -> void:
 		var st := Arsenal.stats(s, Save.data.style)
@@ -426,156 +558,113 @@ func forge() -> void:
 			_tap()
 			cb.call(d)
 			upd.call()
-	var v := _panel(Rect2(40, 122, 460, 540))
-	v.add_theme_constant_override("separation", 7)
-	v.add_child(Kit.stepper("Lâmina", func() -> String: return Arsenal.BLADES[s.blade].name, act.call(func(d: int) -> void:
-		s.blade = Arsenal.BLADE_ORDER[posmod(Arsenal.BLADE_ORDER.find(s.blade) + d, Arsenal.BLADE_ORDER.size())])))
-	v.add_child(Kit.stepper("Peso", func() -> String: return Arsenal.WEIGHTS[s.weight].name, act.call(func(d: int) -> void: s.weight = clampi(s.weight + d, 0, 4))))
-	v.add_child(Kit.stepper("Tamanho", func() -> String: return Arsenal.LENGTHS[s.length].name, act.call(func(d: int) -> void: s.length = clampi(s.length + d, 0, 4))))
-	v.add_child(Kit.stepper("Guarda", func() -> String: return Arsenal.GUARDS[s.guard].name, act.call(_cycle(s, "guard", Arsenal.GUARDS.size()))))
-	v.add_child(Kit.stepper("Cabo", func() -> String: return Arsenal.HILTS[s.hilt].name, act.call(_cycle(s, "hilt", Arsenal.HILTS.size()))))
-	v.add_child(Kit.stepper("Pomo", func() -> String: return Arsenal.POMMELS[s.pommel].name, act.call(_cycle(s, "pommel", Arsenal.POMMELS.size()))))
-	for c in [["Metal", "metal", Arsenal.METALS], ["Ferragem", "fitting", Arsenal.FITTINGS], ["Punho", "wrap", Arsenal.WRAPS]]:
-		v.add_child(Kit.swatches(c[0], c[2], s[c[1]], func(i: int) -> void:
+	var tint := func(n: String, k: String, list: Array) -> Control:
+		return Kit.swatches(n, list, s[k], func(i: int) -> void:
 			_tap()
-			s[c[1]] = i
-			_refresh_sword()))
-	var p := PanelContainer.new()
-	p.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	p.offset_right = -40 - inset
-	p.offset_bottom = -30
-	ui.add_child(p)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 26)
-	p.add_child(h)
-	h.add_child(bars)
-	var v2 := VBoxContainer.new()
-	v2.add_child(desc)
-	v2.add_child(kg)
-	h.add_child(v2)
+			s[k] = i
+			_refresh_sword())
+	match sword_tab:
+		0:
+			v.add_child(Kit.stepper("Lâmina", func() -> String: return Arsenal.BLADES[s.blade].name, act.call(func(d: int) -> void:
+				s.blade = Arsenal.BLADE_ORDER[posmod(Arsenal.BLADE_ORDER.find(s.blade) + d, Arsenal.BLADE_ORDER.size())])))
+			v.add_child(Kit.stepper("Peso", func() -> String: return Arsenal.WEIGHTS[s.weight].name, act.call(func(d: int) -> void: s.weight = clampi(s.weight + d, 0, 4))))
+			v.add_child(Kit.stepper("Tamanho", func() -> String: return Arsenal.LENGTHS[s.length].name, act.call(func(d: int) -> void: s.length = clampi(s.length + d, 0, 4))))
+			v.add_child(Kit.stepper("Guarda", func() -> String: return Arsenal.GUARDS[s.guard].name, act.call(_cycle(s, "guard", Arsenal.GUARDS.size()))))
+			v.add_child(Kit.stepper("Cabo", func() -> String: return Arsenal.HILTS[s.hilt].name, act.call(_cycle(s, "hilt", Arsenal.HILTS.size()))))
+			v.add_child(Kit.stepper("Pomo", func() -> String: return Arsenal.POMMELS[s.pommel].name, act.call(_cycle(s, "pommel", Arsenal.POMMELS.size()))))
+		1:
+			var list := []
+			for i in Arsenal.ENGRAVES.size():
+				list.append([i, Arsenal.ENGRAVES[i]])
+			v.add_child(Kit.choices(list, func() -> int: return s.engrave, func(i: int) -> void:
+				_tap()
+				s.engrave = i
+				look_screen()))
+			v.add_child(tint.call("Tinta", "ink", Arsenal.INKS))
+		2:
+			v.add_child(tint.call("Lâmina", "metal", Arsenal.METALS))
+			v.add_child(tint.call("Ferragem", "fitting", Arsenal.FITTINGS))
+			v.add_child(tint.call("Punho", "wrap", Arsenal.WRAPS))
+			var weave := []
+			for i in Arsenal.WRAP_STYLES.size():
+				weave.append([i, Arsenal.WRAP_STYLES[i]])
+			v.add_child(Kit.choices(weave, func() -> int: return s.weave, func(i: int) -> void:
+				_tap()
+				s.weave = i
+				_refresh_sword(), 3, 148))
+			v.add_child(tint.call("Bainha", "scab", Arsenal.SCABBARDS))
+			v.add_child(tint.call("Gravura", "ink", Arsenal.INKS))
+		3:
+			var styles := []
+			for id in Arsenal.STYLE_ORDER:
+				styles.append([id, Arsenal.STYLES[id].name])
+			var d := Kit.label(Arsenal.STYLES[Save.data.style].desc, 20)
+			d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			d.custom_minimum_size = Vector2(460, 90)
+			v.add_child(Kit.choices(styles, func() -> String: return Save.data.style, func(id: String) -> void:
+				_tap()
+				Save.data.style = id
+				d.text = Arsenal.STYLES[id].desc
+				_refresh_rig()
+				stage.rig.pose = {}
+				upd.call()))
+			v.add_child(d)
+			v.add_child(Kit.label("O estilo muda a postura e o jeito de lutar.\nNenhum dá poder especial.", 18, Kit.DIM))
+			_show(Vector3(-0.30, 1.05, 5.0), Vector3(-0.30, 0.80, 0), PI / 2 - 0.35, 0.95, false)
+			_beside(0.95, 5.0)
+	if sword_tab == 1 and s.engrave == Arsenal.OWN:
+		_pad(s)
+	elif sword_tab == 3:
+		v.add_child(bars)
+	elif sword_tab == 0:
+		var p := PanelContainer.new()
+		p.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		p.offset_right = -40 - inset
+		p.offset_bottom = -22
+		ui.add_child(p)
+		var box := VBoxContainer.new()
+		p.add_child(box)
+		desc.custom_minimum_size = Vector2(440, 0)
+		box.add_child(desc)
+		box.add_child(kg)
+		bars.custom_minimum_size.x = 440
+		box.add_child(bars)
+	for n: Control in [bars, desc, kg]: # o que esta aba não mostra vai junto, escondido, para ser apagado com a tela
+		if n.get_parent() == null:
+			n.hide()
+			ui.add_child(n)
 	upd.call()
 	ui.tree_exiting.connect(func() -> void:
 		if not stage.is_empty():
 			_refresh_rig())
 
 
-func style_screen() -> void:
-	_clear_ui("style")
-	_stage()
-	_header("Estilo", "Muda a postura e o jeito de lutar. Nenhum dá poder especial.")
-	_show(Vector3(0.0, 1.05, 5.0), Vector3(0.05, 0.80, 0), PI / 2 - 0.35, 0.85, false)
-	var v := _panel(Rect2(40, 128, 560, 500))
-	var btns := []
-	var bars := Bars.new()
-	var paint := func() -> void:
-		for i in 4:
-			var on: bool = Arsenal.STYLE_ORDER[i] == Save.data.style
-			btns[i].add_theme_stylebox_override("normal", Kit.box(Kit.ACCENT if on else Color(0.10, 0.095, 0.105, 0.85), 0.0, 12, 8))
-			btns[i].add_theme_stylebox_override("hover", Kit.box(Kit.ACCENT if on else Color(0.16, 0.15, 0.16, 0.9), 0.0, 12, 8))
-			for l in btns[i].get_child(0).get_children():
-				l.add_theme_color_override("font_color", Kit.CREAM)
-		bars.set_rows(Arsenal.bars(Arsenal.stats(Save.data.sword, Save.data.style)))
-	for id in Arsenal.STYLE_ORDER:
-		var st: Dictionary = Arsenal.STYLES[id]
-		var b := _btn("", func() -> void:
-			Save.data.style = id
-			_refresh_rig()
-			stage.rig.pose = {}
-			paint.call(), false, 520)
-		b.custom_minimum_size.y = 114
-		var c := VBoxContainer.new()
-		c.add_theme_constant_override("separation", -2)
-		c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
-		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(c)
-		c.add_child(Kit.label(st.name, 25, Kit.CREAM, true))
-		var d := Kit.label(st.desc, 17)
-		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		c.add_child(d)
-		btns.append(b)
-		v.add_child(b)
+## Desenhar na lâmina com o dedo.
+func _pad(s: Dictionary) -> void:
 	var p := PanelContainer.new()
-	p.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	p.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	p.offset_left = 240 + inset
 	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	p.offset_right = -30 - inset
 	p.offset_bottom = -20
-	p.modulate.a = 0.94
-	p.add_child(bars)
+	p.offset_top = -20
 	ui.add_child(p)
-	paint.call()
-
-
-var look_tab := 0
-
-
-func look_screen() -> void:
-	_clear_ui("look")
-	_stage()
-	_header("Aparência")
-	_show(Vector3(0.05, 1.15, 3.7), Vector3(0.05, 0.98, 0), -0.25, 0.85)
-	var l: Dictionary = Save.data.look
-	var v := _panel(Rect2(40, 108, 560, 0))
-	var tabs := HBoxContainer.new()
-	v.add_child(tabs)
-	for i in 3:
-		var tb := _btn(["Corpo", "Roupa", "Proteção"][i], func() -> void:
-			look_tab = i
-			look_screen(), false, 150)
-		if i == look_tab:
-			Kit.primary(tb)
-		tabs.add_child(tb)
-	var pick := func(k: String, list: Array) -> Control:
-		return Kit.stepper({"sex": "Corpo", "hair": "Cabelo", "top": "Cima", "bottom": "Baixo", "shoes": "Calçado", "extra": "Pescoço", "head": "Cabeça", "cape": "Capa", "arms": "Braços", "beard": "Barba"}[k], func() -> String:
-			for o in list:
-				if o[0] == l[k]:
-					return o[1]
-			return "", func(d: int) -> void:
-			_tap()
-			var i := 0
-			for j in list.size():
-				if list[j][0] == l[k]:
-					i = j
-			l[k] = list[posmod(i + d, list.size())][0]
-			_refresh_rig())
-	var col := func(n: String, k: String, list: Array) -> Control:
-		return Kit.swatches(n, list, l[k], func(i: int) -> void:
-			_tap()
-			l[k] = i
-			_refresh_rig())
-	if look_tab == 0:
-		v.add_child(pick.call("sex", [["male", "Masculino"], ["female", "Feminino"]]))
-		v.add_child(col.call("Pele", "skin", Arsenal.SKIN_TONES))
-		v.add_child(pick.call("hair", Arsenal.HAIRS))
-		v.add_child(col.call("Cor", "hair_color", Arsenal.HAIR_COLORS))
-		if l.sex == "male":
-			v.add_child(pick.call("beard", Arsenal.BEARDS))
-	elif look_tab == 2:
-		v.add_child(pick.call("head", Arsenal.HEADS))
-		v.add_child(pick.call("arms", Arsenal.ARMS))
-		v.add_child(pick.call("cape", Arsenal.CAPES))
-		v.add_child(col.call("Cor", "cape_color", Arsenal.CLOTH_COLORS))
-		v.add_child(pick.call("extra", Arsenal.EXTRAS))
-		v.add_child(col.call("Cor", "extra_color", Arsenal.CLOTH_COLORS))
-	else:
-		v.add_child(pick.call("top", Arsenal.TOPS))
-		v.add_child(col.call("Cor", "top_color", Arsenal.CLOTH_COLORS))
-		v.add_child(col.call("Por dentro", "inner_color", Arsenal.CLOTH_COLORS))
-		v.add_child(pick.call("bottom", Arsenal.BOTTOMS))
-		v.add_child(col.call("Cor", "bottom_color", Arsenal.CLOTH_COLORS))
-		v.add_child(pick.call("shoes", Arsenal.SHOES))
-		v.add_child(col.call("Cor", "shoes_color", Arsenal.CLOTH_COLORS))
 	var h := HBoxContainer.new()
-	h.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	h.position += Vector2(-420 - inset, -84)
-	h.add_child(_btn("Girar", func() -> void: stage.yaw += PI / 3, false, 120))
-	h.add_child(_btn("Sortear", func() -> void:
-		l.merge(_random_look(), true)
-		_refresh_rig()
-		look_screen(), false, 140))
-	ui.add_child(h)
+	p.add_child(h)
+	var pad := Pad.new()
+	pad.custom_minimum_size.x = minf(880, get_viewport().get_visible_rect().size.x - inset * 2 - 460)
+	pad.strokes = SwordMesh.Engrave.decode(s.drawing)
+	pad.metal = Color(Arsenal.METALS[s.metal])
+	pad.ink = Color(Arsenal.INKS[s.ink])
+	pad.changed.connect(func(t: String) -> void:
+		s.drawing = t
+		_refresh_sword())
+	h.add_child(pad)
+	var b := VBoxContainer.new()
+	b.add_child(_btn("Desfazer", pad.undo, false, 130))
+	b.add_child(_btn("Limpar", pad.clear, false, 130))
+	h.add_child(b)
 
 
 # ---------------------------------------------------------------- duelos
@@ -583,72 +672,98 @@ func look_screen() -> void:
 static func _random_look() -> Dictionary:
 	var l := Arsenal.default_look()
 	l.sex = ["male", "female"].pick_random()
-	for p in [["hair", Arsenal.HAIRS], ["beard", Arsenal.BEARDS], ["top", Arsenal.TOPS], ["bottom", Arsenal.BOTTOMS], ["shoes", Arsenal.SHOES], ["head", Arsenal.HEADS], ["cape", Arsenal.CAPES], ["arms", Arsenal.ARMS], ["extra", Arsenal.EXTRAS]]:
-		l[p[0]] = p[1].pick_random()[0]
+	for k in Arsenal.LISTS:
+		l[k] = Arsenal.LISTS[k].pick_random()[0]
+	for k in Arsenal.TINTS:
+		l[k] = randi() % Arsenal.TINTS[k].size()
+	if randf() < 0.6:
+		l.mark = "none"
 	# conjuntos que não combinam com a época da peça
-	if l.top == "kosode":
-		l.bottom = ["hakama", "pants"].pick_random()
-		l.arms = ["none", "bracers"].pick_random()
-		l.head = ["none", "headband"].pick_random()
-		if randf() < 0.35:
-			l.head = "kasa"
+	if l.top in ["kosode", "travel"]:
+		l.bottom = ["hakama", "hakama", "pants", "wraps"].pick_random()
+		l.head = ["none", "headband", "kasa", "scarf"].pick_random()
 	elif l.bottom == "hakama":
-		l.bottom = "slim"
-	if l.top == "plate" and l.bottom == "wraps":
-		l.bottom = "slim"
-	l.skin = randi() % Arsenal.SKIN_TONES.size()
-	l.hair_color = randi() % Arsenal.HAIR_COLORS.size()
-	for k in ["top_color", "inner_color", "bottom_color", "shoes_color", "extra_color", "cape_color"]:
-		l[k] = randi() % Arsenal.CLOTH_COLORS.size()
+		l.bottom = ["slim", "skirt", "long"].pick_random()
 	return l
 
 
 static func random_build() -> Dictionary:
-	var l := _random_look()
-	return {"look": l, "style": Arsenal.STYLE_ORDER.pick_random(), "sword": {"blade": Arsenal.BLADE_ORDER.pick_random(), "length": randi_range(1, 3), "weight": randi_range(0, 4),
-		"guard": randi() % Arsenal.GUARDS.size(), "hilt": randi() % 3, "pommel": randi() % Arsenal.POMMELS.size(), "metal": randi() % 6, "fitting": randi() % 6, "wrap": randi() % 7}}
-
-
-func quick() -> void:
-	_clear_ui("quick")
-	_stage()
-	_header("Duelo rápido", "O rival vem com espada e estilo sorteados.")
-	_show(Vector3(0.1, 1.28, 4.3), Vector3(0.0, 1.05, 0), -0.35, 0.95)
-	var v := _panel(Rect2(40, 136, 520, 260))
-	v.add_theme_constant_override("separation", 14)
-	v.add_child(Kit.stepper("Rival", func() -> String: return Bot.LEVELS[Save.data.level].name, func(d: int) -> void:
-		_tap()
-		Save.data.level = clampi(Save.data.level + d, 0, 3)))
-	v.add_child(Kit.stepper("Lugar", func() -> String: return Arena.THEMES[Arena.ORDER[Save.data.arena]].name, func(d: int) -> void:
-		_tap()
-		Save.data.arena = posmod(Save.data.arena + d, Arena.ORDER.size())))
-	v.add_child(Kit.primary(_btn("Lutar", func() -> void:
-		Save.store()
-		fight({"mode": "quick", "rival": random_build(), "name": NAMES.pick_random(), "level": Save.data.level, "arena": Arena.ORDER[Save.data.arena]}), true, 480)))
+	return {"look": _random_look(), "style": Arsenal.STYLE_ORDER.pick_random(), "sword": {"blade": Arsenal.BLADE_ORDER.pick_random(), "length": randi_range(1, 3), "weight": randi_range(0, 4),
+		"guard": randi() % Arsenal.GUARDS.size(), "hilt": randi() % 3, "pommel": randi() % Arsenal.POMMELS.size(), "metal": randi() % 6, "fitting": randi() % 6, "wrap": randi() % 7,
+		"engrave": randi() % Arsenal.OWN, "ink": randi() % Arsenal.INKS.size(), "scab": randi() % Arsenal.SCABBARDS.size(), "weave": randi() % 3, "drawing": ""}}
 
 
 func training() -> void:
-	fight({"mode": "training", "rival": random_build(), "name": "Parceiro", "level": 1, "arena": "colina"})
+	_clear_ui("training")
+	_stage()
+	_empty()
+	_header("Treino")
+	var v := _panel(Rect2(56, 100, 640, 0))
+	v.add_theme_constant_override("separation", 12)
+	if not Save.data.place in Arena.ORDER:
+		Save.data.place = Arena.ORDER[0]
+	var pic := _view(604)
+	pic.get_meta("set").call(Save.data.place)
+	v.add_child(pic)
+	var sub := Kit.label(Arena.THEMES[Save.data.place].sub, 18, Kit.DIM)
+	v.add_child(Kit.stepper("Lugar", func() -> String: return Arena.THEMES[Save.data.place].name, func(d: int) -> void:
+		_tap()
+		Save.data.place = Arena.ORDER[posmod(Arena.ORDER.find(Save.data.place) + d, Arena.ORDER.size())]
+		sub.text = Arena.THEMES[Save.data.place].sub
+		pic.get_meta("set").call(Save.data.place)))
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(sub)
+	v.add_child(Kit.stepper("Rival", func() -> String: return Bot.LEVELS[Save.data.level].name, func(d: int) -> void:
+		_tap()
+		Save.data.level = clampi(Save.data.level + d, 0, 3)))
+	var h := HBoxContainer.new()
+	h.add_child(Kit.primary(_btn("Duelo livre", func() -> void:
+		Save.store()
+		fight({"mode": "quick", "rival": random_build(), "name": NAMES.pick_random(), "level": Save.data.level, "arena": Save.data.place}), true, 296)))
+	h.add_child(_btn("Com parceiro", func() -> void:
+		Save.store()
+		fight({"mode": "training", "rival": random_build(), "name": "Parceiro", "level": 1, "arena": Save.data.place}), true, 296))
+	v.add_child(h)
+	var t := Kit.label("No duelo livre o rival vem sorteado. Com parceiro, você escolhe o que ele faz e treina à vontade.", 18, Kit.DIM)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size.x = 600
+	v.add_child(t)
+
+
+## Retrato de um lugar.
+func _view(w: float) -> TextureRect:
+	var t := TextureRect.new()
+	t.custom_minimum_size = Vector2(w, roundf(w * 0.34))
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.set_meta("set", func(id: String) -> void: t.texture = load("res://assets/scenes/%s_vista.webp" % id))
+	return t
 
 
 func journey() -> void:
 	_clear_ui("journey")
 	_stage()
-	_header("Jornada", "Cinco duelos, cinco lugares. Vença para abrir o próximo.")
-	_show(Vector3(0.1, 1.28, 4.6), Vector3(0.0, 1.05, 0), -0.35, 1.75)
-	var v := _panel(Rect2(40, 128, 860, 520))
-	v.add_theme_constant_override("separation", 9)
+	_empty()
+	_header("Campanha", "Cinco duelos, cinco lugares. Vença para abrir o próximo.")
+	var v := _panel(Rect2(56, 118, 1000, 0))
+	v.add_theme_constant_override("separation", 6)
 	for i in Rivals.LIST.size():
 		var r: Dictionary = Rivals.LIST[i]
 		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 16)
-		h.custom_minimum_size.y = 90
+		h.add_theme_constant_override("separation", 18)
+		h.custom_minimum_size.y = 96
 		var open: bool = i <= Save.data.journey
+		var pic := _view(250)
+		pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pic.get_meta("set").call(r.arena)
+		pic.modulate = Color.WHITE if open else Color(0.25, 0.25, 0.27)
+		h.add_child(pic)
 		var t := VBoxContainer.new()
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		t.alignment = BoxContainer.ALIGNMENT_CENTER
 		t.add_theme_constant_override("separation", -3)
-		t.add_child(Kit.label(r.name if open else "?", 32, Kit.CREAM if open else Kit.DIM, true))
+		t.add_child(Kit.label(r.name if open else "?", 29, Kit.CREAM if open else Kit.DIM, true))
 		t.add_child(Kit.label("%s, %s com %s" % [Arena.THEMES[r.arena].name, Bot.LEVELS[r.level].name.to_lower(), Arsenal.BLADES[r.sword.blade].name.to_lower()] if open else "Vença o duelo anterior", 18, Kit.DIM))
 		if open:
 			t.add_child(Kit.label(r.goal, 18))
@@ -696,7 +811,7 @@ func _fight_now(s: Dictionary) -> void:
 	diary.mark("luta em %s" % s.arena)
 	duel.start(Save.build(), s.rival, s.arena, s.level, s.mode == "training", randi())
 	audio.set_music("") # na luta só se ouve a luta
-	audio.set_ambience("amb_" + s.arena, 0.55)
+	audio.set_ambience("amb_" + Arena.AMB.get(s.arena, s.arena), 0.55)
 	audio.refresh()
 	var b := _btn("II", func() -> void: _pause(true), false, 64)
 	b.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -797,7 +912,7 @@ func _result(winner: int) -> void:
 	duel.touch.visible = false
 	var title := "Você venceu" if won else "Você caiu"
 	if won and s.mode == "journey" and next < 0:
-		title = "Fim da jornada"
+		title = "Fim da campanha"
 	var o := _overlay(title, sub)
 	var v: VBoxContainer = o.get_meta("v")
 	v.alignment = BoxContainer.ALIGNMENT_CENTER

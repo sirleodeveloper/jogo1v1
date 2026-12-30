@@ -11,6 +11,11 @@ def _k(z):
     t = min(1.0, max(0.0, (-z - 2.2) / 7.0)); return t * t * (3 - 2 * t) * (1 + max(0, -z - 9) * .035)
 
 
+def _kd(z):
+    """como _k, para lugares de chao fundo: plano ate -5,6"""
+    t = min(1.0, max(0.0, (-z - 5.4) / 6.0)); return t * t * (3 - 2 * t) * (1 + max(0, -z - 11) * .035)
+
+
 def _go(B, S, out, w, h, spp, only, name, sky, L):
     """L: nome -> dict(fog=(cor,d0,d1,k), blur, paint={}, scale, fade)"""
     if only is None or "fundo" in only:
@@ -116,10 +121,13 @@ def colina(B, out, w, h, spp, only):
     S.scatter("frente", low, 700, .80, 1.45, (.9, 1.7), rot=False)
     S.scatter("perto", g, 190, 2.9, 3.8, (.6, .85), lambda x, z: .15 + .85 * (math.sin(x * .7) > -.1), rot=False, y=-.16)
 
+    S.field("longe", m("serra", "4d6262", "3c5050", noise=.35, scale=.02, up=("b9c6c6", .60, 95.)), -520, 520, -860, -150, 1000, 460, lambda X, Z: np.maximum(np.maximum(_mount(B, 71, 210, 235, -80, -860, -330, .55, 0)(X, Z), _mount(B, 83, 130, 135, -62, -430, -190, -.4)(X, Z)), _mount(B, 95, 70, 58, -44, -250, -150, .3)(X, Z)))
+
     def sky(w, h):
-        im = B.sky(w, h, [(-.38, "2c4444"), (-.02, "7fa0a0"), (.05, "b4c6be"), (.14, "bfcbc2"), (.34, "8fa6a6")], ("d8ded2", .45, 4, 20, .15), 8)
-        im = B.ridges(im, [(.105, .040, "96aeac", "aabfba", 4, None, 3), (.070, .060, "7b9a9b", "9ab3af", 5, None, 14), (.030, .070, "5d8285", "86a5a3", 5, (300, .0014, .004, 0), 25), (-.020, .075, "446a6b", "759793", 5, (500, .0014, .006, 0), 36), (-.085, .080, "2f5150", "5f8481", 6, (620, .0016, .010, 0), 47)], 1)
-        return B.paint(im, r=2, grain=.05)
+        im = B.sky(w, h, [(-.38, "2c4444"), (-.02, "a8b8b0"), (.05, "c6cdbf"), (.14, "a3b3b4"), (.34, "64808c")], ("d9dccd", .85, 3.0, 11, -.05), 8)
+        X, Y = B.ray(w, h); im = im + (B.lin("fff0cc") * .45) * np.exp(-(np.hypot(X + .52, (Y - .22) * 1.2) / .26) ** 1.2)[..., None]
+        im = _over(B, S, im, w, h, spp, ("a9bcb8", 110, 900, .76))
+        return B.paint(im, r=2, sat=.9, grain=.045)
     P = dict(r=1, sat=.90, con=1.0)
     _go(B, S, out, w, h, spp, only, "colina", sky, {
         "meio": dict(fog=("6f918c", 14, 58, .85), paint=dict(P, gain=.8)),
@@ -135,7 +143,7 @@ def torii(B, out, w, h, spp, only):
     wood = m("madeira", "191616", noise=.35, scale=4); rock = m("pedra", "33383a", "24282a", noise=.4, scale=2.4, bump=.6)
     reed = m("junco", "3a3d30", "55543e", .3, z=("16191a", .4)); sand = m("areia", "34393a", "2c3132", noise=.35, scale=1.1, bump=.5)
     r = [B.grass(16, .95, .22, .35, .0055, [reed], (.18, 0), 7, i) for i in range(3)]
-    S.world("aeb8c0", "8c9498", 1.0); S.sun((.12, -.35, .92), "e8dccf", 1.1, .3)
+    S.world("a4b2c2", "b0a49c", 1.0); S.sun((-.12, -.75, .45), "ffe0bc", 3.4, .1)
     t = B.torii([wood], 5.4, 5.6); S.put("meio", t, -.9, -.12, -15.5)
     for i, (x, z, k) in enumerate([(-11, -12, 1.3), (-12.4, -13, .8), (10.5, -17, 1.8), (12.6, -16, 1.0), (15, -24, 2.4)]):
         S.put("meio", B.stone_slab("pedra", i, [rock]), x, 0, z, k, i)
@@ -143,35 +151,16 @@ def torii(B, out, w, h, spp, only):
     S.scatter("campo", r, 200, -7.5, -2.2, (.7, 1.25), lambda x, z: 1. if abs(x) > 4.6 and math.sin(x * 1.7 + z) > .25 else .02)
     for i in range(22):
         x = B.rng.uniform(-13, 13); S.put("campo", B.stone_slab("pedra", 20 + i, [rock]), x, -.05, B.rng.uniform(-7, -2.4), B.rng.uniform(.15, .55), i)
-    for i in range(80):
-        S.put("chao", B.stone_slab("pedra", 50 + i % 12, [rock]), B.rng.uniform(-11, 11), -.03, B.rng.choice([B.rng.uniform(-2.3, -1.2), B.rng.uniform(1.4, 4.4)]), B.rng.uniform(.05, .22), i)
     S.scatter("perto", r, 34, 2.9, 3.6, (.6, .85), lambda x, z: 1. if abs(x) > 3 and math.sin(x * .9 + 2) > .45 else 0, y=-.2)
 
-    def water(w, h, near):
-        X, Y = B.ray(w, h)
-        d = B.CAM[1] / np.maximum(-Y, .004); wx = X * d
-        zz = B.CAM[2] - d
-        c0 = B.lin("8d989c"); c1 = B.lin("39444a"); c2 = B.lin("171d21")
-        t = np.clip(-Y / .33, 0, 1)[..., None]
-        im = np.where(t < .35, c0 + (c1 - c0) * (t / .35) ** .7, c1 + (c2 - c1) * ((t - .35) / .65))
-        n = B.fbm(h, w, w / 5, h / 60, 3, 5); im = im * (1 + .10 * n[..., None] * np.clip(1.4 - t, 0, 1))
-        # reflexo do torii, tremido
-        s = np.exp(-((np.abs(X + .9 / 24.1 + n * .0025) - 2.62 / 24.1) / .0052) ** 2) * np.clip((-Y - .066) / .004, 0, 1) * np.clip(1.15 + Y / .21, 0, 1)
-        im = im * (1 - .62 * s[..., None])
-        return im, wx, zz
+    S.field("longe", m("serra", "5a6470", "4c5662", noise=.3, scale=.02, up=("b8bcc2", .6, 40.)), -900, 900, -1050, -620, 1300, 420, lambda X, Z: _mount(B, 44, 170, 92, -62, -1050, -680, .55, -120)(X, Z))
 
     def sky(w, h):
-        im = B.sky(w, h, [(-.38, "39444a"), (-.004, "a3a9a8"), (.05, "b9b6b1"), (.13, "a9b1b8"), (.34, "79858f")], ("5f6a73", .75, 4.5, 24, .15), 21)
-        im = B.ridges(im, [(-.002, .038, "7e898e", "939c9e", 4, None, 5), (-.012, .028, "59656b", "77838a", 5, (300, .0012, .003, 0), 9)], 1)
-        wt, _, _ = water(w, h, False); X, Y = B.ray(w, h); k = np.clip((-.004 - Y) / .003, 0, 1)[..., None]
-        return B.paint(im * (1 - k) + wt * k, r=2, grain=.04)
-    if only is None or "chao" in only:
-        rgb, a, z = S.render("chao", w, h, spp)
-        wt, wx, zz = water(w, h, True)
-        n = B.fbm(h, w, w / 9, h / 120, 13, 5)
-        wt = wt * (1 + .16 * np.clip(n, -1, 2)[..., None])
-        rgb = wt * (1 - a[..., None]) + rgb * a[..., None] * .8
-        B.save(out, "torii_chao", B.paint(rgb, r=2, sat=.85, grain=.05), np.clip((zz + 3.4) / 1.6, 0, 1), q=88)
+        im = B.sky(w, h, [(-.38, "8c9299"), (-.029, "c3b5a8"), (.03, "c9bdb0"), (.11, "a2adb6"), (.21, "71859a"), (.34, "4c6078")], ("d5cdc6", .75, 2.6, 15, .05), 21)
+        X, Y = B.ray(w, h); im = im + (B.lin("ffe0b8") * .55) * np.exp(-(np.hypot(X + .06, (Y - .02) * 1.5) / .30) ** 1.2)[..., None]
+        im = _over(B, S, im, w, h, spp, ("c0b4ab", 300, 1000, .86))
+        hz = np.exp(-((Y + .022) / .016) ** 2)[..., None] * .8; im = im * (1 - hz) + B.lin("cfc2b4") * hz  # a linha onde agua e ceu se perdem
+        return B.paint(im, r=2, sat=.85, grain=.04)
     P = dict(r=1, sat=.8, con=1.0)
     _go(B, S, out, w, h, spp, only, "torii", sky, {
         "meio": dict(fog=("949c9e", 12, 90, .8), paint=dict(P, gain=.8)),
@@ -278,4 +267,180 @@ def ruinas(B, out, w, h, spp, only):
         "perto": dict(blur=8, scale=.5, paint=dict(P, r=0, gain=.22))})
 
 
-SCENES = {"lirios": lirios, "colina": colina, "torii": torii, "capim": capim, "ruinas": ruinas}
+def _over(B, S, im, w, h, spp, fog):
+    """poe a camada "longe" (serras e nuvens em 3D) sobre o ceu pintado"""
+    rgb, a, z = S.render("longe", w, h, spp)
+    rgb = B.fog(rgb, z, *fog)
+    return im * (1 - a[..., None]) + rgb * a[..., None]
+
+
+def _mount(B, seed, size, amp, base, z0, z1, side=0., gap=0.):
+    """serra: sobe entre z0 e z1; side joga o pico para um lado, gap abre um vale no meio"""
+    def h(X, Z):
+        e = np.clip((Z - z0) / (z1 - z0), 0, 1); e = np.sin(e * np.pi) ** .7
+        n = B.rough(X, Z, size, seed)
+        k = 1 + side * X / 400
+        if gap:
+            k = k * (1 - .75 * np.exp(-(X / gap) ** 2))
+        return base + amp * e * n * np.clip(k, .1, 2)
+    return h
+
+
+def sakura(B, out, w, h, spp, only):
+    """Floresta de cerejeiras: chao de petalas, troncos escuros, luz atravessando a nevoa."""
+    S = B.Scene(); m = B.mat
+    bark = m("tronco", "231b1b", "2c2322", noise=.45, scale=3, bump=.6); f1 = m("flor", "b8808a", "dcb0b2", .55); f2 = m("flor2", "8d5563", "b27c86", .5)
+    earth = m("terra", "3b2e2a", "2c2422", noise=.4, scale=1.4, bump=.6); gr = m("capim", "3c4526", "59603a", .4, z=("1a1a12", .2)); pet = m("petala", "b98a90", "d8b4b4", .3); rock = m("pedra", "4a4a4a", "383a3a", noise=.4, scale=2.2, bump=.6, up=("4a5232", .55, -9.))
+    t = [B.sakura(i, [bark, f1, f2], 6.6, 52000, .085) for i in range(6)]
+    fl = B.M(); r = B.rng; n = 700; a = r.uniform(0, 6.28, n)
+    c = np.stack([r.uniform(-.5, .5, n), r.uniform(-.5, .5, n), r.uniform(.006, .02, n)], 1); u = np.stack([np.cos(a), np.sin(a), r.normal(0, .25, n)], 1)
+    fl.strips(c[:, None] + u[:, None] * (np.array([0, .5, 1.]) * .040)[None, :, None], np.full((n, 3), 1.) * np.array([.004, .014, .004]), np.stack([-np.sin(a), np.cos(a), r.normal(0, .25, n)], 1)); fl = fl.mesh("petalas", [pet])
+    low = [B.grass(30, .20, .20, 1.0, .005, [gr], (.4, 0), seed=i) for i in range(4)]
+    S.h = lambda x, z: _kd(z) * (.35 * math.sin(x * .19 + .9) + .10 * math.sin(x * .6 + z * .3) + .15)
+    S.world("d8c6c4", "c0a8a6", 1.15); S.sun((-.42, -.62, .66), "ffe2c4", 4.6, .08)
+    S.field("longe", m("serra", "5c5560", "4a4652", noise=.3, scale=.02), -420, 420, -520, -190, 700, 260, _mount(B, 4, 170, 150, -22, -520, -170, .5))
+    S.plane("meio", earth, -11, -46, disp=.05)
+    for i, (x, z, k) in enumerate([(-9.5, -14, 1.9), (10.5, -15, 2.0), (-4.6, -18, 1.9), (5.6, -21, 2.0), (-16, -19, 2.1), (17.5, -21, 2.1), (-10, -27, 2.1), (12, -30, 2.2), (0.5, -33, 2.1), (-21, -30, 1.6), (25, -31, 1.6), (-14, -38, 1.6), (6, -41, 1.6), (19, -42, 1.7), (-29, -41, 1.7), (33, -43, 1.7)]):
+        S.put("meio", t[i % 6], x, S.h(x, z) - .15, z, k, i * 1.7)
+    S.scatter("meio", [fl], 420, -30, -11.5, (1.5, 2.6)); S.scatter("meio", low, 700, -24, -11.5, (1.2, 1.8))
+    S.plane("campo", earth, -.8, -12, disp=.04, res=.5)
+    for i, (x, z, k) in enumerate([(-7.4, -6.6, 1.75), (8.6, -7.0, 1.9), (-13.6, -9.5, 1.9), (15.0, -9.8, 2.0), (1.8, -10.6, 1.7)]):
+        S.put("campo", t[(i + 2) % 6], x, S.h(x, z) - .12, z, k, i * 2.1 + .6)
+    for i, (x, z, k) in enumerate([(3.4, -7.4, 1.1), (-2.6, -8.8, .9), (10.4, -6.6, .8)]):
+        S.put("campo", B.stone_slab("pedra", i + 3, [rock]), x, .05, z, k, i)
+    S.put("campo", B.stone_slab("lanterna", 1, [rock]), -3.9, 0, -6.9, 1.0)
+    S.scatter("campo", [fl], 620, -11.5, -1.6, (.9, 1.7)); S.scatter("campo", low, 1100, -11.5, -1.6, (.8, 1.5), lambda x, z: .25 + .75 * (math.sin(x * .8 + z) > 0))
+    S.plane("chao", earth, 5, -6.2, disp=.018, res=.18)
+    S.scatter("chao", [fl], 620, -6.0, 4.6, (.8, 1.3), lambda x, z: .30 + .7 * (math.sin(x * .9 + z * 1.3) > -.2)); S.scatter("chao", low, 520, -5.8, 4.5, (.4, .9), lambda x, z: .1 + .9 * min(1, abs(z) / 1.7) ** 2)
+    b = [B.branch(i, [bark, f1], 3.4, 5200, .085) for i in range(3)]
+    for x, y, rot, k, i in ((-7.0, 3.95, .1, 1., 0), (7.2, 3.95, math.pi - .15, 1., 1)):
+        S.put("perto", b[i], x, y, 2.4, k, rot)
+
+    def sky(w, h):
+        im = B.sky(w, h, [(-.38, "7a6864"), (-.02, "cdb4ae"), (.06, "d8c4bc"), (.16, "bfb2b4"), (.34, "8f8c98")], ("ddcdc6", .6, 3.5, 13, -.1), 71)
+        X, Y = B.ray(w, h); im = im + (B.lin("ffe6c8") * .55) * np.exp(-(np.hypot(X + .30, (Y - .20) * 1.2) / .22) ** 1.3)[..., None]
+        im = _over(B, S, im, w, h, spp, ("c3aeb0", 60, 560, .9))
+        return B.paint(im, r=2, sat=.85, grain=.05)
+    P = dict(r=1, sat=.86, con=1.0)
+    _go(B, S, out, w, h, spp, only, "sakura", sky, {
+        "meio": dict(fog=("c2a9a8", 12, 50, .92), paint=dict(P, gain=.82)),
+        "campo": dict(fog=("b09896", 9, 34, .55), paint=dict(P, gain=.80)),
+        "chao": dict(fog=("b09896", 9, 18, .4), paint=dict(P, gain=.80), fade=(-5.7, -4.3)),
+        "perto": dict(blur=7, scale=.5, paint=dict(P, r=0, gain=.42))})
+
+
+def neve(B, out, w, h, spp, only):
+    """Passo de montanha enterrado na neve: picos, pinheiros carregados, portal meio coberto."""
+    S = B.Scene(); m = B.mat; W = "c9d2da"
+    snow = m("neve", W, noise=.06, scale=.8, bump=.25); bark = m("tronco", "262322"); nd = m("agulha", "1f2b2a", "2c3a36", .2, up=(W, .52, -9.)); rock = m("pedra", "3c4147", "2a2e34", noise=.4, scale=2.2, bump=.7, up=(W, .55, -9.))
+    peak = m("pico", "4a525c", "3a414b", noise=.35, scale=.03, up=(W, .50, 10.)); wood = m("madeira", "3a2522", noise=.35, scale=4, up=(W, .7, -9.)); roof = m("telha", "2a2a30", noise=.3, up=(W, .4, -9.)); wall = m("parede", "4a403a", noise=.2)
+    dry = m("seco", "5a5042", "74664e", .4)
+    S.h = lambda x, z: _kd(z) * (.55 * math.sin(x * .17 + 2.2) + .22 * math.sin(x * .5 + z * .3) + .25)
+    S.world("a8b6c6", "9aa8b8", 1.0); S.sun((.52, -.30, .60), "f2ece4", 3.0, .10)
+    S.field("longe", peak, -520, 520, -760, -170, 900, 420, lambda X, Z: np.maximum(_mount(B, 11, 210, 260, -70, -760, -230, -.35, 90)(X, Z), _mount(B, 23, 120, 105, -34, -330, -150, .4)(X, Z)))
+    ps = [B.pine(i, [bark, nd], 7.5) for i in range(5)]
+    S.plane("meio", snow, -11, -60, disp=.05)
+    for i in range(46):
+        x = B.rng.uniform(-44, 44); z = B.rng.uniform(-46, -15)
+        if abs(x) < 5 + (-z - 14) * .12:
+            continue
+        S.put("meio", ps[i % 5], x, S.h(x, z) - .3, z, B.rng.uniform(.8, 1.45), i)
+    g = B.torii([wood], 4.6, 5.0); S.put("meio", g, 1.2, -.75, -16.5, 1.05, .08)
+    p = B.pagoda([wood, wall, roof], 4.4, 2, 2.3); S.put("meio", p, -8.6, .1, -31, 1.2, .4)
+    S.plane("campo", snow, -.8, -12.5, disp=.09, res=.35)
+    for i, (x, z, k) in enumerate([(-5.4, -6.8, 1.7), (6.4, -7.6, 2.2), (9.6, -6.4, 1.2), (-9.8, -8.4, 2.0), (2.2, -9.6, .9)]):
+        S.put("campo", B.stone_slab("pedra", i + 9, [rock]), x, .0, z, k, i)
+    S.put("campo", B.stone_slab("lanterna", 2, [rock]), -3.0, -.15, -7.0, 1.05, .2); S.put("campo", B.stone_slab("lanterna", 2, [rock]), 4.0, -.2, -7.0, 1.05)
+    S.put("campo", ps[1], -12.5, 0, -9.5, 1.0); S.put("campo", ps[3], 13.5, 0, -10, 1.1, 1)
+    d = [B.grass(9, .55, .14, .8, .005, [dry], (.45, 0), seed=i) for i in range(3)]
+    S.scatter("campo", d, 150, -11, -4, (.7, 1.2), lambda x, z: .1 + .9 * (math.sin(x * .8 + z) > .5))
+    S.plane("chao", snow, 5, -6.2, disp=.055, res=.16)
+    S.scatter("perto", d, 26, 2.9, 3.6, (.8, 1.1), lambda x, z: 1. if abs(x) > 2.5 else .1, y=-.15)
+
+    def sky(w, h):
+        im = B.sky(w, h, [(-.38, "8c98a4"), (-.03, "aab4be"), (.05, "b4bcc4"), (.16, "8b98a8"), (.34, "5a6a80")], ("c2c8d0", .8, 3.2, 9, -.15), 91)
+        X, Y = B.ray(w, h); im = im + (B.lin("fff0dc") * .35) * np.exp(-(np.hypot(X - .42, (Y - .20) * 1.2) / .20) ** 1.3)[..., None]
+        im = _over(B, S, im, w, h, spp, ("a4b0be", 120, 900, .78))
+        return B.paint(im, r=2, sat=.85, grain=.045)
+    P = dict(r=1, sat=.85, con=1.0)
+    _go(B, S, out, w, h, spp, only, "neve", sky, {
+        "meio": dict(fog=("a2aebb", 14, 70, .66), paint=dict(P, gain=.72)),
+        "campo": dict(fog=("9aa7b5", 9, 40, .55), paint=dict(P, gain=.70)),
+        "chao": dict(fog=("9aa7b5", 9, 18, .4), paint=dict(P, gain=.68), fade=(-5.7, -4.3)),
+        "perto": dict(blur=9, scale=.5, paint=dict(P, r=0, gain=.35))})
+
+
+def nuvens(B, out, w, h, spp, only):
+    """Patio de pedra no alto da serra, acima de um mar de nuvens sem fim."""
+    S = B.Scene(); m = B.mat
+    cl = m("nuvem", "d8d2cc", trans=.25); rock = m("pedra", "4b4a48", "393a3a", noise=.45, scale=2., bump=.8, up=("4c5238", .72, -99.)); st = m("laje", "5a5854", "45443f", noise=.4, scale=1.8, bump=.6); sd = m("pedra2", "474542", "34332f", noise=.45, scale=2.4, bump=.7)
+    peak = m("pico", "45444a", "34343a", noise=.35, scale=.03, up=("8f8f8a", .62, 30.)); bark = m("tronco", "2a211d"); leaf = m("copa", "28332a", "3a4632", .3); wood = m("madeira", "3b2622", noise=.35, scale=4); roof = m("telha", "2b2a2e", noise=.3); wall = m("parede", "6a5a4c", noise=.2)
+    S.world("9fb0c8", "d0b8a4", 1.1); S.sun((-.40, -.80, .30), "ffd2a0", 5.2, .06)
+    S.field("longe", cl, -620, 620, -880, -60, 1500, 1000, lambda X, Z: -36 + .62 * B.puffs(X, Z, (70, 34, 16, 8), 3) * np.clip((-Z - 40) / 160, .55, 1))
+    S.field("longe", peak, -620, 620, -820, -240, 900, 420, _mount(B, 31, 190, 250, -140, -820, -210, .55, 120))
+    # agulhas de pedra saindo das nuvens
+    def spire(sd_, hh, rr):
+        def f(X, Z):
+            d = np.hypot(X, Z * 1.2) / rr; n = B.rough(X * 3, Z * 3, rr * 2.2, sd_, 6)
+            return -26 + hh * np.clip(1 - d ** 1.25, 0, 1) ** .55 * (.72 + .42 * n)
+        return f
+    for i, (x, z, hh, rr) in enumerate([(-19, -46, 34, 7.), (23, -52, 38, 8.), (-38, -70, 44, 11.), (44, -84, 47, 12.), (6, -90, 33, 8.)]):
+        f = spire(40 + i, hh, rr)
+        o = S.field("meio", rock, -rr, rr, -rr, rr, 220, 220, f); o.location = (x, -z, 0)
+        for j in range(5):
+            a = j * 1.3 + i; px, pz = .22 * rr * math.cos(a), .22 * rr * math.sin(a); y = float(f(np.array([[px]]), np.array([[pz]]))[0, 0])
+            S.put("meio", B.tree(90 + j, [bark, leaf], 2.6, 5000, leaf=.14, flat=.6), x + px, y - .15, z + pz, 1.0 + .3 * (j % 2), a)
+    f = spire(41, 38, 8.); S.put("meio", B.pagoda([wood, wall, roof], 3.0, 2, 1.8), 23, float(f(np.array([[0.]]), np.array([[0.]]))[0, 0]) - .4, -52, 1.1, .4)
+    # beira do patio
+    for iz, z in enumerate(np.arange(-5.2, 4.8, .92)):
+        x = -13.5 + (iz % 2) * .6
+        while x < 13.5:
+            ww = B.rng.uniform(.95, 1.6); edge = z < -4.2
+            if not (edge and B.rng.uniform() < .35):
+                q = B.M(); q.box((0, 0, 0), (ww * .975, .895, .16), 0, jag=.012)
+                for L in ("chao",):
+                    S.put(L, q.mesh("laje", [st]), x + ww / 2, B.rng.normal(-.06, .008), z, 1, B.rng.normal(0, .012), tilt=B.rng.normal(0, .005))
+            x += ww
+    S.field("campo", rock, -30, 30, -9.5, -4.6, 420, 80, lambda X, Z: -.10 - 7 * np.clip((-Z - 5.3) / 3.4, 0, 1) ** 1.4 + .9 * (B.rough(X, Z, 3.2, 8, 5) - .55) * np.clip((-Z - 4.9) / .8, 0, 1))
+    c1 = B.column(1, [sd], 4.6, False); c2 = B.column(2, [sd], 2.3, True); c3 = B.column(3, [sd], 1.2, True)
+    for c, x, z in ((c1, -6.6, -4.6), (c2, -3.3, -4.7), (c3, 3.5, -4.7), (c1, 6.8, -4.6), (c2, 10.4, -4.6), (c3, -10.2, -4.6)):
+        S.put("campo", c, x, 0, z)
+    S.put("campo", B.tree(77, [bark, leaf], 3.6, 9000, leaf=.13, flat=.75, spread=.72, thick=.045), 9.0, -.5, -5.6, 1.0, .5)
+    S.put("campo", B.stone_slab("lanterna", 1, [sd]), -8.4, 0, -4.3, 1.0)
+
+    def sky(w, h):
+        im = B.sky(w, h, [(-.38, "a08a80"), (-.04, "d9b398"), (.03, "dcbca2"), (.12, "a9a6ac"), (.22, "71829a"), (.34, "45587a")], ("d6bcac", .7, 3.0, 16, .0), 121)
+        X, Y = B.ray(w, h); d = np.hypot(X + .34, Y - .075); im = im + (B.lin("ffcf98") * .9) * np.exp(-(d / .20) ** 1.1)[..., None]
+        k = np.clip((.030 - d) / .003, 0, 1)[..., None]; im = im * (1 - k) + B.lin("fff0d4") * k
+        im = _over(B, S, im, w, h, spp, ("d6b49e", 130, 950, .70))
+        return B.paint(im, r=2, sat=.88, grain=.045)
+    P = dict(r=1, sat=.88, con=1.0)
+    _go(B, S, out, w, h, spp, only, "nuvens", sky, {
+        "meio": dict(fog=("c9ac9a", 30, 130, .72), paint=dict(P, gain=.8)),
+        "campo": dict(fog=("b89f90", 12, 50, .4), paint=dict(P, gain=.78)),
+        "chao": dict(fog=("b89f90", 9, 20, .25), paint=dict(P, gain=.76), fade=(-5.9, -5.8))})
+
+
+def menu(B, out, w, h, spp, only):
+    """Tela inicial: uma cerejeira velha no alto do morro, vale e serras no fim da tarde."""
+    S = B.Scene(); m = B.mat
+    bark = m("tronco", "1f1819", "281f1f", noise=.45, scale=3, bump=.7); f1 = m("flor", "ab6d78", "d6a4a8", .55); f2 = m("flor2", "7e4552", "a76c78", .5)
+    S.world("8f93a6", "a88c8a", .95); S.sun((-.72, -.48, .42), "ffcaa0", 4.6, .07)
+    S.field("longe", m("serra", "4a4a58", "3b3c4a", noise=.3, scale=.02, up=("9a98a2", .55, 60.)), -520, 520, -760, -170, 900, 420, lambda X, Z: np.maximum(_mount(B, 52, 200, 215, -78, -760, -260, .5, 0)(X, Z), _mount(B, 61, 110, 78, -52, -330, -140, -.5)(X, Z)))
+    t = B.sakura(14, [bark, f1, f2], 7.4, 120000, .078, .046, 1.7, .33)
+    S.put("meio", t, 4.5, .10, -6.2, 1.34, 1.1)
+    b = [B.branch(i + 5, [bark, f1], 3.6, 6500, .075) for i in range(2)]
+    S.put("perto", b[0], 6.3, 3.75, 2.2, 1.0, math.pi - .1); S.put("perto", b[1], 6.6, 2.6, 2.3, .7, math.pi + .2)
+
+    def sky(w, h):
+        im = B.sky(w, h, [(-.38, "4a4048"), (-.03, "b08a80"), (.04, "bd968a"), (.13, "8d8088"), (.23, "5b5f74"), (.34, "383f56")], ("b89a94", .7, 3.0, 12, -.05), 141)
+        X, Y = B.ray(w, h); im = im + (B.lin("ffc592") * .6) * np.exp(-(np.hypot(X + .62, (Y - .05) * 1.3) / .24) ** 1.2)[..., None]
+        im = _over(B, S, im, w, h, spp, ("a88a86", 90, 820, .74))
+        return B.paint(im, r=2, sat=.85, grain=.05)
+    P = dict(r=1, sat=.86, con=1.0)
+    _go(B, S, out, w, h, spp, only, "menu", sky, {
+        "meio": dict(fog=("9a807e", 12, 60, .3), paint=dict(P, gain=.78)),
+        "perto": dict(blur=6, scale=.5, paint=dict(P, r=0, gain=.40))})
+
+
+SCENES = {"lirios": lirios, "colina": colina, "torii": torii, "capim": capim, "ruinas": ruinas, "sakura": sakura, "neve": neve, "nuvens": nuvens, "menu": menu}

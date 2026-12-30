@@ -6,6 +6,7 @@ extends Node
 ## refaz um buffer por quadro quando junta os dois e nunca o apaga: a memória enche em um ou dois minutos (godot#126228).
 
 const Save = preload("res://game/save.gd")
+const Grass = preload("res://view/grass.gd")
 const MIN := 0.55
 
 var auto := 1.0
@@ -43,6 +44,8 @@ func settle() -> void:
 
 
 func apply() -> void:
+	Grass.density = 0.45 if Save.data.light == 0 else clampf(Save.data.get("grass", 1.0), 0.45, 1.0)
+	get_tree().call_group("grass", "thin")
 	var v := get_tree().root
 	var w := DisplayServer.window_get_size()
 	var p := plan(mini(w.x, w.y), auto, Save.data.light == 0)
@@ -76,6 +79,12 @@ func _process(d: float) -> void:
 		Save.data.calm_fps = true
 		Save.store()
 		_beat()
+	elif low >= 2 and Grass.density > 0.46: # depois rareia o capim: some moita por moita, sem tranco
+		low = 0
+		Grass.density = maxf(0.45, Grass.density - 0.18)
+		Save.data.grass = Grass.density
+		Save.store()
+		get_tree().call_group("grass", "thin")
 	elif low >= 2 and auto > MIN:
 		low = 0
 		auto = maxf(MIN, auto - 0.12)

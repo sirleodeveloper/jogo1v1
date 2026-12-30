@@ -3,6 +3,7 @@ extends RefCounted
 
 const Arsenal = preload("res://sim/arsenal.gd")
 const Mats = preload("res://view/mats.gd")
+const Engrave = preload("res://view/engrave.gd")
 
 
 static func build(sw: Dictionary) -> Node3D:
@@ -17,8 +18,10 @@ static func build(sw: Dictionary) -> Node3D:
 	var gy := 0.062
 	var metal := Color(Arsenal.METALS[sw.metal])
 	var fit := Mats.flat(Color(Arsenal.FITTINGS[sw.fitting]), {"spec_amount": 0.5, "brush_scale": 9.0})
-	var wrap := Mats.flat(Color(Arsenal.WRAPS[sw.wrap]), {"pattern": 2.0, "color_c": Color(Arsenal.WRAPS[sw.wrap]).darkened(0.45), "brush_scale": 9.0})
-	var steel := Mats.make("blade", {"color_a": metal})
+	var wc := Color(Arsenal.WRAPS[sw.wrap])
+	var weave: int = sw.get("weave", 0)
+	var wrap := Mats.flat(wc, {"pattern": [2.0, 5.0, 2.0][weave], "color_c": wc.darkened(0.45) if weave < 2 else Color("8b8f94"), "brush_scale": 9.0, "spec_amount": [0.0, 0.08, 0.35][weave]})
+	var steel := Mats.make("blade", {"color_a": metal, "ink": Color(Arsenal.INKS[sw.get("ink", 0)]), "carve": Engrave.texture(sw), "carved": 1.0 if Engrave.any(sw) else 0.0})
 	_mi(root, _blade(b, l, fat), steel, Vector3(0, gy, 0))
 	root.set_meta("steel", steel)
 	# cabo
@@ -163,7 +166,7 @@ static func scabbard(sw: Dictionary) -> Node3D:
 			for j in [0, 2, 1, 0, 3, 2]:
 				st.set_normal(q[j][1])
 				st.add_vertex(q[j][0])
-	var wrap := Color(Arsenal.WRAPS[sw.wrap]).lerp(Color("3d2a20"), 0.5)
+	var wrap := Color(Arsenal.SCABBARDS[sw.get("scab", 0)])
 	_mi(root, st.commit(), Mats.flat(wrap, {"pattern": 5.0, "brush_scale": 7.0}), Vector3.ZERO)
 	var fit := Mats.flat(Color(Arsenal.FITTINGS[sw.fitting]), {"spec_amount": 0.4, "brush_scale": 9.0})
 	_mi(root, _box(Vector3(b.width + 0.022, 0.030, 0.028)), fit, Vector3(0, -0.012, 0))
@@ -232,6 +235,8 @@ static func _blade(b: Dictionary, l: float, fat: float) -> Mesh:
 					var mid: float = (uv[j] if k == 0 else 1.0 - uv[j]) * (1.0 if q[j].y < l * b.groove else 0.0)
 					st.set_color(Color(1.0 - uv[j] if k == 0 else (uv[j] if not single else 0.0), float(k), mid))
 					st.set_uv(Vector2(uv[j], q[j].y))
+					# por onde passa a gravura: x ao longo da lâmina, y das costas ao fio
+					st.set_uv2(Vector2(q[j].y / l, (k + uv[j]) * 0.5))
 					st.add_vertex(q[j])
 	return st.commit()
 
