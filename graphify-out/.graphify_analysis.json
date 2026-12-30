@@ -430,18 +430,18 @@
       "degree": 15
     },
     {
-      "id": "game_main_fight_now",
-      "label": "_fight_now()",
-      "degree": 14
-    },
-    {
       "id": "game_main_stage",
       "label": "_stage()",
       "degree": 14
     },
     {
-      "id": "game_main_quick",
-      "label": "quick()",
+      "id": "game_main_fight_now",
+      "label": "_fight_now()",
+      "degree": 14
+    },
+    {
+      "id": "ui_kit_label",
+      "label": "label()",
       "degree": 13
     },
     {
@@ -450,8 +450,8 @@
       "degree": 13
     },
     {
-      "id": "ui_kit_label",
-      "label": "label()",
+      "id": "game_main_quick",
+      "label": "quick()",
       "degree": 13
     },
     {
@@ -478,18 +478,7 @@
       "why": "connects across different repos/directories; bridges separate communities; peripheral node `reset()` unexpectedly reaches hub `_pause()`"
     },
     {
-      "source": "_fight_now()",
-      "target": "start()",
-      "source_files": [
-        "game/main.gd",
-        "view/duel_view.gd"
-      ],
-      "confidence": "EXTRACTED",
-      "relation": "calls",
-      "why": "connects across different repos/directories; bridges separate communities"
-    },
-    {
-      "source": "forge()",
+      "source": "_refresh_rig()",
       "target": "stats()",
       "source_files": [
         "game/main.gd",
@@ -500,18 +489,29 @@
       "why": "connects across different repos/directories; bridges separate communities"
     },
     {
-      "source": "random_build()",
-      "target": "default_look()",
+      "source": "_refresh_sword()",
+      "target": "build()",
       "source_files": [
         "game/main.gd",
-        "sim/arsenal.gd"
+        "view/sword_mesh.gd"
       ],
       "confidence": "EXTRACTED",
       "relation": "calls",
       "why": "connects across different repos/directories; bridges separate communities"
     },
     {
-      "source": "_refresh_rig()",
+      "source": "_process()",
+      "target": "animate()",
+      "source_files": [
+        "game/main.gd",
+        "view/fighter_rig.gd"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "calls",
+      "why": "connects across different repos/directories; peripheral node `_process()` unexpectedly reaches hub `animate()`"
+    },
+    {
+      "source": "forge()",
       "target": "stats()",
       "source_files": [
         "game/main.gd",

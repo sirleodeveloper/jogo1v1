@@ -10,10 +10,10 @@ echo "{\"build\": $build, \"name\": \"$name\"}" > version.json
 tools/export.sh pack >/dev/null 2>&1
 f=build/pack.pck
 sha=$(sha256sum $f | cut -d' ' -f1); size=$(stat -c%s $f); asset=pack-$build.pck
-git add -A; git commit -qm "Versão $name$T"; git push -q origin HEAD:main
+git add -A; git diff --cached --quiet || git commit -qm "Versão $name$T"; git push -q origin HEAD:main
 # os pacotes ficam no ramo "downloads", separado do codigo
 w=$(mktemp -d); git worktree prune
-git fetch -q origin downloads; git worktree add -q --detach "$w" origin/downloads
+git fetch -q origin downloads:refs/remotes/origin/downloads; git worktree add -q --detach "$w" origin/downloads
 cp $f "$w/$asset"; git -C "$w" add -A; git -C "$w" commit -qm "Pacote $name$T"; git -C "$w" push -q origin HEAD:downloads
 git worktree remove --force "$w"
 url=https://raw.githubusercontent.com/$REPO/downloads/$asset

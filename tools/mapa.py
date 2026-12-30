@@ -6,6 +6,10 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 subprocess.run(["graphify", "update", "."], check=True, stdout=subprocess.DEVNULL)
 G = "graphify-out/graph.json"
 g = json.load(open(G))
+# refaz do zero a parte do GDScript
+g["nodes"] = [n for n in g["nodes"] if not str(n.get("source_file", "")).endswith((".gd", ".gdshader"))]
+keep = {n["id"] for n in g["nodes"]}
+g["links"] = [l for l in g["links"] if l["source"] in keep and l["target"] in keep]
 files = [f for f in glob.glob("**/*.gd", recursive=True)]
 ident = lambda *p: re.sub(r"[^a-z0-9]+", "_", "_".join(p).lower()).strip("_")
 nodes, links, funcs, src = {}, {}, {}, {}
@@ -48,7 +52,8 @@ for f in files:
             if t and t != cur: link(cur, t, "calls", f, n)
 ids = {n["id"] for n in g["nodes"]}
 g["nodes"] += [n for i, n in nodes.items() if i not in ids]
-g["links"] += list(links.values())
+have = {(l["source"], l["target"], l["relation"]) for l in g["links"]}
+g["links"] += [l for k, l in links.items() if k not in have]
 json.dump(g, open(G, "w"), ensure_ascii=False)
 subprocess.run(["graphify", "cluster-only", ".", "--no-label"], check=True, stdout=subprocess.DEVNULL)
 g = json.load(open(G)); print(len(g["nodes"]), "itens", len(g["links"]), "ligacoes")

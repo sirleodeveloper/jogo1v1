@@ -1,7 +1,7 @@
 # Graph Report - jogo1v1  (2026-12-30)
 
 ## Corpus Check
-- 14 files · ~9,359 words
+- 14 files · ~9,425 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 50 file(s) not represented in the graph (top: .gd 24, .gdshader 13, .tscn 5)
 - WARNING: 50 of 64 files seen (78%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
@@ -12,7 +12,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `984db27a`
+- Built from commit: `76f5a71e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

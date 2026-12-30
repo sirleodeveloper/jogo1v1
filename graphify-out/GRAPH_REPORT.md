@@ -9,7 +9,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `984db27a`
+- Built from commit: `76f5a71e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -41,24 +41,24 @@
 1. `build()` - 31 edges
 2. `forge()` - 17 edges
 3. `menu()` - 15 edges
-4. `_fight_now()` - 14 edges
-5. `_stage()` - 14 edges
-6. `quick()` - 13 edges
+4. `_stage()` - 14 edges
+5. `_fight_now()` - 14 edges
+6. `label()` - 13 edges
 7. `style_screen()` - 13 edges
-8. `label()` - 13 edges
+8. `quick()` - 13 edges
 9. `animate()` - 13 edges
 10. `_event()` - 13 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `_pause()` --calls--> `reset()`  [EXTRACTED]
   game/main.gd → ui/touch.gd
-- `_fight_now()` --calls--> `start()`  [EXTRACTED]
-  game/main.gd → view/duel_view.gd
-- `forge()` --calls--> `stats()`  [EXTRACTED]
-  game/main.gd → sim/arsenal.gd
-- `random_build()` --calls--> `default_look()`  [EXTRACTED]
-  game/main.gd → sim/arsenal.gd
 - `_refresh_rig()` --calls--> `stats()`  [EXTRACTED]
+  game/main.gd → sim/arsenal.gd
+- `_refresh_sword()` --calls--> `build()`  [EXTRACTED]
+  game/main.gd → view/sword_mesh.gd
+- `_process()` --calls--> `animate()`  [EXTRACTED]
+  game/main.gd → view/fighter_rig.gd
+- `forge()` --calls--> `stats()`  [EXTRACTED]
   game/main.gd → sim/arsenal.gd
 
 ## Import Cycles
