@@ -1,9 +1,9 @@
 {
- "build": 6,
- "name": "0.5.0",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/pack-6.pck",
- "sha256": "0594bf17770c65300b0b718f4ed4ad809e8909ced94768fa4f3b136f3c9c47b5",
- "size": 16482448,
+ "build": 7,
+ "name": "0.6.0",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/pack-7.pck",
+ "sha256": "c0a76aca082bc333fac41fb87f3793dd442cea0c142269ce8427982d60313a13",
+ "size": 16678292,
  "min_apk": 1,
- "notes": "Personagens refeitos: rosto, cabelo, barba e pele novos, no mesmo estilo dos cenários. Braços corrigidos: não somem mais e as mãos ficam firmes na espada. Golpes mais estendidos e fluidos. As roupas são as mesmas."
+ "notes": "Direcional livre em qualquer direção, andar mais fluido, mãos que fecham no cabo, bonecos com sombra e volume na luz do cenário, menos carga no vídeo e relatório de falhas nas opções."
 }
