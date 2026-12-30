@@ -360,7 +360,7 @@ func options() -> void:
 		_tap()))
 	v.add_child(Kit.stepper("Imagem", func() -> String: return "Automática" if Save.data.light else "Leve", func(_d: int) -> void:
 		Save.data.light = 1 - Save.data.light
-		Save.data.res = 1.0
+		Save.data.sharp = 1.0
 		Save.data.calm_fps = false
 		pace.auto = 1.0
 		pace.apply()

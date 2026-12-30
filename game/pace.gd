@@ -2,6 +2,8 @@ extends Node
 ## Cuida da velocidade: quadros no compasso da tela e nitidez do 3D que baixa quando o aparelho não acompanha.
 ## A nitidez só troca com a tela escura, entre um lugar e outro: refazer as imagens de vídeo no meio da luta trava e arrisca queda.
 ## A interface fica sempre na nitidez total.
+## REGRA: suavização 3D (MSAA) só com escala 1.0, e sem brilho nem ajuste de cor no Environment. O Godot 4.7.2 no Android
+## refaz um buffer por quadro quando junta os dois e nunca o apaga: a memória enche em um ou dois minutos (godot#126228).
 
 const Save = preload("res://game/save.gd")
 const MIN := 0.55
@@ -17,7 +19,7 @@ var pending := false
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	_beat()
-	auto = clampf(Save.data.get("res", 1.0), MIN, 1.0)
+	auto = clampf(Save.data.get("sharp", 1.0), MIN, 1.0)
 	get_tree().root.size_changed.connect(func() -> void: pending = true)
 	apply()
 
@@ -42,11 +44,21 @@ func settle() -> void:
 
 func apply() -> void:
 	var v := get_tree().root
-	var light: bool = Save.data.light == 0
-	var k := minf(1.0, 1080.0 / maxf(1.0, DisplayServer.window_get_size().y))
+	var w := DisplayServer.window_get_size()
+	var p := plan(mini(w.x, w.y), auto, Save.data.light == 0)
 	v.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	v.scaling_3d_scale = k * (0.62 if light else auto)
-	v.msaa_3d = Viewport.MSAA_DISABLED if light else Viewport.MSAA_2X
+	# desliga antes de mexer na escala, para os dois nunca valerem juntos
+	v.msaa_3d = Viewport.MSAA_DISABLED
+	v.scaling_3d_scale = p[0]
+	v.msaa_3d = p[1]
+
+
+## [escala do 3D, suavização] para a altura da tela.
+static func plan(h: int, sharp: float, light: bool) -> Array:
+	var k := minf(1.0, 1080.0 / maxf(1.0, h)) * (0.62 if light else sharp)
+	if k > 0.97:
+		return [1.0, Viewport.MSAA_2X]
+	return [k, Viewport.MSAA_DISABLED]
 
 
 func _process(d: float) -> void:
@@ -67,6 +79,6 @@ func _process(d: float) -> void:
 	elif low >= 2 and auto > MIN:
 		low = 0
 		auto = maxf(MIN, auto - 0.12)
-		Save.data.res = auto
+		Save.data.sharp = auto
 		Save.store()
 		pending = true

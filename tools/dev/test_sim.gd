@@ -3,6 +3,7 @@ extends SceneTree
 const Sim = preload("res://sim/duel_sim.gd")
 const Bot = preload("res://sim/bot.gd")
 const A = preload("res://sim/arsenal.gd")
+const Pace = preload("res://game/pace.gd")
 var fails := 0
 
 func ok(c: bool, n: String) -> void:
@@ -30,6 +31,13 @@ func play(s: Sim, a: Callable, b: Callable, n: int) -> Array:
 func types(ev: Array) -> Array: return ev.map(func(e): return e.type)
 
 func _init() -> void:
+	var clash := false
+	for h in range(360, 2200, 4):
+		for q in 46:
+			for l in [false, true]:
+				var pl: Array = Pace.plan(h, 0.55 + q * 0.01, l)
+				clash = clash or (pl[0] != 1.0 and pl[1] != 0) or pl[0] > 1.0
+	ok(not clash and Pace.plan(1080, 1.0, false) == [1.0, 1], "suavizacao 3D nunca junto com escala: vaza memoria no Android")
 	var none := func(_i): return 0
 	var tap := func(bits): return func(i): return bits if i < 3 else 0
 	var s := fresh()

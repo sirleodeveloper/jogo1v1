@@ -8,3 +8,9 @@ O Godot 4.7.2 pode fechar sozinho em alguns celulares: ao desenhar a interface e
 4. `tools/engine/template.sh <pasta com as libs> <modelo original> <modelo novo>` troca as bibliotecas do modelo oficial. O modelo novo vai em `custom_template/release` só na hora de exportar o APK.
 
 Ao trocar de versão do Godot, veja se o defeito já foi corrigido lá antes de repetir.
+
+## Defeito conhecido, contornado no jogo: suavização 3D com escala
+Em `render_scene_buffers_gles3.cpp`, `_check_render_buffers()` decide se já está pronto olhando `msaa3d.color`. Com MSAA e buffer interno (escala diferente de 1.0,
+brilho ou ajustes do Environment) no Android só `msaa3d.fbo` é preenchido, então um framebuffer novo é criado a cada quadro e o anterior nunca é apagado
+(https://github.com/godotengine/godot/issues/126228). Foi o que o relatório do Edge 30 Fusion mostrou como LOW_MEMORY na 0.6.0.
+`game/pace.gd` nunca usa os dois juntos. Se um dia o motor for refeito, basta conferir também `msaa3d.fbo` nas duas condições; o Godot 4.8 deve trazer isso corrigido.
