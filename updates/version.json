@@ -1,9 +1,9 @@
 {
- "build": 7,
- "name": "0.6.0",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/pack-7.pck",
- "sha256": "c0a76aca082bc333fac41fb87f3793dd442cea0c142269ce8427982d60313a13",
- "size": 16678292,
+ "build": 8,
+ "name": "0.6.1",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/pack-8.pck",
+ "sha256": "c1254d8e28d2a2d38df7588f4654f02157088ed6e1d2cbb78f1b21a5fedc66d2",
+ "size": 16679188,
  "min_apk": 1,
- "notes": "Direcional livre em qualquer direção, andar mais fluido, mãos que fecham no cabo, bonecos com sombra e volume na luz do cenário, menos carga no vídeo e relatório de falhas nas opções."
+ "notes": "Corrige o jogo fechando sozinho: a memória de vídeo enchia durante a luta. Relatório de falhas agora mostra a memória."
 }
