@@ -1,9 +1,9 @@
 {
- "build": 2,
- "name": "0.1.1",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/pack-2.pck",
- "sha256": "d51107d9bb78db4851e8d7738e215f59011e50bae8c680d4785133f5f4965e73",
- "size": 6953324,
+ "build": 3,
+ "name": "0.2.0",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/pack-3.pck",
+ "sha256": "5e8dbaf8ddb6d9f5939bc99c9bdcc32eb1bdf2637d79c5c37e2e50573fe8ed50",
+ "size": 8826612,
  "min_apk": 1,
- "notes": "Rivais do duelo rápido agora têm nome."
+ "notes": "O fôlego agora pesa no corpo. Iluminação nova: os duelos acontecem no subsolo."
 }
