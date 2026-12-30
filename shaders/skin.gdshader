@@ -13,19 +13,22 @@ uniform vec3 glove_color : source_color = vec3(0.2, 0.16, 0.15);
 uniform float blood = 0.0; // rosto e maos sujos de sangue
 void vertex() { lpos = VERTEX; lnor = NORMAL; ao = UV2.y; }
 void fragment() {
-	vec3 n0 = normalize(lnor);
-	vec3 b = texture(brush, is_face > 0.5 ? UV * vec2(1.1, 1.3) : lpos.xy * 6.0).rgb;
-	vec3 b2 = texture(brush, is_face > 0.5 ? UV * 3.1 + 0.2 : lpos.zy * 15.0).rgb;
-	vec3 c = color_a * (0.86 + (b.r - 0.5) * 0.26 + (b2.g - 0.5) * 0.14);
-	if (is_face > 0.5 && UV.x > 0.0 && UV.x < 1.0 && UV.y > 0.0 && UV.y < 1.0) {
+	bool head = is_face > 0.5;
+	vec3 b = texture(brush, head ? UV * vec2(1.1, 1.3) : lpos.xy * 5.0).rgb;
+	vec3 b2 = texture(brush, head ? UV * 2.7 + 0.2 : lpos.zy * 11.0).rgb;
+	vec3 c = color_a * (0.80 + (b.r - 0.5) * 0.13 + (b2.g - 0.5) * 0.07);
+	float ink = COLOR.b; // 0,5 neutro: vinco escurece e avermelha, aresta clareia
+	c = mix(c, c * vec3(0.52, 0.34, 0.30), smoothstep(0.42, 0.12, ink) * 0.85);
+	c = mix(c, c * 1.10 + 0.006, smoothstep(0.58, 0.85, ink) * 0.6);
+	if (head && UV.x > 0.0 && UV.x < 1.0 && UV.y > 0.0 && UV.y < 1.0) {
 		vec3 m = texture(face, UV).rgb;
-		c = mix(c, c * vec3(1.06, 0.80, 0.76), m.b * 0.5);
-		c = mix(c, c * lip_color * 1.35, m.r * 0.55);
-		c = mix(c, brow_color, m.g * 0.90);
-		c = mix(c, mix(c, brow_color, 0.75), clamp(texture(beard_tex, UV).r * (0.7 + b2.g * 0.6), 0.0, 1.0) * beard);
+		c = mix(c, c * vec3(1.08, 0.80, 0.74), m.b * 0.55);
+		c = mix(c, c * lip_color * 1.30, m.r * 0.62);
+		c = mix(c, mix(c, brow_color, 0.45 + 0.50 * smoothstep(0.6, 0.9, beard)), clamp(texture(beard_tex, UV).r * (0.75 + b2.g * 0.4), 0.0, 1.0) * beard);
+		c = mix(c, brow_color, m.g * 0.96);
 	}
-	c = mix(c, glove_color * (0.8 + b.r * 0.4), glove * smoothstep(0.3, 0.4, COLOR.r));
+	c = mix(c, glove_color * (0.8 + b.r * 0.4) * mix(0.6, 1.1, smoothstep(0.2, 0.6, COLOR.b)), glove * smoothstep(0.3, 0.4, COLOR.r));
 	if (blood > 0.0) c = mix(c, vec3(0.13, 0.012, 0.010), smoothstep(1.02 - blood * 0.50, 1.08 - blood * 0.50, b2.r * 0.6 + b.g * 0.6) * 0.92);
-	NORMAL = normalize(mix(NORMAL, planes(NORMAL, VERTEX), is_face > 0.5 ? 0.35 : 0.8));
+	c = mix(c * vec3(0.98, 0.84, 0.78), c, smoothstep(-0.05, 0.45, dot(NW, form_dir))); // a sombra na pele e' quente
 	ALBEDO = lit(c, NW, VW, WP, b.r, 0.0);
 }

@@ -6,9 +6,9 @@
     "semantic_hash": ""
   },
   "tools/build_character.py": {
-    "mtime": 1798644345.2052615,
-    "seen": 1798645894.4076245,
-    "ast_hash": "efa2e0bfbb648c106768f29b5d311e63",
+    "mtime": 1798649479.2535548,
+    "seen": 1798649610.0549667,
+    "ast_hash": "0e027c799c9fd9a1be4c29fc7bd318cc",
     "semantic_hash": ""
   },
   "tools/build_textures.py": {
@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "version.json": {
-    "mtime": 1798641807.7918477,
-    "seen": 1798645894.407645,
-    "ast_hash": "8b68fbc84cc0af4ca4d3e2d95c2f3875",
+    "mtime": 1798645899.9578526,
+    "seen": 1798649610.0549898,
+    "ast_hash": "5ecd03be5166857fbbf9435c079df510",
     "semantic_hash": ""
   },
   "README.md": {
@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "design/brief.md": {
-    "mtime": 1798645330.366382,
-    "seen": 1798645894.4076488,
-    "ast_hash": "82ad87ab5250e20529a960e76da34dd0",
+    "mtime": 1798649607.7861915,
+    "seen": 1798649610.054994,
+    "ast_hash": "d1dca52dc21d723889f8968e902c7f5d",
     "semantic_hash": ""
   },
   ".claude/settings.json": {
@@ -78,15 +78,15 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1798645330.368595,
-    "seen": 1798645894.4076462,
-    "ast_hash": "0cb13d74f387a7ae5cd89c68f7889bb6",
+    "mtime": 1798649607.7821913,
+    "seen": 1798649610.0549912,
+    "ast_hash": "23f85542b563cb31263b50ce236b0234",
     "semantic_hash": ""
   },
   "updates/version.json": {
-    "mtime": 1798641824.733351,
-    "seen": 1798645894.4076436,
-    "ast_hash": "a9a13773ca85685bffc606bde0381bc3",
+    "mtime": 1798645915.661886,
+    "seen": 1798649610.0549884,
+    "ast_hash": "f7bc60d509b1a49fed00a21b19de6ee7",
     "semantic_hash": ""
   },
   "tools/dev/shots.sh": {

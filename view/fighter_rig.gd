@@ -8,15 +8,16 @@ const Mats = preload("res://view/mats.gd")
 const SwordMesh = preload("res://view/sword_mesh.gd")
 
 const PARENTS := {"Spine": "Hips", "Chest": "Spine", "Neck": "Chest", "Head": "Neck",
-	"ClavL": "Chest", "UpArmL": "ClavL", "LoArmL": "UpArmL", "HandL": "LoArmL", "UpLegL": "Hips", "LoLegL": "UpLegL", "FootL": "LoLegL",
-	"ClavR": "Chest", "UpArmR": "ClavR", "LoArmR": "UpArmR", "HandR": "LoArmR", "UpLegR": "Hips", "LoLegR": "UpLegR", "FootR": "LoLegR"}
+	"ClavL": "Chest", "UpArmL": "ClavL", "UpTwL": "ClavL", "LoArmL": "UpArmL", "LoTwL": "LoArmL", "HandL": "LoArmL", "UpLegL": "Hips", "LoLegL": "UpLegL", "FootL": "LoLegL",
+	"ClavR": "Chest", "UpArmR": "ClavR", "UpTwR": "ClavR", "LoArmR": "UpArmR", "LoTwR": "LoArmR", "HandR": "LoArmR", "UpLegR": "Hips", "LoLegR": "UpLegR", "FootR": "LoLegR"}
 
 ## panos que balançam: altura onde começa, comprimento, quanto
 const SWAY := {"cape": [1.30, 1.0, 1.0], "mantle": [1.36, 0.3, 0.12], "tunic": [0.95, 0.5, 0.35], "tunic_short": [0.95, 0.4, 0.2], "tabard": [0.95, 0.5, 0.45], "hakama": [0.90, 0.8, 0.35]}
 
 ## peça de fora sempre na frente da de dentro
 const LAYER := {"boots": 1, "tunic": 1, "tunic_short": 1, "mail_skirt": 1, "faulds": 2, "top_vest": 2, "tabard": 2, "cuirass": 2, "hakama": 2, "belt": 3, "belt_over": 4, "wraps": 1, "greaves": 2, "kneecaps": 3,
-	"bracers": 2, "pauldrons": 4, "mantle": 8, "collar": 2, "scarf": 9, "helm": 2, "kettle": 2, "hood_up": 1, "headband": 1}
+	"bracers": 2, "pauldrons": 4, "mantle": 4, "collar": 2, "scarf": 5, "helm": 2, "kettle": 2, "hood_up": 1, "headband": 1}
+const WRIST := 0.70 ## dobra máxima do punho, em radianos
 const CHANNELS := ["hip", "hr", "ch", "h", "o", "two", "yl", "yr"]
 ## rapidez com que cada estado assume o corpo (maior = mais seco)
 const SETTLE := {Sim.St.IDLE: 13.0, Sim.St.BLOCK: 30.0, Sim.St.ATTACK: 22.0, Sim.St.STAGGER: 24.0, Sim.St.HURT: 26.0, Sim.St.DODGE: 22.0, Sim.St.WIN: 6.0, Sim.St.DEAD: 14.0}
@@ -64,6 +65,7 @@ var foot_lift := [0.0, 0.0]
 var feet_ready := false
 var bones := {} ## bases globais do quadro
 var pos := {}
+var hand_z := {} ## para onde cada mão apontava, no espaço do peito
 var sword_drop := -1.0
 var drop_from := Transform3D.IDENTITY
 var drop_v := Vector3.ZERO
@@ -278,8 +280,8 @@ func _dress(body: Node3D, look: Dictionary) -> void:
 				swaying.append([mi.material_override, v[2]])
 		elif show.has(n):
 			if n.begins_with("skin"):
-				mi.material_override = Mats.make("skin", {"color_a": skin, "lip_color": Color(0.80, 0.42, 0.38), "brow_color": hair.darkened(0.25), "is_face": 1.0 if n == "skin_head" else 0.0,
-					"beard_tex": load("res://assets/characters/beard_%s.png" % look.sex), "beard": {"stubble": 0.55, "full": 0.9}.get(look.beard, 0.0) if look.sex == "male" else 0.0,
+				mi.material_override = Mats.make("skin", {"sober": 1.0, "color_a": skin, "lip_color": Color(0.80, 0.42, 0.38), "brow_color": hair.darkened(0.25), "is_face": 1.0 if n == "skin_head" else 0.0,
+					"beard_tex": load("res://assets/characters/beard_%s.png" % look.sex), "beard": {"stubble": 0.55, "full": 1.25}.get(look.beard, 0.0) if look.sex == "male" else 0.0,
 					"glove": 1.0 if glove and n == "skin_hands" else 0.0, "glove_color": hide, "face": load("res://assets/characters/face_%s.png" % look.sex)})
 			elif n == "eyes":
 				mi.material_override = Mats.make("eye")
@@ -301,6 +303,7 @@ static func _with(d: Dictionary, x: Dictionary) -> Dictionary:
 
 ## Volta à guarda do zero: começo de assalto, sem se levantar da queda.
 func reset() -> void:
+	hand_z = {}
 	pose = {}
 	pose_v = {}
 	key = ""
@@ -347,7 +350,7 @@ func _swing(o: Sim.Fighter, st: Dictionary, t: float) -> Array:
 	var p1 := Poses.over(st, a[1])
 	var p2 := Poses.over(st, a[2])
 	var c := w - 0.4
-	var s0: float = w * r.start
+	var s0: float = maxf(2.0, minf(w * r.start, c - 6.0)) # golpe rápido também tem percurso: a mão nunca salta
 	var len := maxf(1.0, o.rec * r.follow)
 	var fstep := 0.0
 	var pose_: Dictionary
@@ -361,7 +364,7 @@ func _swing(o: Sim.Fighter, st: Dictionary, t: float) -> Array:
 			var u := (t - s0 + lead) / (c - s0 + lead)
 			var uc := (t - s0 + lead * 0.55) / (c - s0 + lead * 0.55)
 			var um := maxf(0.0, (t - s0) / maxf(0.5, c - s0))
-			var e: float = pow(um, r.pow)
+			var e: float = pow(um, lerpf(1.35, r.pow, clampf((c - s0 - 5.0) / 6.0, 0.0, 1.0)))
 			pose_ = Poses.mix_parts(pose_, p1, ease_io(u), ease_io(uc), e, maxf(0.0, e - r.drag * sin(PI * um)))
 			fstep = ease_io(u * 1.1)
 	elif t < c + len:
@@ -795,14 +798,21 @@ func _solve(p: Dictionary, live: bool, delta: float) -> void:
 	# braços
 	var h: Vector3 = p.h * Vector3(1, k_size, k_size)
 	var b: Vector3 = p.b.normalized()
-	_arm("R", h, b)
+	# as mãos nunca entram no tronco: se a pegada passa por dentro, sai pela frente ou pelo lado
+	if live:
+		h += _clear(h, 0.21)
+		if p.two > 0.5:
+			h += _clear(h + b * float(sword.get_meta("off_hand")), 0.20)
+	_arm("R", h, b, 0.0)
 	var off: Vector3 = p.o * Vector3(1, k_size, k_size)
 	var two: float = p.two
 	var second: Vector3 = h + b * float(sword.get_meta("off_hand"))
 	if two > 0.99:
-		_arm("L", second, b)
+		_arm("L", second, b, 0.0)
 	else:
-		_arm("L", off.lerp(second, two), Poses.dir_mix(Vector3(-0.3, 0.75, 0.6), b, two))
+		if live:
+			off += _clear(off, 0.19)
+		_arm("L", off.lerp(second, two), Poses.dir_mix(chb * Vector3(-0.3, 0.75, 0.6), b, two), 1.0 - two)
 	# escreve no esqueleto
 	skel.set_bone_pose_position(ids.Hips, pos.Hips)
 	skel.set_bone_pose_rotation(ids.Hips, bones.Hips.get_rotation_quaternion())
@@ -810,7 +820,20 @@ func _solve(p: Dictionary, live: bool, delta: float) -> void:
 		skel.set_bone_pose_rotation(ids[n], (bones[PARENTS[n]].transposed() * bones[n]).get_rotation_quaternion())
 
 
-func _arm(s: String, g: Vector3, axis: Vector3) -> void:
+## Quanto afastar um ponto da coluna para ele ficar fora do corpo.
+func _clear(g: Vector3, radius: float) -> Vector3:
+	var a: Vector3 = pos.Hips
+	var d: Vector3 = pos.Neck - a
+	var k := clampf((g - a).dot(d) / d.length_squared(), 0.0, 1.0)
+	var o := g - (a + d * k)
+	var n: Vector3 = o + bones.Chest * Vector3(0, 0, 0.06) # na dúvida, para a frente
+	n -= d * (n.dot(d) / d.length_squared())
+	var l := (o - d * (o.dot(d) / d.length_squared())).length()
+	return n.normalized() * maxf(0.0, radius * k_size - l) * smoothstep(1.35, 1.0, (g - a).dot(d) / d.length_squared())
+
+
+## g: centro da pegada | axis: direção do cabo | free: 1 = mão vazia, que só acompanha o antebraço
+func _arm(s: String, g: Vector3, axis: Vector3, free: float) -> void:
 	var side := 1.0 if s == "L" else -1.0
 	var cl := "Clav" + s
 	pos[cl] = _child(cl)
@@ -825,27 +848,70 @@ func _arm(s: String, g: Vector3, axis: Vector3) -> void:
 	var hd := "Hand" + s
 	var gr: Dictionary = grip[s]
 	var rel: Vector3 = gr.pos - rest[hd]
-	var rest_f := _frame(gr.axis, rel).transposed()
 	var pole: Vector3 = bones.Chest * Vector3(side * 0.75, -1.0, -0.25)
 	if not dead.is_empty(): # deitado, o cotovelo fica de lado e para cima, nunca dentro do chão
 		pole = pole.lerp(bones.Chest * Vector3(side, 0, 0) * Vector3(1, 0, 1) + Vector3(0, 0.12, 0), clampf(1.6 - pos.Chest.y * 1.6, 0.0, 1.0))
 	pos[up] = _child(up)
-	var fore: Vector3 = (g - pos[up]).normalized()
-	for it in 2:
-		# a mão segue o antebraço, sem dobrar o pulso demais quando a lâmina aponta para a frente
-		var dn: Vector3 = Vector3(0, -1, 0) if absf(axis.y) < 0.8 else Vector3(0, 0, 1)
-		var al := absf(fore.dot(axis))
-		var want := (fore + dn * smoothstep(0.45, 0.95, al) * 0.9)
-		bones[hd] = _frame(axis, want) * rest_f
-		var wrist: Vector3 = g - bones[hd] * rel
-		_limb(up, lo, hd, wrist, pole)
-		fore = (pos[hd] - pos[lo]).normalized()
+	if s == "R" or free > 0.0: # a mão nunca fica colada no ombro com o braço todo dobrado
+		var away: Vector3 = g - pos[up]
+		var least := 0.36 * k_size if s == "R" else 0.40 * k_size * free
+		if away.length() < least:
+			g = pos[up] + (away + bones.Chest * Vector3(side * 0.12, -0.24, 0.15) * (1.0 - away.length() / least)).normalized() * least
+	# conta exata: antebraço e mão formam um triângulo do cotovelo ao cabo, então a mão nunca sai da
+	# espada; o punho dobra só o necessário para a palma cruzar o cabo, até o limite humano
+	var r1: Vector3 = rest[lo] - rest[up]
+	var r2: Vector3 = rest[hd] - rest[lo]
+	var l2 := r2.length()
+	var r := rel.length()
+	var beta := 0.2
+	var most := WRIST / (1.0 + r / l2)
+	var elbow := Vector3.ZERO
+	var u := Vector3.FORWARD
+	var cross_ := Vector3.ZERO
+	for it in 4:
+		var reach := r * cos(beta) + sqrt(l2 * l2 - pow(r * sin(beta), 2.0))
+		var k: Array = _ik(pos[up], g, r1.length(), reach, pole)
+		elbow = k[2]
+		u = k[1]
+		if it == 0 and dead.is_empty(): # antebraço dentro do tronco: abre o cotovelo
+			pole += _clear((elbow + g) * 0.5, 0.17) * 6.0
+		var along: float = u.dot(axis)
+		cross_ = axis - u * along
+		beta = minf(atan2(absf(along), cross_.length()), most) * (1.0 - free)
+		if it == 3:
+			g = elbow + u * reach
+			beta = minf(beta, most)
+			var side_: Vector3 = cross_ * -signf(along)
+			# cabo na linha do antebraço: não há lado certo, vale o do quadro anterior
+			var last: Vector3 = bones.Chest * (hand_z.get(s, Vector3(0, 0.6, 0.4)) as Vector3)
+			side_ += (last - u * last.dot(u)) * 0.12 * (1.0 - cross_.length())
+			side_ = side_.normalized() if side_.length() > 0.001 else u.cross(Vector3.RIGHT).normalized()
+			hand_z[s] = bones.Chest.transposed() * side_
+			cross_ = side_
+	var hdir: Vector3 = u * cos(beta) + cross_ * sin(beta)
+	var wrist: Vector3 = g - hdir * r
+	var ay: Vector3 = axis - hdir * axis.dot(hdir)
+	bones[hd] = _frame(hdir, ay) * _frame(rel, gr.axis).transposed()
+	var d1: Vector3 = (elbow - pos[up]).normalized()
+	var fore: Vector3 = (wrist - elbow).normalized()
+	var nn: Vector3 = d1.cross(fore)
+	nn = nn.normalized() if nn.length() > 0.02 else d1.cross(-pole).normalized()
+	var rn := r1.cross(r2).normalized()
+	bones[up] = _frame(d1, nn) * _frame(r1, rn).transposed()
+	bones[lo] = _frame(fore, nn) * _frame(r2, rn).transposed()
+	pos[lo] = _child(lo)
+	pos[hd] = _child(hd)
 	# divide a torção entre antebraço e mão
 	var q: Quaternion = (bones[hd] * bones[lo].transposed()).get_rotation_quaternion()
 	var pr := Vector3(q.x, q.y, q.z).dot(fore)
 	var tw := 2.0 * atan2(pr, q.w)
 	tw = wrapf(tw, -PI, PI)
-	bones[lo] = Basis(fore, clampf(tw, -2.2, 2.2) * 0.5) * bones[lo]
+	bones["LoTw" + s] = Basis(fore, clampf(tw, -2.2, 2.2) * 0.62) * bones[lo]
+	pos["LoTw" + s] = _child("LoTw" + s)
+	# no braço, metade do giro fica no ombro: sem isso a manga se espreme como um papel de bala
+	var sw: Basis = bones[cl] * Basis(Quaternion(r1.normalized(), (bones[cl].transposed() * (pos[lo] - pos[up])).normalized()))
+	bones["UpTw" + s] = Basis(sw.get_rotation_quaternion().slerp(bones[up].get_rotation_quaternion(), 0.5))
+	pos["UpTw" + s] = pos[up]
 	if s == "R":
 		pos["hold"] = pos[hd] + bones[hd] * rel
 

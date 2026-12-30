@@ -45,16 +45,16 @@ void fragment() {
 		q.x += step(1.0, mod(q.y, 2.0)) * 0.5;
 		float ring = smoothstep(0.26, 0.12, abs(length(fract(q) - 0.5) - 0.34));
 		float far = clamp(fwidth(q.y) * 0.9, 0.0, 1.0);
-		c *= mix(0.42 + 0.95 * ring, 0.80 + 0.16 * sin(lpos.y * 95.0), far);
-		gloss = 0.25;
+		c *= mix(0.42 + 0.95 * ring, 0.80 + 0.10 * sin(lpos.y * 95.0), far) * 0.66;
+		gloss = 0.15;
 	} else if (pattern > 3.5 && pattern < 4.5) {
 		c *= 0.66 + 0.42 * smoothstep(1.0, 0.55, abs(fract(u * 21.0) - 0.5) * 2.0);
 	} else if (pattern > 4.5 && pattern < 5.5) {
 		c *= 0.82 + 0.34 * b2.g;
 	} else if (pattern > 5.5 && pattern < 6.5) {
-		c *= 0.50 + 0.55 * smoothstep(-0.5, 0.8, NW.y);
+		c *= 0.36 + 0.34 * smoothstep(-0.5, 0.8, NW.y);
 		c = mix(c, c * vec3(0.62, 0.50, 0.42), smoothstep(0.50, 0.66, b2.g) * 0.7); // ferrugem e uso
-		gloss = 0.35;
+		gloss = 0.25;
 	} else if (pattern > 8.5) {
 		float a = atan(lpos.x, lpos.z);
 		float far = clamp(fwidth(lpos.y) * 160.0, 0.0, 1.0); // de longe a trama vira um tom so
@@ -68,11 +68,11 @@ void fragment() {
 		c = mix(c, color_c * 0.85, f * (1.0 - smoothstep(0.012, 0.014, d)));
 		c = mix(c, color_in, f * (1.0 - smoothstep(-0.001, 0.001, d)));
 	}
-	c *= 0.80 + b.r * 0.26 + (b2.g - 0.5) * 0.20; // pinceladas
+	c *= 0.89 + b.r * 0.20 + (b2.g - 0.5) * 0.11; // pinceladas
 	c *= mix(1.0, 0.70, smoothstep(0.55, 0.05, lpos.y) * mask * rest_uv); // barro e poeira embaixo
 	c = wounds(c, lpos, b, b2);
 	if (dot(NORMAL, VIEW) < 0.0) NORMAL = -NORMAL;
 	if (!FRONT_FACING) c *= 0.55;
-	NORMAL = planes(NORMAL, VERTEX);
+	if (rest_uv < 0.5) NORMAL = planes(NORMAL, VERTEX); // o boneco ja vem com os planos na malha
 	ALBEDO = lit(c, NW, VW, WP, b.r, gloss);
 }

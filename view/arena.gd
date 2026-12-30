@@ -79,7 +79,8 @@ func build(id: String) -> void:
 ## A luz do lugar em números, para o material dos lutadores.
 static func light(id: String) -> void:
 	var t: Dictionary = THEMES[id]
-	Mats.light = {"key_dir": (t.key as Vector3).normalized(), "key_col": _pale(t.key_c, t.key_k), "amb_top": _pale(t.top, 2.1), "amb_low": _pale(t.low, 2.0),
+	var form := Vector3(signf(t.key.x) * 0.62, 0.62, 0.52).normalized()
+	Mats.light = {"key_dir": (t.key as Vector3).normalized(), "form_dir": form, "key_col": _pale(t.key_c, t.key_k), "amb_top": _pale(t.top, 2.1), "amb_low": _pale(t.low, 2.0),
 		"fill_col": _pale(t.fill, 3.0), "haze": _lin(t.haze), "haze_k": t.haze_k, "lift": t.lift}
 
 
@@ -87,7 +88,7 @@ static func light(id: String) -> void:
 static func _pale(c: String, k := 1.0) -> Vector3:
 	var v := _lin(c, k)
 	var y := v.dot(Vector3(0.2126, 0.7152, 0.0722))
-	return v.lerp(Vector3(y, y, y), 0.5)
+	return v.lerp(Vector3(y, y, y), 0.6)
 
 
 static func _lin(c: String, k := 1.0) -> Vector3:

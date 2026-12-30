@@ -67,3 +67,7 @@ De épocas diferentes: túnica, gambesão, couro, malha, tabardo, couraça, gib�
 ## Morte
 
 Cada golpe derruba de um jeito (`DEATH` em `view/poses.gd`): de cima, ajoelha e tomba; de lado, dobra e deita; estocada, senta e cai de costas; nas pernas, desaba sobre as mãos. A espada solta, quica e para; o chapéu cai. Joelho, corpo e aço soam no quadro em que tocam o chão.
+
+## Personagens (v0.5.0)
+
+3D estilizado, semirrealista: proporção humana real, rosto em planos talhados, sobrancelha forte, cabelo e barba em mechas grossas, sombra suave em dois tons e meio, traço de tinta discreto nas dobras. A cor da luz do cenário sempre tinge a pele e a roupa. Nada de brilho forte.

@@ -36,6 +36,6 @@ func run():
 						vel[i][k] = v
 				last[i] = now
 		print(pair, " quadros ", n, " maior tranco (m por quadro): ", top, " quadril mais baixo ", lowhip)
-		if top["quadril"][0] > 0.06 or top["cabeça"][0] > 0.09 or lowhip[0] < 0.55: bad += 1
+		if top["quadril"][0] > 0.06 or top["cabeça"][0] > 0.09 or top["mão"][0] > 0.45 or lowhip[0] < 0.55: bad += 1
 		for r in rigs: r.free()
 	print("FALHAS: %d" % bad); quit(bad)

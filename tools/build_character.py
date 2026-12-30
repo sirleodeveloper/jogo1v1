@@ -25,6 +25,7 @@ BONES = [  # nome, pai, osso de origem (cabeca), filtros de peso
 for s in "LR":
     BONES += [("Clav" + s, "Chest", "clavicle." + s), ("UpArm" + s, "Clav" + s, "upperarm01." + s),
               ("LoArm" + s, "UpArm" + s, "lowerarm01." + s), ("Hand" + s, "LoArm" + s, "wrist." + s),
+              ("UpTw" + s, "Clav" + s, "upperarm01." + s), ("LoTw" + s, "LoArm" + s, "lowerarm02." + s),  # torcao dividida
               ("UpLeg" + s, "Hips", "upperleg01." + s), ("LoLeg" + s, "UpLeg" + s, "lowerleg01." + s),
               ("Foot" + s, "LoLeg" + s, "foot." + s)]
 BI = {b[0]: i for i, b in enumerate(BONES)}
@@ -67,7 +68,7 @@ def load_obj(p):
 
 
 def target(V, name, k):
-    for l in open(os.path.join(DATA, "targets/macrodetails", name + ".target")):
+    for l in open(os.path.join(DATA, "targets", name + ".target")):
         if l[0] in "#\n":
             continue
         t = l.split()
@@ -129,12 +130,69 @@ def sstep(a, b, x):
 
 
 # quanto da malha fica depois de talhada. Rosto e olhos nao perdem nada.
-KEEP = {"skin": 1, "skin_hands": .5, "eyes": 1, "lashes": 1, "beard": 1, "hair": .5, "hair_buzz": 1, "cape": .9, "mantle": .9, "collar": .6, "scarf": .8,
-        "headband": .6, "pauldrons": 1, "kneecaps": 1, "helm": 1, "kettle": 1, "kasa": 1, "coif": 1, "hood_up": 1, "belt_over": 1}
+KEEP = {"skin": 1, "skin_hands": .55, "eyes": 1, "lashes": 1, "beard": 1, "hair": 1, "hair_buzz": 1, "cape": 1, "mantle": 1, "collar": 1, "scarf": 1,
+        "headband": 1, "pauldrons": 1, "kneecaps": 1, "helm": 1, "kettle": 1, "kasa": 1, "coif": 1, "hood_up": 1, "belt_over": 1}
 # pano que faz dobra (altura do vinco em metros); a malha e' dividida antes para a dobra ter onde existir
 FOLD = {"top_long": .013, "top_short": .012, "top_vest": .007, "pants": .014, "pants_slim": .007, "hakama": .006, "tunic": .009, "tunic_short": .007, "tabard": .009, "coat": .008,
         "mail_skirt": .004, "boots": .005, "wraps": .004, "belt": 0, "shoes": 0, "faulds": 0, "cuirass": 0, "greaves": 0, "bracers": 0, "hood": 0}
 JOINTS = []
+CUTB = {}  # segmentos de braco para dividir a torcao
+# traco do rosto: ossos marcados, olhar fechado, queixo firme (morphs do MakeHuman)
+FACE = {"both": [("*cheek/#-cheek-bones-incr", .55), ("*cheek/#-cheek-volume-decr", .55), ("*cheek/#-cheek-inner-decr", .35), ("eyebrows/eyebrows-angle-down", .55), ("eyebrows/eyebrows-trans-down", .30),
+                 ("eyebrows/eyebrows-trans-forward", .35), ("nose/nose-width2-decr", .35), ("nose/nose-point-width-decr", .35), ("nose/nose-width3-decr", .30), ("nose/nose-hump-incr", .20),
+                 ("mouth/mouth-angles-down", .30), ("*eyes/#-eye-height2-decr", .35), ("*eyes/#-eye-corner2-up", .30), ("*ears/#-ear-wing-decr", .4)],
+        "male": [("head/head-rectangular", .40), ("chin/chin-bones-incr", .45), ("chin/chin-prominent-incr", .35), ("chin/chin-width-incr", .20), ("chin/chin-height-incr", .20), ("forehead/forehead-temple-decr", .20), ("neck/neck-scale-horiz-incr", .25)],
+        "female": [("head/head-diamond", .25), ("chin/chin-prominent-incr", .15), ("chin/chin-triangle", .20)]}
+
+
+def edges(F):
+    e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])
+    return np.concatenate([e, e[:, ::-1]])
+
+
+def near(A, F, n, it=1):
+    """media com os vizinhos"""
+    e = edges(F)
+    c = np.maximum(np.bincount(e[:, 0], minlength=n), 1)
+    for _ in range(it):
+        s = np.zeros_like(A)
+        np.add.at(s, e[:, 0], A[e[:, 1]])
+        A = A * .5 + .5 * (s.T / c).T
+    return A
+
+
+def carve(P, N, F, tris, k):
+    """luz em planos, como madeira talhada: a normal vem de uma versao com poucos triangulos; a silhueta continua lisa"""
+    if len(F) <= tris or k <= 0:
+        return N
+    p, f = fast_simplification.simplify(P.astype(np.float32), F.astype(np.uint32), 1 - tris / len(F), agg=4)[:2]
+    t = BVHTree.FromPolygons([Vector(q) for q in p.tolist()], [tuple(int(a) for a in q) for q in f])
+    fn = unit(np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]))
+    o = np.array([fn[t.find_nearest(Vector(q))[2]] for q in P.tolist()])
+    o[(o * N).sum(1) < .15] = N[(o * N).sum(1) < .15]
+    return unit(near(unit(N * (1 - k) + o * k), F, len(P)))
+
+
+def crease(P, N, F):
+    """vinco escuro e aresta clara, como traco de tinta: 0,5 neutro"""
+    u, inv = np.unique(P.round(6), axis=0, return_inverse=True)
+    inv = inv.ravel()
+    G_ = inv[F]
+    nn = normals(u, G_)
+    e = edges(G_)
+    c = np.maximum(np.bincount(e[:, 0], minlength=len(u)), 1)
+    m = np.zeros_like(u)
+    np.add.at(m, e[:, 0], u[e[:, 1]])
+    l = np.zeros(len(u))
+    np.add.at(l, e[:, 0], np.linalg.norm(u[e[:, 1]] - u[e[:, 0]], axis=1))
+    h = ((m / c[:, None] - u) * nn).sum(1) / np.maximum(l / c, 1e-5)
+    h = near(h, G_, len(u))
+    return np.clip(.5 - h * 1.6, 0, 1)[inv]
+
+
+# (triangulos da versao talhada, forca)
+CARVE = {"skin_head": (420, .50), "skin_hands": (420, .45), "top_long": (420, .50), "pants": (260, .5), "pants_slim": (260, .5), "hakama": (200, .4), "tunic": (120, .4), "tunic_short": (120, .4),
+         "tabard": (120, .4), "cuirass": (300, .3), "top_vest": (300, .45), "boots": (160, .5), "shoes": (120, .5), "wraps": (200, .4), "cape": (260, .35), "mantle": (220, .35)}
 
 
 def split(P, F, *att):
@@ -156,7 +214,7 @@ def facet(P, N, UV, C, WW, F, keep):
     w = 1 / (d + 1e-5) ** 2
     w /= w.sum(1, keepdims=True)
     mix = lambda a: (a[i] * w[..., None]).sum(1)
-    n = normals(p, f)
+    n = unit(mix(N))
     return p, n, p[:, :2] if np.allclose(UV, P[:, :2]) else mix(UV), mix(C), mix(WW), f
 
 
@@ -229,12 +287,12 @@ class Glb:
 
     def mesh(self, name, P, N, UV, C, WW, F, UV2=None):
         """F: triangulos; descarta vertices sem uso."""
-        k = KEEP.get(name, KEEP.get(name.split("_")[0], .30))
+        k = KEEP.get(name, KEEP.get(name.split("_")[0], 1))
         if name in FOLD:
-            F, P, N, UV, C, WW = split(P, F, N, UV, C, WW)
             if FOLD[name]:
-                P = P + unit(N) * np.maximum(folds(P, JOINTS, FOLD[name]), -.004)[:, None]
+                P = P + unit(N) * np.maximum(near(folds(P, JOINTS, FOLD[name]), F, len(P)), -.004)[:, None]
                 UV = P[:, :2]
+            N = normals(P, F)
         if k < 1:
             P, N, UV, C, WW, F = facet(P, N, UV, C, WW, F, k)
         used, inv = np.unique(F, return_inverse=True)
@@ -243,6 +301,19 @@ class Glb:
         # posicao em repouso (x, y em UV e z em UV2): a trama do tecido nao escorrega quando o corpo dobra
         rest = P if UV2 is None else UV2
         UV2 = np.stack([rest[:, 2], occlusion(P, unit(N), F)], 1)
+        if name in CARVE:
+            N = carve(P, unit(N), F, *CARVE[name])
+        if name.startswith("skin"):
+            C = C.copy()
+            C[:, 2] = crease(P, N, F)
+        WW = WW.copy()
+        for s in "LR":  # a torcao se espalha pelo braco em vez de esmagar o ombro e o cotovelo
+            for a, b, tw, lo_, hi_, inv_ in (("UpArm", "LoArm", "UpTw", .10, .85, True), ("LoArm", "Hand", "LoTw", .10, .95, False)):
+                q0, q1 = CUTB[a + s], CUTB[b + s]
+                t = sstep(lo_, hi_, (P - q0) @ (q1 - q0) / ((q1 - q0) @ (q1 - q0)))
+                k = (1 - t if inv_ else t) * WW[:, BI[a + s]]
+                WW[:, BI[tw + s]] += k
+                WW[:, BI[a + s]] -= k
         o = np.argsort(-WW, 1)[:, :4]
         w = np.take_along_axis(WW, o, 1)
         w /= np.maximum(w.sum(1, keepdims=True), 1e-9)
@@ -278,11 +349,14 @@ def build(sex):
     print(sex)
     rng = np.random.default_rng(7)
     V = V0.copy()
-    for e in ("african", "asian", "caucasian"):
-        target(V, "%s-%s-young" % (e, sex), 1 / 3)
-    target(V, "universal-%s-young-averagemuscle-averageweight" % sex, 0.75)
-    target(V, "universal-%s-young-maxmuscle-averageweight" % sex, 0.25)
-    target(V, "proportions/%s-young-averagemuscle-averageweight-idealproportions" % sex, 0.6)
+    for e, k in (("african", .15), ("asian", .45), ("caucasian", .40)):
+        target(V, "macrodetails/%s-%s-young" % (e, sex), k)
+    target(V, "macrodetails/universal-%s-young-averagemuscle-averageweight" % sex, 0.75)
+    target(V, "macrodetails/universal-%s-young-maxmuscle-averageweight" % sex, 0.25)
+    target(V, "macrodetails/proportions/%s-young-averagemuscle-averageweight-idealproportions" % sex, 0.6)
+    for n, k in FACE["both"] + FACE[sex]:
+        for side in ("lr" if n.startswith("*") else "_"):
+            target(V, n[1:].replace("#", side) if side != "_" else n, k)
     J = {k: V[i].mean(0) for k, i in SK["joints"].items()}
     hd = lambda b: J[SK["bones"][b]["head"]]
     tl = lambda b: J[SK["bones"][b]["tail"]]
@@ -344,6 +418,9 @@ def build(sex):
     V = conv(V)
     J = {k: conv(v) for k, v in J.items()}
     pos = np.array([hd(b[2]) for b in BONES])
+    for s in "LR":
+        pos[BI["LoTw" + s]] = (pos[BI["LoArm" + s]] + pos[BI["Hand" + s]]) / 2
+    CUTB.update({b[0]: pos[i] for i, b in enumerate(BONES)})
     g = Glb()
     JOINTS[:] = [(pos[BI[a + b]], k) for a, k in (("LoArm", .10), ("UpArm", .11), ("LoLeg", .13), ("UpLeg", .14)) for b in "LR"] + [(pos[BI["Spine"]], .17)]
     g.skeleton(pos)
@@ -392,10 +469,12 @@ def build(sex):
     cs[:, 0] = sstep(0.3, 0.7, handw)
     cs[:, 1] = headw
     uvmesh("skin_head", hf, cs)
-    hm = handw[Bf].mean(1) > 0.35
+    hm = np.zeros(len(Bf), bool)  # mao com meio antebraco: entra por dentro da manga e nunca sobra buraco no punho
+    cen_ = V[Bf].mean(1)
+    for s, sg in (("L", 1), ("R", -1)):
+        q0, q1 = pos[BI["LoArm" + s]], pos[BI["Hand" + s]]
+        hm |= ((cen_ - q0) @ (q1 - q0) / ((q1 - q0) @ (q1 - q0)) > .40) & (cen_[:, 0] * sg > 0)
     uvmesh("skin_hands", B[isarm & hm], cs)
-    uparm = W[:, [BI["UpArmL"], BI["UpArmR"]]].sum(1)
-    uvmesh("skin_arms", B[(isarm & ~hm) | (~isarm & (uparm[Bf].mean(1) > 0.5))], cs)
 
     # --- olhos ---
     eyes = {}
@@ -458,13 +537,15 @@ def build(sex):
     ax_, y_, z_ = np.abs(pm[..., 0]), pm[..., 1], pm[..., 2]
     noise = np.asarray(Image.fromarray((rng.random((64, 64)) * 255).astype(np.uint8)).resize((S, S), 3)) / 255. - .5
     # sobrancelha: arco acima do olho
-    u = (ax_ - ec[0] * 0.42) / (ec[0] * 1.25)
-    thick = (0.0042 if sex == "male" else 0.0030) * (1 - 0.65 * np.clip(u, 0, 1)) * sstep(-.06, .1, u) * (1 - sstep(.92, 1.08, u))
-    yc = ec[1] + er * 1.50 + er * (0.50 * np.sin(np.clip(u, 0, 1.1) * 2.3) - 0.10)
-    brow = np.clip((thick + noise * 0.0014 - np.abs(y_ - yc)) / 0.0011 + .5, 0, 1) * (z_ > ec[2] - 0.01) * (thick > 0.0002)
+    u = (ax_ - ec[0] * .36) / (ec[0] * 1.42)
+    big = 1.0 if sex == "male" else .72
+    thick = .0049 * big * np.interp(u, [-.02, .08, .55, 1.0], [.35, 1.05, .95, .12])
+    yc = ec[1] + er * np.interp(u, [0, .62, 1.0], [1.02, 1.62, 1.42])
+    hairs = np.sin((ax_ * 1.0 - y_ * .55) * 2600) * .0007 * sstep(0, .4, u)
+    brow = np.clip((thick + noise * 0.0010 + hairs - np.abs(y_ - yc)) / 0.0008 + .5, 0, 1) * (z_ > ec[2] - 0.012) * (u > -.02) * (u < 1.0)
     lips = sstep(.80, .97, lm) * (z_ > ec[2])
     ck = np.stack([ax_ - ec[0] * 1.25, y_ - (ec[1] - er * 2.6), (z_ - ec[2]) * .5], -1)
-    blush = np.exp(-(ck ** 2).sum(-1) / (2 * .013 ** 2)) * .8
+    blush = np.exp(-(ck ** 2).sum(-1) / (2 * .015 ** 2)) * .8
     ntip = V[np.unique(face[:, :, 0])]
     ntip = ntip[ntip[:, 2].argmax()]
     blush += np.exp(-((pm - ntip) ** 2).sum(-1) / (2 * .009 ** 2)) * .7
@@ -534,7 +615,6 @@ def build(sex):
     c[:, 2] = np.maximum((1 - sstep(hem + .03, hem + .05, y)) * (1 - aw), (1 - sstep(.045, .07, wristd)) * aw)
     base_ = [(DN, -hem, ALL), (UP, neckcut, ALL)]
     simple("top_long", *clip(top, T, base_ + sleeve(1.97)), c)
-    simple("top_short", *clip(cloth(0.012 + 0.006 * aw + 0.010 * flare, 3), T, base_ + sleeve(.72)), c)
     simple("top_vest", *clip(cloth(0.017 + 0.01 * flare, 3), T, base_ + sleeve(.05)), c)
     # calca
     leg = cloth(0.008 + 0.018 * sstep(knee + .15, ankle, y), 3)
@@ -563,15 +643,6 @@ def build(sex):
     c4 = tint.copy()
     c4[:, 2] = 0.5 + 0.5 * np.sin(ang * 14)
     simple("hakama", *clip(V + nk * (0.018 + pleat)[:, None], K, [(UP, hipY + .12, ALL), (DN, -(ankle + .05), ALL)]), c4)
-    c5 = tint.copy()
-    c5[:, 2] = 1 - sstep(knee + .045, knee + .065, y)
-    P, F = clip(V + nk * 0.026, K, [(UP, hipY + .10, ALL), (DN, -(knee + .02), ALL)])
-    # fenda da frente
-    for sg in (1, -1):
-        pass
-    slit = (np.abs(V[F][:, :, 0]).mean(1) < 0.05) & (V[F][:, :, 2].mean(1) > 0.02) & (fy(F) < hipY - .02)
-    simple("coat", P, F[~slit], c5)
-
     # --- pecas historicas ---
     def skirt(name, bottom, off, pl=.004, slits="", lames=0):
         """barra de tunica, cota ou tabardo, tirada da saia auxiliar"""
@@ -671,8 +742,42 @@ def build(sex):
     chz = pos[BI["Chest"]][2]
     shw = abs(pos[BI["UpArmL"]][0])
 
+    def poncho():
+        """manto curto: em repouso cobre os bracos abertos; preso a eles, sobe e desce com o ombro"""
+        a_, b_ = pos[BI["UpArmL"]], pos[BI["LoArmL"]]
+        sl = (b_[0] - a_[0]) / (a_[1] - b_[1])  # quanto o braco abre por metro que desce
+        rings = [(.045, .064, .068), (.012, .088, .088)]
+        rows, C = [], []
+        n = 56
+        ys = [neckY + .045, neckY + .008, shY + .070, shY + .050, shY + .015, shY - .035, shY - .09, shY - .145, shY - .20, shY - .25]
+        for i, yy in enumerate(ys):
+            d = shY + .05 - yy
+            hx_ = [.066, .098, shw * .74, shw + .030][i] if i < 4 else shw + .042 + d * sl * .80
+            bz = [.070, .092, .112, .128][i] if i < 4 else .134 + .16 * d
+            row = []
+            for t in np.linspace(0, 2 * np.pi, n, False):
+                st_, ct = np.sin(t), np.cos(t)
+                f = 1 + .035 * max(0, i - 3) / 6 * (np.sin(t * 9 + .6) + .5 * np.sin(t * 17 + 1))
+                e = .90 if i > 3 else 1  # cantos cheios: o braco cabe dentro
+                sx, cz = np.sign(st_) * abs(st_) ** e, np.sign(ct) * abs(ct) ** (e if i > 3 else 1)
+                row.append([hx_ * sx * f, yy - .010 * ct * (i < 3), chz + .012 - bz * cz * f * (1. if ct > 0 else 1.14)])
+            rows.append(row)
+            C.append([[0, 0, 1. if i == len(ys) - 1 else 0, 1]] * n)
+
+        def wf(p):
+            S = "L" if p[0] > 0 else "R"
+            arm = .86 * float(sstep(shw * .45, shw + .12, abs(p[0]))) * float(sstep(shY + .06, shY - .06, p[1]))
+            cl = float(sstep(.05, shw, abs(p[0]))) * (1 - arm) * .6
+            w = wv0(Chest=1 - arm - cl)
+            w[BI["Clav" + S]] += cl
+            w[BI["UpArm" + S]] += arm
+            return w
+        return grid("", rows, wf, True, C)
+
     def cloak(ybot, half, n, m, fold, full=False):
         rows, C = [], []
+        if full:
+            return poncho()
         top_ = [(neckY + .045, .066, .070), (neckY + .005, .100, .092), (shY + .068, shw * .78, .118), (shY + .045, shw + .040, .135), (shY - .03, shw + .078, .150), (shY - .14, shw + .085, .158)]
         ys = [t[0] for t in top_] + list(np.linspace(shY - .24, ybot, m))
         for i, yy in enumerate(ys):
@@ -791,10 +896,6 @@ def build(sex):
     ring("collar", nc, rn, lambda t, q: (.014 + .007 * np.cos(q), .022 * np.sin(q) + .004), wfun=nw, tilt=-.022)
     ring("scarf", nc, rn, lambda t, q: (.024 + .024 * np.cos(q) * (1 + .15 * np.sin(5 * t)), .034 * np.sin(q) + .006 * np.sin(3 * t)), wfun=nw, tilt=-.024)
 
-    def hoodp(t, q):
-        b = 0.5 - 0.5 * np.cos(t)  # 0 frente, 1 costas
-        return .018 + (.014 + .045 * b) * (1 + np.cos(q)) * .6, (.018 + .040 * b) * np.sin(q) - .035 * b * (1 + np.cos(q)) * .5
-    ring("hood", nc, rn, hoodp, wfun=nw, tilt=-.026)
 
     # --- cabelo ---
     hc = np.array([0, chinY + hh * .62, (hv[:, 2][hv[:, 1] > chinY + hh * .55].min() + hv[:, 2][(hv[:, 1] > chinY + hh * .7)].max()) / 2])
@@ -805,7 +906,7 @@ def build(sex):
         zz = (z__ - hc[2]) / (fz - hc[2])  # 1 testa, 0 orelha, -1 nuca
         return np.interp(zz, [-1.2, -.55, -.25, .0, .3, .55, .8, 1.1],
                          [chinY + hh * .16, chinY + hh * .26, chinY + hh * .50, chinY + hh * .62, chinY + hh * .60, chinY + hh * .72, chinY + hh * .84, chinY + hh * .86])
-    hl = y - hairline(z)
+    hl = y - hairline(z) + hh * (.050 * np.exp(-(x / .017) ** 2) - .040 * np.exp(-((np.abs(x) - .046) / .016) ** 2)) * sstep(hc[2] + .03, hc[2] + .07, z)
     capf = Bf[(hl[Bf].min(1) > -0.004) & (W[:, BI["Head"]][Bf].mean(1) > .5) & (cX < .12)]
     whead = np.zeros((NV, len(BONES)))
     whead[:, BI["Head"]] = 1
@@ -814,26 +915,15 @@ def build(sex):
 
     if sex == "male":
         mouth = V[LIP > .9].mean(0)
-        jaw = sstep(mouth[1] + .024, mouth[1] + .004, y) * sstep(neckY + .055, neckY + .085, y) * sstep(H[2] - .015, H[2] + .025, z)
-        side = sstep(.030, .058, np.abs(x)) * sstep(mouth[1] + .055, mouth[1] + .0, y) * sstep(H[2] - .01, H[2] + .02, z) * sstep(neckY + .055, neckY + .085, y)
+        jaw = sstep(mouth[1] + .024, mouth[1] + .004, y) * sstep(chinY - .022, chinY - .004, y) * sstep(H[2] - .015, H[2] + .025, z)
+        side = sstep(.030, .058, np.abs(x)) * sstep(mouth[1] + .055, mouth[1] + .0, y) * sstep(H[2] - .01, H[2] + .02, z) * sstep(chinY - .022, chinY - .004, y)
         lipz = np.exp(-(((x - mouth[0]) / .026) ** 2 + ((y - mouth[1]) / .0105) ** 2))
         bw = np.clip(np.maximum(jaw, side) - lipz * 1.3, 0, 1)
-        fr_ = np.unique(face[:, :, 0])
-        keep = np.zeros(NV, bool)
-        keep[fr_] = True
-        bf = Bf[(bw[Bf].min(1) > .12) & keep[Bf].all(1)]
-        P = V + nb * (.0015 + .013 * bw * (1 + .5 * np.sin(x * 900) * np.sin(y * 500 + x * 300)))[:, None]
-        P[:, 1] -= .016 * bw * sstep(mouth[1] - .012, chinY + .004, y)
-        cc = tint.copy()
-        cc[:, 2] = .25 + .4 * bw
-        whead_ = np.zeros((NV, len(BONES)))
-        whead_[:, BI["Head"]] = 1
-        g.mesh("beard", P, nb, np.stack([x * 24, y * 9], 1), cc, whead_, bf)
-
+        beard_w = bw
     def cap(name, th):
         P = V + nb * (0.002 + th * sstep(-.004, .03, hl))[:, None]
         cc = tint.copy()
-        cc[:, 2] = sstep(chinY + hh * .4, topY, y)
+        cc[:, 2] = .30 + .35 * sstep(chinY + hh * .4, topY, y)
         g.mesh(name, P, nb, huv, cc, whead, capf)
     cap("hair_buzz", 0.003)
 
@@ -858,29 +948,42 @@ def build(sex):
             n = len(path)
             base = len(s.P)
             tan = unit(np.gradient(path, axis=0))
-            shade = rng.uniform(.35, 1)
+            shade = rng.uniform(.30, 1)
+            su = rng.uniform(0, 40)
             for i in range(n):
                 t = i / (n - 1)
                 out = unit(path[i] - hc)
                 side = unit(np.cross(tan[i], out))
                 out = unit(np.cross(side, tan[i]))
-                w = width * (np.sin(np.pi * min(1, .30 + t * .72)) ** .8 if t < 1 else 0.02) 
-                h = thick * (1 - t * .7)
-                for (a, b) in ((-1, 0), (-.45, 1), (.45, 1), (1, 0), (0, -.6)):
+                w = width * np.interp(t, [0, .25, .65, .88, 1], [.55, 1, .95, .55, .03])
+                h = thick * (1 - t * .6)
+                for (a, b) in ((-1, 0), (-.40, 1), (.50, .8), (1, 0), (0, -.5)):
                     s.P.append(path[i] + side * a * w + out * b * h)
                     s.N.append(unit(out * (.75 + b * .4) + side * a * .7))
-                    s.UV.append([a * .5 + .5 + base, t])
-                    s.C.append([0, 0, shade * (.55 + .45 * np.sin(np.pi * min(1, t * 1.3))), 1])
+                    s.UV.append([su + a * w * 55, t])
+                    s.C.append([0, 0, (.45 + .55 * shade) * np.interp(t, [0, .3, .7, 1], [.72, 1, .95, .8]), 1])
                     s.W.append(wfun(path[i]) if wfun else wv(Head=1))
             for i in range(n - 1):
                 for b in range(5):
                     p, q = base + i * 5 + b, base + i * 5 + (b + 1) % 5
                     s.F += [[p, q + 5, q], [p, p + 5, q + 5]]
 
-        def out(s, name, extra=0.012):
+        def out(s, name, extra=0.010, base=True, tie=None):
             P = V + nb * (0.002 + extra * sstep(-.004, .03, hl))[:, None]
             cc = tint.copy()
-            cc[:, 2] = .45
+            cc[:, 2] = .34
+            huv_ = huv
+            if tie is not None:  # os fios da base correm para onde o cabelo esta' preso
+                d = unit(V - hc)
+                ax = unit(tie - hc)
+                e1 = unit(np.cross(ax, [1., 0, 0]))
+                huv_ = np.stack([np.arctan2(d @ np.cross(ax, e1), d @ e1) * 5, np.arccos(np.clip(d @ ax, -1, 1))], 1)
+            if not base:
+                P_, N_l, F_ = np.array(s.P), np.array(s.N), np.array(s.F)
+                fn = np.cross(P_[F_[:, 1]] - P_[F_[:, 0]], P_[F_[:, 2]] - P_[F_[:, 0]])
+                fl = (fn * N_l[F_].mean(1)).sum(1) < 0
+                F_[fl] = F_[fl][:, ::-1]
+                return g.mesh(name, P_, N_l, np.array(s.UV), np.array(s.C), np.array(s.W), F_)
             used = np.unique(capf)
             mp = np.zeros(NV, int)
             mp[used] = np.arange(len(used))
@@ -892,7 +995,7 @@ def build(sex):
             fn = np.cross(PP[FF[:, 1]] - PP[FF[:, 0]], PP[FF[:, 2]] - PP[FF[:, 0]])
             flip = (fn * N2[FF].mean(1)).sum(1) < 0
             FF[flip] = FF[flip][:, ::-1]
-            g.mesh(name, PP, N2, np.r_[huv[used], np.array(s.UV)], np.r_[cc[used], np.array(s.C)], np.r_[whead[used], np.array(s.W)], FF)
+            g.mesh(name, PP, N2, np.r_[huv_[used], np.array(s.UV)], np.r_[cc[used], np.array(s.C)], np.r_[whead[used], np.array(s.W)], FF)
 
     def pick(n, cond=None):
         """pontos espalhados no couro cabeludo"""
@@ -927,67 +1030,114 @@ def build(sex):
     crown = np.array([0.012, topY, hc[2] - .025])
     jit = lambda s_: rng.normal(0, s_, 3)
     radial = lambda p: unit(p - crown) + np.array([0, -.2, 0])
-    # curto baguncado
+    if sex == "male":
+        L = Locks()
+        ub = np.unique(face[:, :, 0])
+        def spread(c_, n):
+            sel = [c_[0]]
+            d = np.linalg.norm(V[c_] - V[c_[0]], axis=1)
+            for _ in range(min(n, len(c_)) - 1):
+                sel.append(c_[d.argmax()])
+                d = np.minimum(d, np.linalg.norm(V[c_] - V[sel[-1]], axis=1))
+            return sel
+        cb = ub[(beard_w[ub] > .30)]
+        shell = BVHTree.FromPolygons([Vector(q) for q in V.tolist()], [tuple(int(a) for a in f) for f in Bf[headw[Bf].min(1) > .5]])
+        def out_(q, lift):
+            """a mecha corre por cima do queixo, nunca por dentro"""
+            loc, n_, _, _ = shell.find_nearest(Vector(q.tolist()))
+            loc, n_ = np.array(loc), np.array(n_)
+            h_ = (q - loc) @ n_
+            return loc + n_ * lift if h_ < lift and np.linalg.norm(q - loc) < .03 else q
+        for i in spread(cb, 180):
+            p, n_ = V[i], nb[i]
+            low = sstep(mouth[1], chinY, p[1])
+            mid = np.exp(-(p[0] / .030) ** 2)
+            ln = (.029 + .026 * low * mid + .006 * low) * rng.uniform(.8, 1.15)
+            d = unit(np.array([-p[0] * 5 * low, -1., .10 + .25 * low * mid]))
+            pts = [p + n_ * .001]
+            for k in (4 / 3, 8 / 3, 4):
+                q = p + d * ln * k / 4 + n_ * (.0020 + .004 * low) * np.sin(np.pi * min(1, k / 4 * .75 + .1))
+                pts.append(out_(q, (.0014 + .0040 * low) * (1.1 - .4 * (k / 4) ** 2)))
+            L.add(pts, rng.uniform(.0036, .0052), .0012)
+        for sg in (1, -1):  # bigode
+            for k0 in range(7):
+                f = k0 / 6
+                x0 = mouth[0] + sg * (.0025 + .020 * f)
+                cand = ub[(np.abs(V[ub][:, 0] - x0) < .005) & (V[ub][:, 1] > mouth[1] + .008 - .004 * f) & (V[ub][:, 1] < mouth[1] + .018 - .004 * f)]
+                if len(cand) == 0:
+                    continue
+                p = V[cand[V[cand][:, 2].argmax()]]
+                d = unit(np.array([sg * (.75 + .3 * f), -.75 - .5 * f, -.15 - .35 * f]))
+                L.add([p + np.array([0, .002, .001]) + d * (.017 + .010 * f) * k / 4 + np.array([0, 0, .0045 * np.sin(np.pi * (k / 4 * .8 + .1))]) for k in range(5)], .0052, .0030)
+        L.out("beard", base=False)
+
+    # curto: mechas grossas penteadas para o lado, com a franja quebrada
     L = Locks()
-    for p in pick(150):
-        fr = p[2] > hc[2] + .045
-        j_ = jit(.35)
-        L.add(flow(p, lambda q: radial(q) + j_ + np.array([.25, 0, .15 if fr else 0]), rng.uniform(.040, .058) * (.9 if fr else 1), 4, .015, .5), rng.uniform(.010, .014), .006)
+    for p in pick(84):
+        fr = sstep(hc[2] + .02, hc[2] + .07, p[2])
+        j_ = jit(.10)
+        L.add(flow(p, lambda q: radial(q) * np.array([1, 1, 1 - .5 * fr]) + j_ + np.array([.75 * fr, 0, -.25 * fr]), rng.uniform(.060, .078) * (1 - .30 * fr), 5, .011, .45), rng.uniform(.018, .025), .0055)
     L.out("hair_short")
     # medio, repartido de lado
     L = Locks()
     def part(p):
         s_ = 1 if p[0] > -.022 else -1
         return np.array([s_ * 1.0, -.55, -.55 if p[2] < hc[2] + .05 else -.05])
-    for p in pick(150):
-        j_ = jit(.16)
+    for p in pick(80):
+        j_ = jit(.09)
         low = (p[1] - chinY) / hh
-        L.add(flow(p, lambda q: part(q) + j_, .05 + .15 * np.clip(low, .3, 1) * rng.uniform(.75, 1.05), 6, .017, .9), rng.uniform(.013, .018), .006)
+        L.add(flow(p, lambda q: part(q) + j_, .05 + .15 * np.clip(low, .3, 1) * rng.uniform(.80, 1.05), 7, .014, .9), rng.uniform(.016, .023), .0065)
     L.out("hair_medium")
     # longo
     L = Locks()
     hw = lambda p: wv(Head=1) if p[1] > chinY + .02 else wv(Head=np.clip(1 - (chinY + .02 - p[1]) / .14, 0, 1), Chest=np.clip((chinY + .02 - p[1]) / .14, 0, 1))
     def longd(p):
         s_ = 1 if p[0] > 0.004 else -1
-        return np.array([s_ * .8, -.6, -.75])
-    for p in pick(140):
-        j_ = jit(.12)
-        pts = flow(p, lambda q: longd(q) + j_, .16, 6, .018, .9)
+        f_ = sstep(hc[2], hc[2] + .07, p[2])
+        return np.array([s_ * (.8 + .5 * f_), -.6 + .35 * f_, -.75 - .25 * f_])
+    for p in pick(76):
+        j_ = jit(.07)
+        pts = flow(p, lambda q: longd(q) + j_, .16, 6, .015, .9)
         e = pts[-1]
         back = sstep(0.03, -.05, e[2] - hc[2])
         for k in range(5):
-            e = e + np.array([-e[0] * .03, -.040 * rng.uniform(.75, 1.05), -.010 * back * (k < 2)])
+            e = e + np.array([-e[0] * .03, -.040 * rng.uniform(.8, 1.05), -.010 * back * (k < 2)])
             e[2] = min(e[2], hc[2] - .02 - .012 * k) if e[1] < chinY + .05 else e[2]
             pts.append(e.copy())
-        L.add(pts, rng.uniform(.014, .019), .007, hw)
+        L.add(pts, rng.uniform(.017, .024), .0075, hw)
     L.out("hair_long")
     # preso: rabo alto e coque
-    for nm, tie in (("hair_ponytail", np.array([0, chinY + hh * .80, hc[2] - .098])), ("hair_topknot", np.array([0, topY + .004, hc[2] - .045]))):
+    for nm, tie in (("hair_ponytail", np.array([0, chinY + hh * .84, hc[2] - .098])), ("hair_topknot", np.array([0, topY + .006, hc[2] - .040]))):
         L = Locks()
-        for p in pick(130):
+        edge = lambda q: hl[scalp][np.argmin(np.linalg.norm(V[scalp][:, None] - q[None], axis=2), axis=0)] < .030
+        for p in np.r_[pick(34, edge), pick(34)]:
             pts = [p]
             for k in range(1, 7):
                 q = p + (tie - p) * (k / 6)
                 e = q - hc
                 rr = np.linalg.norm(e)
-                q = hc + e / rr * (skull_r(e / rr) + .010 + .006 * (k / 6)) if k < 6 else tie + jit(.004)
+                q = hc + e / rr * (skull_r(e / rr) + .009 + .007 * (k / 6)) if k < 6 else tie + jit(.004)
                 pts.append(q)
-            L.add(pts, rng.uniform(.010, .014), .005)
+            L.add(pts[::-1], rng.uniform(.014, .020), .0050)
+        for sg, z0 in ((1, .062), (-1, .058), (1, .030), (-1, .026)):  # fios soltos na tempora
+            c_ = scalp[(V[scalp][:, 0] * sg > .035) & (np.abs(V[scalp][:, 2] - hc[2] - z0) < .012)]
+            if len(c_):
+                p = V[c_[V[c_][:, 1].argmin()]]
+                L.add([p + np.array([sg * (.006 + .007 * np.sin(k * .7)), .012 - .0165 * k, .004 - .001 * k]) for k in range(6)], .0065, .003)
         if nm == "hair_ponytail":
-            for _ in range(26):
-                j_ = jit(.011)
-                pts = [tie + j_ * .4 + np.array([0, -.03 * 0, -.01]) * k for k in (0,)]
+            for _ in range(20):
+                j_ = jit(.009)
+                pts = [tie + j_ * .4]
                 for k in range(1, 9):
                     t = k / 8
-                    pts.append(tie + np.array([0, .018 * np.sin(np.pi * min(1, t * 2.2)) - .27 * t ** 1.5, -.055 * np.sin(np.pi * .55 * min(1, t * 1.8)) - .008]) + j_ * (1 + 1.2 * np.sin(np.pi * t)))
-                L.add(pts, .013, .007, hw)
+                    pts.append(tie + np.array([0, .018 * np.sin(np.pi * min(1, t * 2.2)) - .27 * t ** 1.5, -.055 * np.sin(np.pi * .55 * min(1, t * 1.8)) - .008]) + j_ * (1 + 1.0 * np.sin(np.pi * t)))
+                L.add(pts, .021, .007, hw)
         else:
-            for k0 in range(16):
-                a0 = k0 * 2.4
-                r0 = .024
-                pts = [tie + np.array([np.cos(a0 + t) * r0 * np.sin(.4 + t * .9), .012 + .036 * (k0 % 4) / 4 + .006 * np.sin(t * 2), np.sin(a0 + t) * r0 * np.sin(.4 + t * .9) - .006]) for t in np.linspace(0, 2.4, 6)]
-                L.add(pts, .012, .008)
-        L.out(nm)
+            for k0 in range(9):  # coque: gomos em volta do no'
+                a0 = k0 * 2 * np.pi / 9
+                pts = [tie + np.array([np.cos(a0 + t * .5) * (.006 + .024 * np.sin(t)), -.004 + .040 * (1 - np.cos(t)) / 2 * 1.25, np.sin(a0 + t * .5) * (.006 + .024 * np.sin(t))]) for t in np.linspace(.15, 3.0, 6)]
+                L.add(pts, .0125, .007)
+        L.out(nm, tie=tie)
     # faixa na testa
     bc = np.array([0, chinY + hh * .76, hc[2]])
     ring("headband", bc, radius(bc[1], .012, bc), lambda t, q: (.0045 + .003 * np.cos(q), .015 * np.sin(q)), nseg=48, nr=6, wfun=lambda p, q: wv(Head=1), tilt=.012)
@@ -1000,5 +1150,8 @@ def build(sex):
     return meta
 
 
-meta = {s: build(s) for s in ("male", "female")}
-json.dump(meta, open(OUT + "/characters.json", "w"), indent=1)
+if __name__ == "__main__":
+    from multiprocessing import get_context
+    with get_context("fork").Pool(2) as pool:
+        meta = dict(zip(("male", "female"), pool.map(build, ("male", "female"))))
+    json.dump(meta, open(OUT + "/characters.json", "w"), indent=1)
