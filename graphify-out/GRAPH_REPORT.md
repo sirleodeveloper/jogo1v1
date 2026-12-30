@@ -4,12 +4,12 @@
 - cluster-only mode — file stats not available
 
 ## Summary
-- 343 nodes · 822 edges · 22 communities (15 shown, 7 thin omitted)
+- 344 nodes · 823 edges · 22 communities (15 shown, 7 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 4 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f0e8664f`
+- Built from commit: `984db27a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -41,24 +41,24 @@
 1. `build()` - 31 edges
 2. `forge()` - 17 edges
 3. `menu()` - 15 edges
-4. `_stage()` - 14 edges
-5. `_fight_now()` - 14 edges
-6. `label()` - 13 edges
+4. `_fight_now()` - 14 edges
+5. `_stage()` - 14 edges
+6. `quick()` - 13 edges
 7. `style_screen()` - 13 edges
-8. `quick()` - 13 edges
+8. `label()` - 13 edges
 9. `animate()` - 13 edges
 10. `_event()` - 13 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `_pause()` --calls--> `reset()`  [EXTRACTED]
   game/main.gd → ui/touch.gd
-- `_refresh_rig()` --calls--> `stats()`  [EXTRACTED]
-  game/main.gd → sim/arsenal.gd
-- `_refresh_sword()` --calls--> `build()`  [EXTRACTED]
-  game/main.gd → view/sword_mesh.gd
-- `_process()` --calls--> `animate()`  [EXTRACTED]
-  game/main.gd → view/fighter_rig.gd
+- `_fight_now()` --calls--> `start()`  [EXTRACTED]
+  game/main.gd → view/duel_view.gd
 - `forge()` --calls--> `stats()`  [EXTRACTED]
+  game/main.gd → sim/arsenal.gd
+- `random_build()` --calls--> `default_look()`  [EXTRACTED]
+  game/main.gd → sim/arsenal.gd
+- `_refresh_rig()` --calls--> `stats()`  [EXTRACTED]
   game/main.gd → sim/arsenal.gd
 
 ## Import Cycles
@@ -91,12 +91,12 @@ Cohesion: 0.12
 Nodes (23): _process(), add_wound(), animate(), _arm(), _child(), clear_wounds(), _dress(), ease_io() (+15 more)
 
 ### Community 6 - "arena.gd"
-Cohesion: 0.22
-Nodes (19): _box(), build(), _cap(), _cards(), _cyl(), _fall(), _forest(), _ground() (+11 more)
+Cohesion: 0.17
+Nodes (20): _box(), build(), _cap(), _cards(), _cyl(), _fall(), _forest(), _ground() (+12 more)
 
 ### Community 7 - "duel_view.gd"
-Cohesion: 0.17
-Nodes (17): _burst(), _buzz(), _camera(), _contact(), _dust(), _event(), _float(), _mid() (+9 more)
+Cohesion: 0.23
+Nodes (16): _burst(), _buzz(), _camera(), _contact(), _dust(), _event(), _float(), _mid() (+8 more)
 
 ### Community 8 - "boot.gd"
 Cohesion: 0.41

@@ -16,6 +16,8 @@ const Rig = preload("res://view/fighter_rig.gd")
 const SwordMesh = preload("res://view/sword_mesh.gd")
 const DuelView = preload("res://view/duel_view.gd")
 
+const NAMES := ["Iara", "Caio", "Noa", "Rui", "Lia", "Davi", "Zuri", "Téo", "Maia", "Otto", "Inês", "Kenzo"]
+
 var audio: Node
 var layer := CanvasLayer.new()
 var ui: Control
@@ -547,7 +549,7 @@ func quick() -> void:
 		Save.data.arena = posmod(Save.data.arena + d, 3)))
 	v.add_child(Kit.primary(_btn("Lutar", func() -> void:
 		Save.store()
-		fight({"mode": "quick", "rival": random_build(), "name": "Rival", "level": Save.data.level, "arena": Arena.ORDER[Save.data.arena]}), true, 480)))
+		fight({"mode": "quick", "rival": random_build(), "name": NAMES.pick_random(), "level": Save.data.level, "arena": Arena.ORDER[Save.data.arena]}), true, 480)))
 
 
 func training() -> void:
@@ -734,6 +736,7 @@ func _result(winner: int) -> void:
 		if s.mode == "quick":
 			h.add_child(_btn("Outro rival", func() -> void:
 				s.rival = random_build()
+				s.name = NAMES.pick_random()
 				fight(s), true, 230))
 	h.add_child(_btn("Espada", func() -> void: _cut(func() -> void:
 		menu()

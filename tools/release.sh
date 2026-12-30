@@ -3,18 +3,18 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 REPO=sirleodeveloper/jogo1v1
-name=$1; notes=${2:-}
+T=${COMMIT_TRAILER:-}; name=$1; notes=${2:-}
 build=$(( $(python3 -c 'import json;print(json.load(open("version.json"))["build"])') + 1 ))
 tools/dev/t.sh tools/dev/test_sim.gd | tail -1 | grep -q "FALHAS: 0" || { echo "testes falharam"; exit 1; }
 echo "{\"build\": $build, \"name\": \"$name\"}" > version.json
 tools/export.sh pack >/dev/null 2>&1
 f=build/pack.pck
 sha=$(sha256sum $f | cut -d' ' -f1); size=$(stat -c%s $f); asset=pack-$build.pck
-git add -A; git commit -qm "Versão $name"; git push -q origin HEAD:main
+git add -A; git commit -qm "Versão $name$T"; git push -q origin HEAD:main
 # os pacotes ficam no ramo "downloads", separado do codigo
 w=$(mktemp -d); git worktree prune
 git fetch -q origin downloads; git worktree add -q --detach "$w" origin/downloads
-cp $f "$w/$asset"; git -C "$w" add -A; git -C "$w" commit -qm "Pacote $name"; git -C "$w" push -q origin HEAD:downloads
+cp $f "$w/$asset"; git -C "$w" add -A; git -C "$w" commit -qm "Pacote $name$T"; git -C "$w" push -q origin HEAD:downloads
 git worktree remove --force "$w"
 url=https://raw.githubusercontent.com/$REPO/downloads/$asset
 NOTES="$notes" python3 - "$build" "$name" "$url" "$sha" "$size" <<'P'
@@ -24,5 +24,5 @@ json.dump({"build":int(b),"name":n,"url":u,"sha256":s,"size":int(z),"min_apk":1,
 P
 curl -fsSL "$url" | sha256sum | grep -q "$sha" || { echo "o pacote no ar nao confere"; exit 1; }
 # o aviso so muda depois que o pacote ja esta no ar
-git add updates; git commit -qm "Publica a atualização $name"; git push -q origin HEAD:main
+git add updates; git commit -qm "Publica a atualização $name$T"; git push -q origin HEAD:main
 echo "publicado $name (build $build)"

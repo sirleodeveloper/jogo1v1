@@ -1,0 +1,86 @@
+{
+  "tools/build_audio.py": {
+    "mtime": 1798632762.9640667,
+    "seen": 1798633447.7522256,
+    "ast_hash": "b07b7904be62ac9e130e6c82a54e51bb",
+    "semantic_hash": ""
+  },
+  "tools/build_character.py": {
+    "mtime": 1798631961.9531188,
+    "seen": 1798633447.7522337,
+    "ast_hash": "f62ddf978a100d7c4e49ae0cfbfb420d",
+    "semantic_hash": ""
+  },
+  "tools/build_textures.py": {
+    "mtime": 1798632687.1950226,
+    "seen": 1798633447.7522378,
+    "ast_hash": "5324a0f40cf0168bca023b12290ec912",
+    "semantic_hash": ""
+  },
+  "tools/dev/sheet.py": {
+    "mtime": 1798633168.8160942,
+    "seen": 1798633447.75224,
+    "ast_hash": "ed02541720ba6d699153418c209692a9",
+    "semantic_hash": ""
+  },
+  "tools/dev/snap.sh": {
+    "mtime": 1798633101.1620772,
+    "seen": 1798633447.7522418,
+    "ast_hash": "09badc960d8153e3545a306c8e1dd815",
+    "semantic_hash": ""
+  },
+  "tools/dev/t.sh": {
+    "mtime": 1798632281.7673426,
+    "seen": 1798633447.7522442,
+    "ast_hash": "7c8dd06e7cec2cbdf0a3accefcb05f77",
+    "semantic_hash": ""
+  },
+  "tools/export.sh": {
+    "mtime": 1798633198.7624383,
+    "seen": 1798633447.752246,
+    "ast_hash": "27e44b1e6e16d2a49d89ea873bac2866",
+    "semantic_hash": ""
+  },
+  "tools/release.sh": {
+    "mtime": 1798633518.3773444,
+    "seen": 1798633519.0200973,
+    "ast_hash": "5ddf1a6109459ffc21c856eda35268c6",
+    "semantic_hash": ""
+  },
+  "version.json": {
+    "mtime": 1798633287.8661554,
+    "seen": 1798633447.7522497,
+    "ast_hash": "7bcd0a33f95bed2639293418f2cf9734",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1798633489.2926233,
+    "seen": 1798633519.0201025,
+    "ast_hash": "dd4eb99538209b07f3af78a9c7ca7e69",
+    "semantic_hash": ""
+  },
+  "design/brief.md": {
+    "mtime": 1798633415.7460382,
+    "seen": 1798633447.7522533,
+    "ast_hash": "007c959486de2a7f86eec8a51e66bb32",
+    "semantic_hash": ""
+  },
+  ".claude/settings.json": {
+    "mtime": 1798633447.928603,
+    "seen": 1798633488.3243258,
+    "ast_hash": "8eafe95f2f857d090df6c04324b234d1",
+    "semantic_hash": ""
+  },
+  "tools/mapa.py": {
+    "mtime": 1798633487.6990519,
+    "seen": 1798633488.3243477,
+    "ast_hash": "5c374766e7a69cd3a0edfff4bd3c5b59",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1798633489.2915854,
+    "seen": 1798633519.0201006,
+    "ast_hash": "8720bffd1a4eabff52adb0a5f5404b9e",
+    "semantic_hash": ""
+  }
+}
