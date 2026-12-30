@@ -16,6 +16,6 @@ static func make(shader: String, params := {}) -> ShaderMaterial:
 
 
 static func flat(c: Color, extra := {}) -> ShaderMaterial:
-	var d := {"color_a": c, "color_b": c, "color_c": c}
+	var d := {"color_a": c, "color_b": c, "color_c": c, "mask": 0.0}
 	d.merge(extra, true)
 	return make("cloth", d)

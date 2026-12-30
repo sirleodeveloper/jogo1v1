@@ -160,11 +160,14 @@ class Glb:
                                 "inverseBindMatrices": self.acc(ib.reshape(-1, 16), 5126, "MAT4")})
         self.j["scenes"][0]["nodes"].append(base)
 
-    def mesh(self, name, P, N, UV, C, WW, F):
+    def mesh(self, name, P, N, UV, C, WW, F, UV2=None):
         """F: triangulos; descarta vertices sem uso."""
         used, inv = np.unique(F, return_inverse=True)
         F = inv.reshape(-1, 3)
         P, N, UV, C, WW = P[used], N[used], UV[used], C[used], WW[used]
+        # posicao em repouso (x, y em UV e z em UV2): a trama do tecido nao escorrega quando o corpo dobra
+        rest = P if UV2 is None else UV2
+        UV2 = np.stack([rest[:, 2], rest[:, 0] * 0], 1)
         o = np.argsort(-WW, 1)[:, :4]
         w = np.take_along_axis(WW, o, 1)
         w /= np.maximum(w.sum(1, keepdims=True), 1e-9)
@@ -172,6 +175,7 @@ class Glb:
         at = {"POSITION": self.acc(P.astype(f), 5126, "VEC3", 34962, mm=True),
               "NORMAL": self.acc(unit(N).astype(f), 5126, "VEC3", 34962),
               "TEXCOORD_0": self.acc(UV.astype(f), 5126, "VEC2", 34962),
+              "TEXCOORD_1": self.acc(UV2.astype(f), 5126, "VEC2", 34962),
               "COLOR_0": self.acc((np.clip(C, 0, 1) * 255).astype(np.uint8), 5121, "VEC4", 34962, norm=True),
               "JOINTS_0": self.acc(o.astype(np.uint8), 5121, "VEC4", 34962),
               "WEIGHTS_0": self.acc(w.astype(f), 5126, "VEC4", 34962)}
@@ -278,7 +282,7 @@ def build(sex):
 
     def simple(name, P, F, C=None, WW=None, UV=None):
         n = normals(P, F)
-        g.mesh(name, P, n, UV if UV is not None else np.zeros((len(P), 2)), C if C is not None else np.tile([0, 0, 0, 1.], (len(P), 1)), W if WW is None else WW, F)
+        g.mesh(name, P, n, UV if UV is not None else P[:, :2], C if C is not None else np.tile([0, 0, 0, 1.], (len(P), 1)), W if WW is None else WW, F)
 
     # --- pele ---
     B = G["body"]
@@ -389,6 +393,11 @@ def build(sex):
     ntip = ntip[ntip[:, 2].argmax()]
     blush += np.exp(-((pm - ntip) ** 2).sum(-1) / (2 * .009 ** 2)) * .7
     img = np.stack([lips, brow, np.clip(blush, 0, 1)], -1) * ok[..., None]
+    mo = V[LIP > .9].mean(0)
+    st_ = np.maximum(sstep(mo[1] + .024, mo[1] - .004, y_), sstep(.030, .056, ax_) * sstep(mo[1] + .052, mo[1], y_)) * sstep(H[2] - .015, H[2] + .025, z_)
+    st_ *= 1 - np.exp(-((ax_ / .024) ** 2 + ((y_ - mo[1]) / .010) ** 2)) * 1.0
+    st_ = np.clip(st_ * (.85 + noise * .8), 0, 1) * ok
+    Image.fromarray((st_ * 255).astype(np.uint8)).resize((512, 512), 1).save(OUT + "/beard_%s.png" % sex)
     # sangra as bordas da ilha
     im = Image.fromarray((img * 255).astype(np.uint8))
     Image.composite(im, im.filter(ImageFilter.MaxFilter(5)), Image.fromarray((ok * 255).astype(np.uint8))).save(OUT + "/face_%s.png" % sex)
@@ -487,6 +496,167 @@ def build(sex):
     slit = (np.abs(V[F][:, :, 0]).mean(1) < 0.05) & (V[F][:, :, 2].mean(1) > 0.02) & (fy(F) < hipY - .02)
     simple("coat", P, F[~slit], c5)
 
+    # --- pecas historicas ---
+    def skirt(name, bottom, off, pl=.004, slits="", lames=0):
+        """barra de tunica, cota ou tabardo, tirada da saia auxiliar"""
+        o = off + np.sin(ang * 11) * pl * sstep(hipY + .05, bottom, y)
+        if lames:
+            o = o + .006 * (((hipY + .10 - y) / (hipY + .10 - bottom) * lames) % 1)
+        cc = tint.copy()
+        cc[:, 2] = 1 - sstep(bottom + .022, bottom + .032, y)
+        P, F = clip(V + nk * np.broadcast_to(o, (NV,))[:, None], K, [(UP, hipY + .10, ALL), (DN, -bottom, ALL)])
+        P = smooth(P, K, 2, y > bottom + .03)
+        q = V[F]
+        if slits == "side":
+            F = F[~((np.abs(q[:, :, 0]).mean(1) > .115) & (np.abs(q[:, :, 2].mean(1) - .01) < .055) & (fy(F) < hipY - .03))]
+        if slits == "front":
+            F = F[~((np.abs(q[:, :, 0]).mean(1) < .04) & (fy(F) < hipY - .06))]
+        simple(name, P, F, cc)
+    skirt("tunic", knee + .09, .020)
+    skirt("tunic_short", crotch - .10, .022, .002)
+    skirt("tabard", knee + .02, .032, .006, "side")
+    skirt("mail_skirt", knee + .14, .026, .003, "front")
+    skirt("faulds", crotch - .045, .040, 0., "", 4)
+    # cinto por cima da tunica
+    P, F = clip(V + nk * .034, K, [(UP, hipY + .098, ALL), (DN, -(hipY + .060), ALL)])
+    simple("belt_over", P, F, tint)
+    # couraca: peito liso, com vinco no meio
+    cu = cloth(0.026, 8)
+    ridge = np.exp(-(x / .05) ** 2) * sstep(0., .04, z) * sstep(hipY + .1, hipY + .25, y)
+    cu[:, 2] += ridge * .014
+    cu_c = tint.copy()
+    cu_c[:, 2] = np.maximum(1 - sstep(hipY + .075, hipY + .09, y), sstep(neckcut - .05, neckcut - .035, y))
+    simple("cuirass", *clip(cu, T, [(DN, -(hipY + .06), ALL), (UP, neckcut - .015, ALL)] + sleeve(.03)), cu_c)
+    # bracadeiras e perneiras
+    lowarm = T[lo_aw[T].mean(1) > .5]
+    pl_ = []
+    for s, sg in (("L", 1), ("R", -1)):
+        b_, c_ = pos[BI["LoArm" + s]], pos[BI["Hand" + s]]
+        n = unit(c_ - b_)
+        pl_ += [(n, (b_ + (c_ - b_) * .90) @ n, x * sg > 0), (-n, -(b_ + (c_ - b_) * .22) @ n, x * sg > 0)]
+    simple("bracers", *clip(cloth(.017, 3), lowarm, pl_), tint)
+    shin = T0[(V[T0][:, :, 1].mean(1) < knee) & (legw[T0].mean(1) > .5)]
+    sp = [(UP, knee - .035, ALL), (DN, -(ankle + .035), ALL)]
+    simple("greaves", *clip(cloth(.030, 5), shin, sp), tint)
+    simple("wraps", *clip(cloth(.013, 2), shin, sp), tint)
+
+    def grid(name, rows, wfun, closed=False, C=None):
+        """superficie a partir de linhas de pontos"""
+        m, n = len(rows), len(rows[0])
+        P = np.array(rows).reshape(-1, 3)
+        F = []
+        for a in range(m - 1):
+            for b in range(n if closed else n - 1):
+                i, j = a * n + b, a * n + (b + 1) % n
+                F += [[i, j, i + n], [j, j + n, i + n]]
+        F = np.array(F)
+        fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
+        cen = P.mean(0)
+        if (fn * (P[F].mean(1) - cen)).sum() < 0:
+            F = F[:, ::-1]
+        cc = np.tile([0, 0, 0, 1.], (len(P), 1)) if C is None else np.array(C).reshape(-1, 4)
+        return P, F, cc, np.array([wfun(p) for p in P])
+
+    def join(name, parts):
+        o, PP, FF, CC, WW_ = 0, [], [], [], []
+        for P, F, C, w in parts:
+            PP.append(P); FF.append(F + o); CC.append(C); WW_.append(w); o += len(P)
+        simple(name, np.concatenate(PP), np.concatenate(FF), np.concatenate(CC), np.concatenate(WW_))
+
+    def dome(c, ax_, rx, ry, rz, a0, a1, wfun, col=0., m=9, n=20, point=0.):
+        """calota: eixo ax_, do polo a0 ate a1 (radianos)"""
+        ax_ = unit(np.array(ax_, float))
+        u = unit(np.cross(ax_, [0.02, .1, 1.]))
+        v = np.cross(ax_, u)
+        rows, C = [], []
+        for i in range(m + 1):
+            t = a0 + (a1 - a0) * i / m
+            rows.append([c + (ax_ * np.cos(t) * (1 + point * max(0, np.cos(t)) ** 4) + (u * np.cos(b) + v * np.sin(b)) * np.sin(t)) * np.array([rx, ry, rz]) for b in np.linspace(0, 2 * np.pi, n, False)])
+            C.append([[0, 0, col if i >= m - 1 else 0, 1]] * n)
+        return grid("", rows, wfun, True, C)
+
+    def wv0(**k):
+        w = np.zeros(len(BONES))
+        for a, b in k.items():
+            w[BI[a]] = b
+        return w
+    pa = []
+    for s, sg in (("L", 1), ("R", -1)):
+        sh = pos[BI["UpArm" + s]]
+        for k, (dx, dy, rr) in enumerate(((.036, .000, .088), (.052, -.034, .080), (.064, -.066, .073))):
+            pa.append(dome(sh + np.array([dx * sg - .02 * sg, dy, 0]), (sg * .75, .75, 0), rr, rr, rr * 1.05, 0 if k == 0 else .75, 1.30, lambda p, s=s, k=k: wv0(**{"UpArm" + s: .35 + .25 * k, "Clav" + s: .65 - .25 * k}), 1., 6 if k == 0 else 3, 18))
+    join("pauldrons", pa)
+    kn = []
+    for s, sg in (("L", 1), ("R", -1)):
+        kn.append(dome(pos[BI["LoLeg" + s]] + np.array([0, .005, .018]), (0, 0, 1), .062, .066, .062, 0, 1.45, lambda p, s=s: wv0(**{"UpLeg" + s: .5, "LoLeg" + s: .5}), 1., 6, 16))
+    join("kneecaps", kn)
+    # capa: sai do pescoco, cobre os ombros e cai pelas costas em dobras
+    shY = pos[BI["UpArmL"]][1]
+    chz = pos[BI["Chest"]][2]
+    shw = abs(pos[BI["UpArmL"]][0])
+
+    def cloak(ybot, half, n, m, fold, full=False):
+        rows, C = [], []
+        top_ = [(neckY + .045, .066, .070), (neckY + .005, .100, .092), (shY + .068, shw * .78, .118), (shY + .045, shw + .040, .135), (shY - .03, shw + .078, .150), (shY - .14, shw + .085, .158)]
+        ys = [t[0] for t in top_] + list(np.linspace(shY - .24, ybot, m))
+        for i, yy in enumerate(ys):
+            if i < len(top_):
+                ax, bz = top_[i][1:]
+            else:
+                q = (i - len(top_) + 1) / m
+                ax, bz = shw + .085 - .03 * q, .158 + .075 * q
+            dn = np.clip((shY - yy) / (shY - ybot), 0, 1)
+            hf_ = half if i < 3 else half - (0 if full else .42) * min(1, (i - 2) / 3)
+            row = []
+            for t in np.linspace(-hf_, hf_, n, not full):
+                f = 1 + fold * dn * np.sin(t * 8 + .6) + fold * .5 * dn * np.sin(t * 15 + 1)
+                row.append([ax * np.sin(t) * f, yy - .010 * np.cos(t) * (i < 3), chz + .012 - bz * np.cos(t) * f * (1. if np.cos(t) > 0 else (1.12 if full else .85))])
+            rows.append(row)
+            C.append([[0, 0, 1. if i == len(ys) - 1 or (not full and k in (0, n - 1)) else 0, 1] for k in range(n)])
+
+        def wf(p):
+            k = float(sstep(shY - .10, hipY, p[1]))
+            side = float(sstep(.05, shw, abs(p[0]))) * float(sstep(shY - .16, shY + .02, p[1]))
+            S = "L" if p[0] > 0 else "R"
+            w = wv0(Chest=(1 - k) * (1 - .55 * side), Hips=k)
+            w[BI["Clav" + S]] += (1 - k) * .55 * side
+            return w
+        return grid("", rows, wf, full, C)
+    join("cape", [cloak(ankle + .20, 1.95, 46, 9, .10)])
+    join("mantle", [cloak(shY - .25, np.pi, 48, 3, .055, True)])
+    # cabeca: capuz, coifa de malha, elmo
+    hcc = np.array([0, chinY + hh * .56, pos[BI["Head"]][2] + .022])
+    whd = lambda p: wv0(Head=1.) if p[1] > chinY + .01 else wv0(Head=.45, Neck=.55)
+
+    def cowl(rx, up, dn_, rz, open_, tail):
+        rows = []
+        for i in range(12):
+            t = open_ + (np.pi - open_) * i / 11
+            row = []
+            for b in np.linspace(0, 2 * np.pi, 26, False):
+                d = np.array([np.sin(b), np.cos(b), 0]) * np.sin(t) + np.array([0, 0, np.cos(t)])
+                p = hcc + d * np.array([rx, up if d[1] > 0 else dn_, rz])
+                p[2] -= tail * max(0, -d[2]) * max(0, d[1] + .3)
+                row.append(p)
+            rows.append(row)
+        return grid("", rows, whd, True, [[[0, 0, 1. if i == 0 else 0, 1]] * 26 for i in range(12)])
+    hx = np.abs(hv[(hv[:, 1] > chinY + hh * .5)][:, 0]).max()
+    hz_ = (hv[hv[:, 1] > chinY + hh * .6][:, 2].max() - hv[hv[:, 1] > chinY + hh * .6][:, 2].min()) / 2
+    hu = topY - hcc[1]
+    join("hood_up", [cowl(hx + .022, hu + .024, hh * .74, hz_ + .030, 1.02, .05)])
+    join("coif", [cowl(hx + .013, hu + .012, hh * .68, hz_ + .016, .92, .0)])
+    top_c = np.array([0, chinY + hh * .66, hcc[2] - .004])
+    tu = topY - top_c[1]
+    he = [dome(top_c, (0, 1, 0), hx + .020, tu + .022, hz_ + .024, 0, 1.62, whd, 1., 9, 24, .10)]
+    nz_ = top_c[2] + hz_ + .026
+    rows = [[[sx * wd, yy, nz_ + zz - abs(sx) * .006] for sx in (-1, 0, 1)] for yy, wd, zz in ((top_c[1] + .012, .016, -.002), (top_c[1] - .02, .011, .004), (top_c[1] - .060, .010, .010), (top_c[1] - .078, .013, .010))]
+    he.append(grid("", rows, whd, False, [[[0, 0, 1, 1]] * 3] * 4))
+    join("helm", he)
+    ke = [dome(top_c, (0, 1, 0), hx + .020, tu + .018, hz_ + .024, 0, 1.45, whd, 0., 8, 26)]
+    rows = [[[np.sin(b) * (hx + .018 + e), top_c[1] + .016 - e * .55, top_c[2] + np.cos(b) * (hz_ + .022 + e)] for b in np.linspace(0, 2 * np.pi, 26, False)] for e in (0, .02, .045, .066)]
+    ke.append(grid("", rows, whd, True, [[[0, 0, 1. if i in (0, 3) else 0, 1]] * 26 for i in range(4)]))
+    join("kettle", ke)
+
     # aneis: gola, cachecol, capuz, faixa de cabeca
     def ring(name, cen, rad, prof, nseg=36, nr=10, wfun=None, tilt=0.0, cmask=0.0):
         P, F, WW, C = [], [], [], []
@@ -557,6 +727,24 @@ def build(sex):
     whead[:, BI["Head"]] = 1
     # direcao/altura para a textura de fios
     huv = np.stack([np.arctan2(x, z - hc[2]) / np.pi * 4, (y - chinY) / hh * 2], 1)
+
+    if sex == "male":
+        mouth = V[LIP > .9].mean(0)
+        jaw = sstep(mouth[1] + .024, mouth[1] + .004, y) * sstep(neckY + .055, neckY + .085, y) * sstep(H[2] - .015, H[2] + .025, z)
+        side = sstep(.030, .058, np.abs(x)) * sstep(mouth[1] + .055, mouth[1] + .0, y) * sstep(H[2] - .01, H[2] + .02, z) * sstep(neckY + .055, neckY + .085, y)
+        lipz = np.exp(-(((x - mouth[0]) / .026) ** 2 + ((y - mouth[1]) / .0105) ** 2))
+        bw = np.clip(np.maximum(jaw, side) - lipz * 1.3, 0, 1)
+        fr_ = np.unique(face[:, :, 0])
+        keep = np.zeros(NV, bool)
+        keep[fr_] = True
+        bf = Bf[(bw[Bf].min(1) > .12) & keep[Bf].all(1)]
+        P = V + nb * (.0015 + .013 * bw * (1 + .5 * np.sin(x * 900) * np.sin(y * 500 + x * 300)))[:, None]
+        P[:, 1] -= .016 * bw * sstep(mouth[1] - .012, chinY + .004, y)
+        cc = tint.copy()
+        cc[:, 2] = .25 + .4 * bw
+        whead_ = np.zeros((NV, len(BONES)))
+        whead_[:, BI["Head"]] = 1
+        g.mesh("beard", P, nb, np.stack([x * 24, y * 9], 1), cc, whead_, bf)
 
     def cap(name, th):
         P = V + nb * (0.002 + th * sstep(-.004, .03, hl))[:, None]

@@ -145,7 +145,7 @@ func _stage() -> void:
 		add_child(world)
 		var ar := Arena.new()
 		world.add_child(ar)
-		ar.build("clareira")
+		ar.build("vila")
 		var cam := Camera3D.new()
 		cam.fov = 34
 		cam.position = cam_to.pos
@@ -166,10 +166,17 @@ func _stage() -> void:
 		bench.light_energy = 4.5
 		world.add_child(bench)
 		bench.look_at(Vector3(20, 1.3, 0))
+		# contraluz: a lâmina gira e nunca fica toda no escuro
+		var back := OmniLight3D.new()
+		back.position = Vector3(20.6, 2.2, 2.4)
+		back.omni_range = 5.0
+		back.light_color = Color("d6e0f0")
+		back.light_energy = 2.4
+		world.add_child(back)
 		stage = {"rig": rig, "cam": cam, "turn": turn, "o": Sim.Fighter.new(), "yaw": 0.25, "auto": true, "arena": ar}
 		_refresh_rig()
 	audio.set_music("music_menu")
-	audio.set_ambience("amb_clareira")
+	audio.set_ambience("amb_vila")
 	audio.refresh()
 
 
@@ -473,15 +480,15 @@ func look_screen() -> void:
 	var v := _panel(Rect2(40, 108, 560, 0))
 	var tabs := HBoxContainer.new()
 	v.add_child(tabs)
-	for i in 2:
-		var tb := _btn(["Corpo", "Roupa"][i], func() -> void:
+	for i in 3:
+		var tb := _btn(["Corpo", "Roupa", "Proteção"][i], func() -> void:
 			look_tab = i
 			look_screen(), false, 150)
 		if i == look_tab:
 			Kit.primary(tb)
 		tabs.add_child(tb)
 	var pick := func(k: String, list: Array) -> Control:
-		return Kit.stepper({"sex": "Corpo", "hair": "Cabelo", "top": "Cima", "bottom": "Baixo", "shoes": "Calçado", "extra": "Acessório"}[k], func() -> String:
+		return Kit.stepper({"sex": "Corpo", "hair": "Cabelo", "top": "Cima", "bottom": "Baixo", "shoes": "Calçado", "extra": "Pescoço", "head": "Cabeça", "cape": "Capa", "arms": "Braços", "beard": "Barba"}[k], func() -> String:
 			for o in list:
 				if o[0] == l[k]:
 					return o[1]
@@ -503,6 +510,13 @@ func look_screen() -> void:
 		v.add_child(col.call("Pele", "skin", Arsenal.SKIN_TONES))
 		v.add_child(pick.call("hair", Arsenal.HAIRS))
 		v.add_child(col.call("Cor", "hair_color", Arsenal.HAIR_COLORS))
+		if l.sex == "male":
+			v.add_child(pick.call("beard", Arsenal.BEARDS))
+	elif look_tab == 2:
+		v.add_child(pick.call("head", Arsenal.HEADS))
+		v.add_child(pick.call("arms", Arsenal.ARMS))
+		v.add_child(pick.call("cape", Arsenal.CAPES))
+		v.add_child(col.call("Cor", "cape_color", Arsenal.CLOTH_COLORS))
 		v.add_child(pick.call("extra", Arsenal.EXTRAS))
 		v.add_child(col.call("Cor", "extra_color", Arsenal.CLOTH_COLORS))
 	else:
@@ -518,16 +532,7 @@ func look_screen() -> void:
 	h.position += Vector2(-420 - inset, -84)
 	h.add_child(_btn("Girar", func() -> void: stage.yaw += PI / 3, false, 120))
 	h.add_child(_btn("Sortear", func() -> void:
-		l.hair = Arsenal.HAIRS.pick_random()[0]
-		l.top = Arsenal.TOPS.pick_random()[0]
-		l.bottom = Arsenal.BOTTOMS.pick_random()[0]
-		l.shoes = Arsenal.SHOES.pick_random()[0]
-		l.extra = Arsenal.EXTRAS.pick_random()[0]
-		l.sex = ["male", "female"].pick_random()
-		l.skin = randi() % Arsenal.SKIN_TONES.size()
-		l.hair_color = randi() % Arsenal.HAIR_COLORS.size()
-		for k in ["top_color", "inner_color", "bottom_color", "shoes_color", "extra_color"]:
-			l[k] = randi() % Arsenal.CLOTH_COLORS.size()
+		l.merge(_random_look(), true)
 		_refresh_rig()
 		look_screen(), false, 140))
 	ui.add_child(h)
@@ -535,20 +540,31 @@ func look_screen() -> void:
 
 # ---------------------------------------------------------------- duelos
 
-static func random_build() -> Dictionary:
+static func _random_look() -> Dictionary:
 	var l := Arsenal.default_look()
 	l.sex = ["male", "female"].pick_random()
+	for p in [["hair", Arsenal.HAIRS], ["beard", Arsenal.BEARDS], ["top", Arsenal.TOPS], ["bottom", Arsenal.BOTTOMS], ["shoes", Arsenal.SHOES], ["head", Arsenal.HEADS], ["cape", Arsenal.CAPES], ["arms", Arsenal.ARMS], ["extra", Arsenal.EXTRAS]]:
+		l[p[0]] = p[1].pick_random()[0]
+	# conjuntos que não combinam com a época da peça
+	if l.top == "kosode":
+		l.bottom = ["hakama", "pants"].pick_random()
+		l.arms = ["none", "bracers"].pick_random()
+		l.head = ["none", "headband"].pick_random()
+	elif l.bottom == "hakama":
+		l.bottom = "slim"
+	if l.top == "plate" and l.bottom == "wraps":
+		l.bottom = "slim"
 	l.skin = randi() % Arsenal.SKIN_TONES.size()
-	l.hair = Arsenal.HAIRS.pick_random()[0]
 	l.hair_color = randi() % Arsenal.HAIR_COLORS.size()
-	l.top = Arsenal.TOPS.pick_random()[0]
-	l.bottom = Arsenal.BOTTOMS.pick_random()[0]
-	l.shoes = Arsenal.SHOES.pick_random()[0]
-	l.extra = Arsenal.EXTRAS.pick_random()[0]
-	for k in ["top_color", "inner_color", "bottom_color", "shoes_color", "extra_color"]:
+	for k in ["top_color", "inner_color", "bottom_color", "shoes_color", "extra_color", "cape_color"]:
 		l[k] = randi() % Arsenal.CLOTH_COLORS.size()
+	return l
+
+
+static func random_build() -> Dictionary:
+	var l := _random_look()
 	return {"look": l, "style": Arsenal.STYLE_ORDER.pick_random(), "sword": {"blade": Arsenal.BLADE_ORDER.pick_random(), "length": randi_range(1, 3), "weight": randi_range(0, 4),
-		"guard": randi() % 4, "hilt": randi() % 3, "pommel": randi() % 3, "metal": randi() % 6, "fitting": randi() % 6, "wrap": randi() % 7}}
+		"guard": randi() % Arsenal.GUARDS.size(), "hilt": randi() % 3, "pommel": randi() % Arsenal.POMMELS.size(), "metal": randi() % 6, "fitting": randi() % 6, "wrap": randi() % 7}}
 
 
 func quick() -> void:
@@ -563,20 +579,20 @@ func quick() -> void:
 		Save.data.level = clampi(Save.data.level + d, 0, 3)))
 	v.add_child(Kit.stepper("Lugar", func() -> String: return Arena.THEMES[Arena.ORDER[Save.data.arena]].name, func(d: int) -> void:
 		_tap()
-		Save.data.arena = posmod(Save.data.arena + d, 3)))
+		Save.data.arena = posmod(Save.data.arena + d, Arena.ORDER.size())))
 	v.add_child(Kit.primary(_btn("Lutar", func() -> void:
 		Save.store()
 		fight({"mode": "quick", "rival": random_build(), "name": NAMES.pick_random(), "level": Save.data.level, "arena": Arena.ORDER[Save.data.arena]}), true, 480)))
 
 
 func training() -> void:
-	fight({"mode": "training", "rival": random_build(), "name": "Parceiro", "level": 1, "arena": "clareira"})
+	fight({"mode": "training", "rival": random_build(), "name": "Parceiro", "level": 1, "arena": "vila"})
 
 
 func journey() -> void:
 	_clear_ui("journey")
 	_stage()
-	_header("Jornada", "Cinco duelos, três lugares. Vença para abrir o próximo.")
+	_header("Jornada", "Cinco duelos, cinco lugares. Vença para abrir o próximo.")
 	_show(Vector3(0.1, 1.28, 4.6), Vector3(0.0, 1.05, 0), -0.35, 1.75)
 	var v := _panel(Rect2(40, 128, 860, 520))
 	v.add_theme_constant_override("separation", 9)
@@ -636,7 +652,7 @@ func _fight_now(s: Dictionary) -> void:
 	duel.finished.connect(_result)
 	world.add_child(duel)
 	duel.start(Save.build(), s.rival, s.arena, s.level, s.mode == "training", randi())
-	audio.set_music("music_duel_a" if s.arena != "pier" else "music_duel_b")
+	audio.set_music("music_duel_a" if not s.arena in ["castelo", "ruinas"] else "music_duel_b")
 	audio.set_ambience("amb_" + s.arena)
 	audio.refresh()
 	var b := _btn("II", func() -> void: _pause(true), false, 64)

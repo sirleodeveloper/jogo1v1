@@ -157,19 +157,34 @@ def music(which):
         d = 14.; t = T(d); n = int(d * SR); f = 1 / d
         def loopn(lo, hi): return filt(noise(d), lo, hi)
         lfo = lambda k, ph: .6 + .4 * np.sin(2 * np.pi * f * k * t + ph)
-        wind = loopn(150, 900) * lfo(1, 0) * lfo(3, 1)
-        x = wind * .5 + loopn(2500, 7000) * lfo(2, 2) * .10
-        for _ in range(12):
-            s = R.integers(0, n - SR); f0 = R.uniform(2300, 3900)
-            for j in range(R.integers(2, 5)):
-                tt = T(.09); c = np.sin(2 * np.pi * (f0 * tt + 500 * np.sin(tt * 40) / 40 * 3)) * np.sin(np.pi * tt / .09); a = s + int(j * .13 * SR); x[a:a + len(c)] += c[:max(0, n - a)] * .25
-        save("amb_clareira", norm(x, .5), 3)
-        x = loopn(90, 500) * lfo(1, 1) * lfo(2, 0) * .8; cr = np.sin(2 * np.pi * 4300 * t) * (np.sin(2 * np.pi * 17 * t) > .3) * (np.sin(2 * np.pi * f * 11 * t) > .1) * .05
-        save("amb_estrada", norm(x + filt(cr, 1000, 8000) * .6, .5), 3)
-        x = loopn(80, 700) * lfo(2, 0) ** 2 + loopn(800, 4000) * lfo(2, .7) ** 4 * .35
-        for s in (2.2, 8.7, 9.6):
-            tt = T(.55); fr = 1250 - 500 * (tt / .55) ** 2 + 60 * np.sin(tt * 60); c = np.sin(2 * np.pi * np.cumsum(fr) / SR); c = np.tanh(c * 2) * np.sin(np.pi * tt / .55) * .10; a = int(s * SR); x[a:a + len(c)] += filt(c, 500, 4000)
-        save("amb_pier", norm(x, .5), 3)
+        def put(x, s, c, k):
+            a = int(s * SR) % n; m = min(len(c), n - a); x[a:a + m] += c[:m] * k; x[:len(c) - m] += c[m:] * k
+        def birds(x, m, k, lo, hi):
+            for _ in range(m):
+                s = R.uniform(0, d); f0 = R.uniform(lo, hi)
+                for j in range(R.integers(2, 6)):
+                    tt = T(.09); put(x, s + j * .13, np.sin(2 * np.pi * (f0 * tt + 500 * np.sin(tt * 40) / 40 * 3)) * np.sin(np.pi * tt / .09), k)
+        def fire(k):
+            x = loopn(120, 700) * lfo(3, .4) * .22
+            for _ in range(150):
+                q = T(.03); put(x, R.uniform(0, d), filt(noise(.03), 900, 7000) * np.exp(-q * R.uniform(120, 400)), R.uniform(.1, .7) ** 2)
+            return x * k
+        def owl(x, s, k):
+            for j, (a, l) in enumerate(((0, .22), (.42, .16), (.62, .55))):
+                tt = T(l); put(x, s + a, np.sin(2 * np.pi * (395 * tt - 12 * tt ** 2)) * np.sin(np.pi * tt / l) ** 1.3, k)
+        wind = lambda: loopn(150, 900) * lfo(1, 0) * lfo(3, 1)
+        x = wind() * .35 + fire(.8); birds(x, 5, .10, 2200, 3200)
+        for s in (3.1, 3.55, 9.8):  # martelo na bigorna, longe
+            q = T(.5); put(x, s, filt(sum(np.sin(2 * np.pi * h * q) for h in (1240, 2310, 3370)) * np.exp(-q * 11), 600, 3000), .05)
+        save("amb_vila", norm(x, .45), 3)
+        x = wind() * .5 + loopn(2500, 7000) * lfo(2, 2) * .10; birds(x, 14, .25, 2300, 3900); save("amb_floresta", norm(x, .5), 3)
+        x = wind() * .30 + fire(1.); owl(x, 6.5, .06); save("amb_castelo", norm(x, .45), 3)
+        x = loopn(80, 700) * lfo(2, 0) ** 2 * .8 + loopn(800, 4000) * lfo(2, .7) ** 4 * .30 + fire(.5); owl(x, 2.2, .12); owl(x, 9.4, .08); save("amb_ruinas", norm(x, .45), 3)
+        x = wind() * .8 + loopn(1500, 6000) * lfo(1, 1) * lfo(2, 0) * .16; birds(x, 5, .10, 2800, 4300)
+        for _ in range(26):  # grilos na relva
+            s = R.uniform(0, d)
+            for j in range(6): q = T(.03); put(x, s + j * .055, np.sin(2 * np.pi * 4300 * q) * np.sin(np.pi * q / .03), .035)
+        save("amb_campo", norm(x, .5), 3)
 
 
 if __name__ == "__main__":

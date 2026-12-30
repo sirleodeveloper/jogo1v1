@@ -6,7 +6,7 @@ func _ready():
 	var dir: String = a[0]
 	var m = load("res://game/main.tscn").instantiate(); add_child(m)
 	m.Save.data.seen_help = true
-	m.Save.data.sword = {"blade": "katana", "length": 2, "weight": 2, "guard": 0, "hilt": 2, "pommel": 0, "metal": 0, "fitting": 0, "wrap": 1}
+	m.Save.data.sword = m.Save.Arsenal.default_sword()
 	await wait(1.0)
 	if a[1] == "telas":
 		m.menu(); await wait(1.2); await shot(dir + "/01_menu.png")
@@ -15,6 +15,7 @@ func _ready():
 		m.look_screen(); await wait(1.4); await shot(dir + "/04_aparencia.png")
 		m.Save.data.journey = 2
 		m.look_tab = 1; m.look_screen(); await wait(0.5); await shot(dir + "/04b_roupa.png")
+		m.look_tab = 2; m.look_screen(); await wait(0.5); await shot(dir + "/04c_protecao.png")
 		m.journey(); await wait(1.2); await shot(dir + "/05_jornada.png")
 		m.quick(); await wait(1.0); await shot(dir + "/06_duelo_rapido.png")
 		m.help(); await wait(0.6); await shot(dir + "/07_como_lutar.png")

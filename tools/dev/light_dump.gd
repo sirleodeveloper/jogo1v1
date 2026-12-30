@@ -2,11 +2,11 @@ extends SceneTree
 ## Entrega ao cálculo de luz os triângulos e as lâmpadas de cada cenário (usado por tools/build_light.py).
 func _init():
 	var dir: String = OS.get_cmdline_user_args()[0]
-	for id in ["clareira", "estrada", "pier"]:
+	for id in load("res://view/arena.gd").ORDER:
 		var a = load("res://view/arena.gd").new(); a.build(id, true)
 		var out := PackedFloat32Array()
 		for n in a.get_children():
-			if n is MeshInstance3D and n.position.z > -30.0:
+			if n is MeshInstance3D and n.position.z > -30.0 and n.material_override:
 				var sh: String = n.material_override.shader.resource_path.get_file() if n.material_override is ShaderMaterial else ""
 				if sh != "cloth.gdshader": continue
 				var c: Color = n.material_override.get_shader_parameter("color_a").srgb_to_linear()
@@ -26,10 +26,13 @@ func _init():
 		var ls := []
 		for l in load("res://view/lights.gd").SETS[id]:
 			var c := Color(l.c).srgb_to_linear()
-			var d := {"at": [l.at.x, l.at.y, l.at.z], "c": [c.r, c.g, c.b], "e": l.e, "r": l.r, "fall": l.fall, "live": l.get("live", false)}
-			if l.has("to"): d.to = [l.to.x, l.to.y, l.to.z]; d.ang = l.ang
+			var d := {"sun": l.get("sun", false), "c": [c.r, c.g, c.b], "e": l.e, "live": l.get("live", false)}
+			if d.sun: d.to = [l.to.x, l.to.y, l.to.z]
+			else: d.at = [l.at.x, l.at.y, l.at.z]; d.r = l.r; d.fall = l.fall
 			ls.append(d)
 		var g := []
 		for h in a.theme.ground: var c := Color(h).srgb_to_linear(); g.append([c.r, c.g, c.b])
-		var fj := FileAccess.open(dir + "/%s.json" % id, FileAccess.WRITE); fj.store_string(JSON.stringify({"lights": ls, "ground": g, "water": id == "pier"}))
+		var sk := []; var sv: Array = load("res://view/lights.gd").SKY[id]
+		for h in 2: var c := Color(sv[h]).srgb_to_linear(); sk.append([c.r * sv[2], c.g * sv[2], c.b * sv[2]])
+		var fj := FileAccess.open(dir + "/%s.json" % id, FileAccess.WRITE); fj.store_string(JSON.stringify({"lights": ls, "ground": g, "sky": sk, "water": id == "ruinas"}))
 	quit()

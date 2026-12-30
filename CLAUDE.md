@@ -15,4 +15,5 @@ Rules:
 - `sim/` não pode depender de `view/`, `ui/` nem de nós: é a base da futura partida online.
 - Sem `class_name` e sem autoload: as atualizações chegam por pacote carregado depois do início.
 - `boot.gd` não pode usar `preload` do jogo. Mudou `boot.gd`, permissões ou o Godot: precisa de APK novo com a mesma chave e `min_apk`.
-- Antes de publicar: `tools/dev/t.sh tools/dev/test_sim.gd` e `tools/dev/test_touch.gd`.
+- Antes de publicar: `tools/dev/t.sh` com `test_sim.gd`, `test_touch.gd` e `test_motion.gd` (todos em `tools/dev/`).
+- Estética medieval histórica, efeitos contidos: ver `design/brief.md`.

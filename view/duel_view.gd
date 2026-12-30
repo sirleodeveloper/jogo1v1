@@ -130,15 +130,17 @@ func _sync(dt: float, frac: float) -> void:
 	for i in 2:
 		var o := sim.f[i]
 		var r: Rig = rigs[i]
-		var x := o.x + (o.vel * frac if o.state == Sim.St.IDLE else 0.0)
+		var x := o.x + o.vel * frac
 		r.position = Vector3(x, 0, o.lane)
 		var ry := PI / 2 * o.facing
 		r.rotation.y = lerp_angle(r.rotation.y, ry, 1.0 - exp(-16.0 * dt)) if dt > 0.0 else ry
 		var intro := clampf(sim.phase_t / 60.0, 0, 1) if sim.phase == Sim.Ph.INTRO else 1.0
+		var e := sim.f[1 - i]
+		r.incoming = e.attack if e.state == Sim.St.ATTACK and e.t < e.wind + e.act + 6 else ""
 		r.animate(o, intro, dt, frac)
 		if r.stepped and sim.phase == Sim.Ph.FIGHT:
 			_snd("step", 0.35, 1.0, 3)
-		var on: bool = o.state == Sim.St.ATTACK and o.t >= o.wind * 0.80 and o.t < o.wind + o.act + o.rec * 0.25
+		var on: bool = o.state == Sim.St.ATTACK and o.t >= o.wind * 0.55 and o.t < o.wind + o.act + o.rec * 0.4
 		trails[i].push(r.base_world, r.tip_world, on, dt)
 	arena.contact(rigs)
 
@@ -181,16 +183,12 @@ func _say(t: String, sub := "", hold := 0.9) -> void:
 		hud.say(t, sub, hold)
 
 
-func _mid() -> Vector3:
-	return Vector3((sim.f[0].x + sim.f[1].x) * 0.5, 1.2, 0.12)
-
-
 func _event(e: Dictionary) -> void:
 	match e.type:
 		"round":
 			for r in rigs:
 				r.clear_wounds()
-				r.feet_ready = false
+				r.reset()
 			for i in 2:
 				last_step[i] = 0
 			_say("Treino" if sim.training else ("Último assalto" if sim.f[0].wins == 1 and sim.f[1].wins == 1 else "Assalto %d" % e.n), "", 0.5)
@@ -214,56 +212,63 @@ func _event(e: Dictionary) -> void:
 		"exhausted":
 			_snd("tired", 0.9)
 		"clash":
-			_sparks(_mid(), 16)
+			_steel(0, 1, 7)
 			_snd("clang", 1.0, 1.0, 3)
 			stop = 0.07
-			shake = maxf(shake, 0.6)
-			for r in rigs:
-				r.impact(1.0)
+			shake = maxf(shake, 0.40)
+			for i in 2:
+				rigs[i].rebound = 1.0
+				rigs[i].impact(1.0, _force(sim.f[1 - i].attack))
 			_buzz(35)
 		"block":
-			_sparks(_contact(e.who, e.attack), 8)
+			_steel(e.who, 1 - e.who, 4 + int(2.0 * e.power))
 			_snd("block", 0.9)
 			_snd("clang", 0.35, 1.1, 3)
-			rigs[e.who].impact(e.power)
+			rigs[e.who].impact(e.power, _force(e.attack))
+			rigs[1 - e.who].rebound = 1.0
+			rigs[1 - e.who].impact(0.55, Vector3(0, 0.3, -0.7))
 			stop = 0.04 * clampf(e.power, 0.7, 1.6)
-			shake = maxf(shake, 0.35 * e.power)
+			shake = maxf(shake, 0.26 * e.power)
 			_buzz(20, e.who)
 		"parry":
-			_sparks(_contact(e.who, e.attack), 22)
+			_steel(e.who, 1 - e.who, 8)
+			rigs[e.who].impact(0.35, _force(e.attack))
+			rigs[1 - e.who].impact(1.2, Vector3(0.7, 0.4, -0.6))
 			_snd("parry")
-			stop = 0.12
-			slow = 0.22
-			shake = maxf(shake, 0.5)
+			stop = 0.10
+			slow = 0.16
+			shake = maxf(shake, 0.32)
 			_float(rigs[e.who].global_position, "Aparou!", Color("ffe2a0"))
 			_buzz(45)
 		"guard_break":
-			_sparks(_contact(e.who, e.attack), 14)
+			_steel(e.who, 1 - e.who, 7)
+			rigs[e.who].impact(1.5, _force(e.attack), true)
 			_snd("guard_break")
 			stop = 0.10
-			shake = maxf(shake, 0.8)
+			shake = maxf(shake, 0.5)
 			_float(rigs[e.who].global_position, "Guarda quebrada", Color("ffb199"))
 			_buzz(60)
 		"hit":
 			var v: int = 1 - e.who
 			var low: bool = e.attack == "low"
 			var p := Vector3(sim.f[v].x, 0.75 if low else 1.25, 0.18)
-			_petals(p, 26 if e.fatal else 10, sim.f[e.who].facing)
+			_blood(p, 9 if e.fatal else 4, sim.f[e.who].facing)
+			rigs[v].impact(1.4 if e.fatal else 1.0, _force(e.attack), true)
 			if not sim.training:
 				rigs[v].add_wound(e.limb)
 			if e.fatal and not sim.training:
 				_snd("fatal")
 				get_tree().create_timer(0.75).timeout.connect(func() -> void: _snd("fall", 0.8))
 				stop = 0.16
-				slow = 1.0
-				shake = 1.0
+				slow = 0.8
+				shake = 0.6
 				_buzz(120)
 				if audio:
 					audio.duck(0.35)
 			else:
 				_snd("hit")
-				stop = 0.09
-				shake = maxf(shake, 0.6)
+				stop = 0.08
+				shake = maxf(shake, 0.36)
 				_buzz(60)
 			var words := {"limpo": "", "contra-ataque": "Contra-ataque", "abertura": "Abertura", "guarda errada": "Guarda errada"}
 			if sim.training:
@@ -282,9 +287,27 @@ func _event(e: Dictionary) -> void:
 				get_tree().create_timer(1.3).timeout.connect(func() -> void: _snd("win" if me else "lose"))
 
 
-func _contact(who: int, atk: String) -> Vector3:
-	var r: Rig = rigs[who]
-	return r.base_world.lerp(r.tip_world, 0.45) + Vector3(0, -0.1 if atk == "low" else 0.0, 0.05)
+## Para onde o golpe empurra, visto por quem recebe (+X = esquerda dele, -Z = para trás).
+func _force(atk: String) -> Vector3:
+	match atk:
+		"over":
+			return Vector3(-0.10, -0.75, -0.50)
+		"side":
+			return Vector3(-0.75, 0.0, -0.55)
+		"low":
+			return Vector3(-0.70, -0.30, -0.35)
+	return Vector3(0.05, 0.05, -1.0)
+
+
+## Aço no aço: acha onde as duas lâminas se cruzam, encosta uma na outra e solta poucas fagulhas ali.
+func _steel(i: int, j: int, n: int) -> void:
+	var a: Rig = rigs[i]
+	var b: Rig = rigs[j]
+	var c := Geometry3D.get_closest_points_between_segments(a.base_world, a.tip_world, b.base_world, b.tip_world)
+	var gap: Vector3 = c[1] - c[0]
+	a.touch(gap * 0.4)
+	b.touch(-gap * 0.6)
+	_sparks((c[0] + c[1]) * 0.5 + Vector3(0, 0, 0.03), n, Vector3(b.global_basis.z.x * 0.5, 0.35, 0.25))
 
 
 func _burst(p: Vector3, n: int, c: Color, c2: Color, sz: Vector2, speed: float, life: float, grav: float, dir := Vector3.UP, spread := 180.0, mesh: Mesh = null) -> void:
@@ -328,25 +351,13 @@ func _burst(p: Vector3, n: int, c: Color, c2: Color, sz: Vector2, speed: float, 
 	get_tree().create_timer(life + 1.2).timeout.connect(q.queue_free)
 
 
-func _sparks(p: Vector3, n: int) -> void:
-	arena.spark(p, 1.2 + n * 0.12)
-	_burst(p, n, Color("fff3c8"), Color("ff9d45"), Vector2(0.09, 0.016), 5.0, 0.35, 9.0)
-	var m := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2.ONE * (0.35 + n * 0.018)
-	m.mesh = q
-	m.material_override = Mats.make("flash")
-	m.position = p + Vector3(0, 0, 0.12)
-	m.rotation.z = randf() * TAU
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(m)
-	var tw := m.create_tween()
-	tw.tween_property(m, "scale", Vector3.ONE * 0.05, 0.16).set_ease(Tween.EASE_IN)
-	tw.tween_callback(m.queue_free)
+func _sparks(p: Vector3, n: int, dir: Vector3) -> void:
+	arena.spark(p, n * 0.05)
+	_burst(p, n, Color("ffe9bd"), Color("d98a45"), Vector2(0.034, 0.006), 3.2, 0.24, 9.8, dir, 55.0)
 
 
-func _petals(p: Vector3, n: int, dir: int) -> void:
-	_burst(p, n, Color("a3262a"), Color("6d1620"), Vector2(0.05, 0.018), 4.2, 0.8, 5.0, Vector3(dir, 0.5, 0.3), 38.0)
+func _blood(p: Vector3, n: int, dir: int) -> void:
+	_burst(p, n, Color("6e1a1c"), Color("47100f"), Vector2(0.026, 0.014), 2.4, 0.5, 9.8, Vector3(dir, 0.25, 0.2), 24.0)
 
 
 func _dust(p: Vector3, n: int) -> void:

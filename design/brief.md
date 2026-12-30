@@ -17,9 +17,11 @@
 
 | Lugar | Rivais | Objetivo | Dificuldade |
 |---|---|---|---|
-| Clareira | Tainá, Akemi | distância; fintas e cortes baixos | aprendiz, veterano |
-| Estrada | Bento, Mestre Aurora | não bloquear tudo; paciência | duelista, mestre |
-| Píer | Ícaro | passo lateral contra estocada | duelista |
+| Vilarejo, fim de tarde | Tainá | distância | aprendiz |
+| Floresta, manhã de outono | Bento | não bloquear tudo | duelista |
+| Castelo, noite no pátio | Ícaro | passo lateral contra estocada | duelista |
+| Ruínas à beira do lago, luar | Akemi | fintas e cortes baixos | veterana |
+| Campo aberto ao pé da serra | Mestre Aurora | paciência | mestre |
 
 **Na tela do duelo:** nomes, assaltos ganhos, fôlego, ferimentos, tempo, direcional e três botões.
 
@@ -29,12 +31,33 @@
 
 ## Luz e ambiente
 
-Uma civilização que vive há muito tempo no subsolo. Não existe sol: toda luz vem de luminária industrial, lâmpada, painel ou lanterna. Sem claridade uniforme, sem cor saturada demais, sem futurismo.
+Mundo medieval, natural e construído: matas, serras, castelos, ruínas, vilarejos. A luz vem do céu, do sol ou da lua, e do fogo: tochas, braseiros, lanternas, janelas. Nada industrial ou moderno.
 
 - **Luz refletida e oclusão:** calculadas antes, por radiosidade com 4 rebatidas, e lidas de um volume 3D.
-- **Ao vivo:** 5 luminárias por cenário com queda pela distância, duas com sombra, e o clarão das faíscas.
-- **Leve:** opção com uma sombra só, sem facho no ar nem ajuste de cor. O celular que ficar abaixo de 40 quadros por segundo passa sozinho para ela.
+- **Ao vivo:** sol ou lua com sombra e até 4 fogos por cenário, com queda pela distância.
+- **Leve:** opção com sombra mais simples, sem facho no ar nem ajuste de cor. O celular que ficar abaixo de 40 quadros por segundo passa sozinho para ela.
 
 ## Fôlego
 
 O corpo desacelera junto com a barra: com ela zerada, anda a menos da metade da velocidade e golpeia mais devagar. Abaixo da marca (50) só faz uma ação por vez: não anda com a guarda erguida, não finta e não emenda esquiva em golpe.
+
+## Armas e corpo
+
+Cada lâmina pertence a uma categoria, que muda postura, passo e os quatro golpes. O estilo de luta ajusta a guarda por cima.
+
+| Categoria | Lâminas | Corpo |
+|---|---|---|
+| Uma mão | gládio, espada nórdica | fechado, golpe curto do ombro, volta rápida |
+| Lâmina curva | sabre, cimitarra, falcione | três quartos, corte redondo que atravessa |
+| De ponta | rapieira, jian, estoque | de lado, braço estendido, investida longa |
+| Duas mãos | espada longa, montante, claymore, katana | base larga, força do quadril, peso no fim do golpe |
+
+O golpe nasce no pé e no quadril, passa pelo peito e chega por último na lâmina. Trocas de pose guardam o embalo do corpo. Aço bloqueado volta; quem apanha reage conforme a direção.
+
+## Efeitos
+
+Contidos: arco fino e apagado só na ponta, conforme a velocidade real da lâmina; poucas fagulhas pequenas no ponto em que os aços se tocam; pouco sangue. Sem rastro luminoso, clarão ou explosão de partículas.
+
+## Roupas
+
+De épocas diferentes: túnica, gambesão, couro, malha, tabardo, couraça, gibão, quimono; capuz, coifa, elmo nasal, chapéu de ferro; capa, manta, braçadeiras, ombreiras, grevas. Cores de tingimento natural.

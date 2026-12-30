@@ -11,15 +11,40 @@ const PARENTS := {"Spine": "Hips", "Chest": "Spine", "Neck": "Chest", "Head": "N
 	"ClavL": "Chest", "UpArmL": "ClavL", "LoArmL": "UpArmL", "HandL": "LoArmL", "UpLegL": "Hips", "LoLegL": "UpLegL", "FootL": "LoLegL",
 	"ClavR": "Chest", "UpArmR": "ClavR", "LoArmR": "UpArmR", "HandR": "LoArmR", "UpLegR": "Hips", "LoLegR": "UpLegR", "FootR": "LoLegR"}
 
+## panos que balançam: altura onde começa, comprimento, quanto
+const SWAY := {"cape": [1.30, 1.0, 1.0], "mantle": [1.36, 0.3, 0.12], "tunic": [0.95, 0.5, 0.35], "tunic_short": [0.95, 0.4, 0.2], "tabard": [0.95, 0.5, 0.45], "hakama": [0.90, 0.8, 0.35]}
+
+const CHANNELS := ["hip", "hr", "ch", "h", "o", "two", "yl", "yr"]
+## rapidez com que cada estado assume o corpo (maior = mais seco)
+const SETTLE := {Sim.St.IDLE: 13.0, Sim.St.BLOCK: 30.0, Sim.St.ATTACK: 22.0, Sim.St.STAGGER: 24.0, Sim.St.HURT: 26.0, Sim.St.DODGE: 22.0, Sim.St.WIN: 6.0, Sim.St.DEAD: 14.0}
+
 static var _meta := {}
 
 var build := {}
 var sword: Node3D
 var skel: Skeleton3D
 var pose := {}
-var snap := {}
-var blend_t := 1.0
-var blend_dur := 1.0
+var pose_v := {} ## velocidade de cada canal, para a transição não perder o embalo
+var pose_q := Quaternion.IDENTITY
+var blade_v := Vector3.ZERO
+var off := {}
+var off_t := 0.0
+var last_t := 0
+var cls := "duas"
+var two_hands := false
+var incoming := "" ## golpe do rival chegando: a guarda vai ao encontro dele
+var rebound := 0.0 ## 1 = o golpe bateu em aço e voltou
+var alive := 0.0
+var lean := [Vector3.ZERO, Vector3.ZERO]
+var jolt_h := [Vector3.ZERO, Vector3.ZERO]
+var jolt_c := [Vector3.ZERO, Vector3.ZERO]
+var jolt_b := [Vector3.ZERO, Vector3.ZERO]
+var sink := 0.0 ## quanto o quadril desce para a perna alcançar o pé
+var meet := Vector3.ZERO ## leva a mão até o ponto em que as lâminas se tocam
+var drape := [Vector3.ZERO, Vector3.ZERO]
+var swaying := []
+var last_pos := Vector3.ZERO
+var moved_ok := false
 var key := ""
 var time := 0.0
 var breath := 0.0
@@ -37,8 +62,6 @@ var bones := {} ## bases globais do quadro
 var pos := {}
 var sword_drop := -1.0
 var drop_from := Transform3D.IDENTITY
-var kick := 0.0
-var speed := 0.0
 var wounds: Array[Node3D] = []
 var calm := false ## menus: pose relaxada
 var tip_world := Vector3.ZERO
@@ -70,75 +93,153 @@ func setup(b: Dictionary) -> void:
 	_dress(body, look)
 	sword = SwordMesh.build(b.sword)
 	add_child(sword)
+	var info := Arsenal.stats(b.sword, b.style)
+	cls = info.class
+	two_hands = info.two_hands
+	var sheath := SwordMesh.scabbard(b.sword)
+	if sheath:
+		var at := BoneAttachment3D.new()
+		at.bone_name = "Hips"
+		skel.add_child(at)
+		sheath.position = Vector3(0.185, 0.03, 0.03) * k_size
+		sheath.rotation = Vector3(0.62, 0.0, 0.10)
+		at.add_child(sheath)
+	moved_ok = false
 	feet_ready = false
 	key = ""
 	sword_drop = -1.0
 
 
 func _dress(body: Node3D, look: Dictionary) -> void:
+	var cc := func(k: String) -> Color: return Color(Arsenal.CLOTH_COLORS[look[k]])
 	var skin := Color(Arsenal.SKIN_TONES[look.skin])
 	var hair := Color(Arsenal.HAIR_COLORS[look.hair_color])
-	var top := Color(Arsenal.CLOTH_COLORS[look.top_color])
-	var inner := Color(Arsenal.CLOTH_COLORS[look.inner_color])
-	var bot := Color(Arsenal.CLOTH_COLORS[look.bottom_color])
-	var shoe := Color(Arsenal.CLOTH_COLORS[look.shoes_color])
-	var ext := Color(Arsenal.CLOTH_COLORS[look.extra_color])
+	var top: Color = cc.call("top_color")
+	var inner: Color = cc.call("inner_color")
+	var bot: Color = cc.call("bottom_color")
+	var shoe: Color = cc.call("shoes_color")
+	var cape: Color = cc.call("cape_color")
+	var ext: Color = cc.call("extra_color")
+	var hide := Color("4a3424")
 	var show := {"skin_head": 1, "skin_hands": 1, "eyes": 1, "lashes": 1}
-	var bare: bool = look.top == "shirt" or look.top == "vest"
-	if bare:
-		show["skin_arms"] = 1
-	show["hair_" + look.hair] = 1
 	var cloth := {}
+	var wool := func(c: Color, trim: Color, x := {}) -> Dictionary: return _with({"color_a": c, "color_b": c, "color_c": trim, "pattern": 7.0}, x)
+	var steel := func(x := {}) -> Dictionary: return _with({"color_a": Color("73787d"), "color_b": Color("73787d"), "color_c": Color("5a564e"), "pattern": 6.0, "spec_amount": 0.40, "brush_scale": 5.0}, x)
+	var mail := func() -> Dictionary: return {"color_a": Color("74787c"), "color_b": Color("74787c"), "color_c": Color("5d5a50"), "pattern": 3.0, "spec_amount": 0.18}
+	var leather := func(c: Color) -> Dictionary: return {"color_a": c, "color_b": c, "color_c": c.darkened(0.35), "pattern": 5.0, "spec_amount": 0.10}
+	var skirts := true
 	match look.top:
-		"jacket":
-			cloth["top_long"] = {"color_a": top, "color_b": top.darkened(0.12), "color_c": top.darkened(0.45), "color_in": inner, "open_front": 0.7}
-			cloth["collar"] = {"color_a": top.darkened(0.25)}
-		"hoodie":
-			cloth["top_long"] = {"color_a": top, "color_b": top, "color_c": top.darkened(0.28)}
-			cloth["hood"] = {"color_a": top.darkened(0.10)}
-		"shirt":
-			cloth["top_short"] = {"color_a": top, "color_b": inner, "color_c": inner}
-		"vest":
-			cloth["top_vest"] = {"color_a": top, "color_b": top, "color_c": top.darkened(0.4), "color_in": inner, "open_front": 0.35}
-		"coat":
-			cloth["top_long"] = {"color_a": top, "color_b": top, "color_c": top.darkened(0.4), "color_in": inner, "open_front": 0.45}
-			cloth["coat"] = {"color_a": top, "color_b": top, "color_c": top.darkened(0.4)}
-			cloth["collar"] = {"color_a": top.darkened(0.2)}
-		"flannel":
-			cloth["top_long"] = {"color_a": top, "color_b": top, "color_c": top.darkened(0.55), "color_in": inner, "open_front": 0.55, "pattern": 1.0}
-			cloth["collar"] = {"color_a": top.darkened(0.3)}
+		"tunic":
+			cloth["top_long"] = wool.call(top, inner)
+			cloth["tunic"] = wool.call(top, inner)
+		"gambeson":
+			cloth["top_long"] = wool.call(top, inner, {"pattern": 4.0})
+			cloth["tunic_short"] = wool.call(top, inner, {"pattern": 4.0})
+			cloth["collar"] = wool.call(top.darkened(0.15), inner)
+		"leather":
+			cloth["top_long"] = wool.call(inner, inner.darkened(0.25))
+			cloth["top_vest"] = leather.call(top.lerp(hide, 0.5))
+			cloth["tunic_short"] = leather.call(top.lerp(hide, 0.5))
+		"mail":
+			cloth["top_long"] = mail.call()
+			cloth["mail_skirt"] = mail.call()
+			cloth["collar"] = wool.call(inner, inner)
+		"surcoat":
+			cloth["top_long"] = mail.call()
+			cloth["mail_skirt"] = mail.call()
+			cloth["top_vest"] = wool.call(top, inner)
+			cloth["tabard"] = wool.call(top, inner)
+		"plate":
+			cloth["top_long"] = mail.call()
+			cloth["cuirass"] = steel.call()
+			cloth["faulds"] = steel.call()
+		"doublet":
+			cloth["top_long"] = wool.call(top, inner, {"color_in": inner, "open_front": 0.10, "pattern": 2.0, "color_c": top.darkened(0.22)})
+			cloth["tunic_short"] = wool.call(top, inner)
+			cloth["collar"] = wool.call(Color("cdbf9f"), inner)
+		"kosode":
+			cloth["top_long"] = wool.call(top, top.darkened(0.45), {"color_in": inner, "open_front": 0.6})
+			cloth["tunic_short"] = wool.call(top, top.darkened(0.45))
+			cloth["collar"] = wool.call(top.darkened(0.35), inner)
 	match look.bottom:
 		"pants":
-			cloth["pants"] = {"color_a": bot, "color_c": bot.darkened(0.25)}
+			cloth["pants"] = wool.call(bot, bot.darkened(0.25))
 		"slim":
-			cloth["pants_slim"] = {"color_a": bot, "color_c": bot.darkened(0.15)}
+			cloth["pants_slim"] = wool.call(bot, bot.darkened(0.15))
+		"wraps":
+			cloth["pants_slim"] = wool.call(bot, bot.darkened(0.15))
+			cloth["wraps"] = wool.call(Color("a3947a"), Color("7d705a"), {"pattern": 2.0})
 		"hakama":
-			cloth["hakama"] = {"color_a": bot, "color_c": bot.darkened(0.3)}
-			cloth["pants_slim"] = {"color_a": bot.darkened(0.4), "color_c": bot.darkened(0.4)}
-	cloth[look.shoes] = {"color_a": shoe, "color_c": Color("d9cfba") if look.shoes == "shoes" else shoe.darkened(0.5)}
-	match look.extra:
-		"scarf":
-			cloth["scarf"] = {"color_a": ext}
-			cloth.erase("hood")
-			cloth.erase("collar")
+			cloth["hakama"] = wool.call(bot, bot.darkened(0.3))
+			cloth["pants_slim"] = wool.call(bot.darkened(0.4), bot.darkened(0.4))
+			skirts = false
+	if skirts:
+		if look.top != "plate":
+			cloth["belt_over"] = leather.call(hide)
+	else:
+		for k in ["tunic", "tunic_short", "tabard", "mail_skirt", "faulds"]:
+			cloth.erase(k)
+		cloth["belt"] = wool.call(top.darkened(0.5), top.darkened(0.5))
+	cloth["shoes" if look.shoes == "shoes" else "boots"] = leather.call(shoe.lerp(hide, 0.45))
+	if look.shoes == "greaves":
+		cloth["greaves"] = steel.call()
+		cloth["kneecaps"] = steel.call()
+	if look.arms == "bracers":
+		cloth["bracers"] = leather.call(hide.lightened(0.05))
+	if look.arms == "full":
+		cloth["bracers"] = steel.call()
+	if look.arms in ["shoulders", "full"]:
+		cloth["pauldrons"] = steel.call()
+	if look.cape == "cape":
+		cloth["cape"] = wool.call(cape, cape.darkened(0.3))
+	if look.cape == "mantle" or look.head == "hood":
+		cloth["mantle"] = wool.call(cape, cape.darkened(0.3))
+	var covered := false
+	match look.head:
 		"headband":
-			cloth["headband"] = {"color_a": ext}
-		"belt":
-			cloth["belt"] = {"color_a": ext}
+			cloth["headband"] = wool.call(ext, ext)
+		"hood":
+			cloth["hood_up"] = wool.call(cape, cape.darkened(0.3))
+			covered = true
+		"coif":
+			cloth["coif"] = mail.call()
+			covered = true
+		"helm":
+			cloth["coif"] = mail.call()
+			cloth["helm"] = steel.call({"color_c": Color("8a7142")})
+			covered = true
+		"kettle":
+			cloth["coif"] = wool.call(Color("b3a88e"), Color("8f8671"), {"pattern": 4.0})
+			cloth["kettle"] = steel.call()
+			covered = true
+	if look.extra == "scarf":
+		cloth["scarf"] = wool.call(ext, ext)
+		cloth.erase("collar")
+	if look.beard == "full" and look.sex == "male":
+		show["beard"] = 1
+	if not covered or look.head == "hood": # sob malha ou elmo o cabelo não aparece
+		show["hair_" + ("buzz" if covered else look.hair)] = 1
+	var glove: bool = look.arms in ["gloves", "full"]
+	swaying.clear()
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		var n := String(mi.name)
 		mi.extra_cull_margin = 1.0
 		if cloth.has(n):
 			var d: Dictionary = cloth[n]
-			if not d.has("color_b"):
-				d["color_b"] = d.color_a
-			if not d.has("color_c"):
-				d["color_c"] = d.color_a
+			d["rest_uv"] = 1.0
+			if skirts and n in ["top_long", "top_vest", "cuirass"]:
+				d["cut_y"] = rest.Hips.y + 0.07
 			mi.material_override = Mats.make("cloth", d)
+			if SWAY.has(n):
+				var v: Array = SWAY[n]
+				mi.material_override.set_shader_parameter("sway_top", v[0] * k_size)
+				mi.material_override.set_shader_parameter("sway_len", v[1] * k_size)
+				swaying.append([mi.material_override, v[2]])
 		elif show.has(n):
 			if n.begins_with("skin"):
 				mi.material_override = Mats.make("skin", {"color_a": skin, "lip_color": Color(0.80, 0.42, 0.38), "brow_color": hair.darkened(0.25), "is_face": 1.0 if n == "skin_head" else 0.0,
-					"glove": 1.0 if look.extra == "gloves" and n == "skin_hands" else 0.0, "glove_color": ext, "face": load("res://assets/characters/face_%s.png" % look.sex)})
+					"beard_tex": load("res://assets/characters/beard_%s.png" % look.sex), "beard": {"stubble": 0.55, "full": 0.9}.get(look.beard, 0.0) if look.sex == "male" else 0.0,
+					"glove": 1.0 if glove and n == "skin_hands" else 0.0, "glove_color": hide, "face": load("res://assets/characters/face_%s.png" % look.sex)})
 			elif n == "eyes":
 				mi.material_override = Mats.make("eye")
 			elif n == "lashes":
@@ -149,15 +250,39 @@ func _dress(body: Node3D, look: Dictionary) -> void:
 		else:
 			mi.queue_free()
 		if mi.material_override is ShaderMaterial:
-			mi.material_override.set_shader_parameter("fill", 2.2)
-			mi.material_override.set_shader_parameter("gain", 1.35)
-			mi.material_override.set_shader_parameter("rim_amount", 0.6)
+			mi.material_override.set_shader_parameter("fill", 2.0)
+			mi.material_override.set_shader_parameter("gain", 1.25)
+			mi.material_override.set_shader_parameter("rim_amount", 0.5)
+
+
+static func _with(d: Dictionary, x: Dictionary) -> Dictionary:
+	d.merge(x, true)
+	return d
+
+
+## Volta à guarda do zero: começo de assalto, sem se levantar da queda.
+func reset() -> void:
+	pose = {}
+	pose_v = {}
+	key = ""
+	feet_ready = false
+	moved_ok = false
+	rebound = 0.0
+	sink = 0.0
+	meet = Vector3.ZERO
+	for s in [lean, jolt_h, jolt_c, jolt_b, drape]:
+		s[0] = Vector3.ZERO
+		s[1] = Vector3.ZERO
 
 
 # ---------------------------------------------------------------- animação
 
 func _stance() -> Dictionary:
-	return Poses.REST if calm else Poses.STANCE[build.style]
+	if calm:
+		return Poses.REST
+	var st := Poses.stance(cls, build.style)
+	st.two = 1.0 if two_hands else 0.0
+	return st
 
 
 static func ease_out(t: float) -> float:
@@ -170,109 +295,245 @@ static func ease_io(t: float) -> float:
 	return t * t * (3.0 - 2.0 * t)
 
 
+## Golpe inteiro numa linha do tempo: arma, dispara do chão para a ponta, atravessa e volta à guarda.
+func _swing(o: Sim.Fighter, st: Dictionary, t: float) -> Array:
+	var a: Array = Poses.ATK[cls][o.attack]
+	var r: Dictionary = Poses.RHYTHM[cls]
+	var w := float(o.wind)
+	var p0 := Poses.over(st, a[0])
+	var p1 := Poses.over(st, a[1])
+	var p2 := Poses.over(st, a[2])
+	var c := w - 0.4
+	var s0: float = w * r.start
+	var len := maxf(1.0, o.rec * r.follow)
+	var fstep := 0.0
+	var pose_: Dictionary
+	if t < c:
+		# carrega: quadril primeiro; perto do fim a lâmina passa um pouco do ponto
+		var q := minf(t / s0, 1.0)
+		pose_ = Poses.mix_parts(st, p0, ease_io(q * 1.25), ease_io(q * 1.10), ease_io(q), ease_io(q) + 0.05 * sin(PI * clampf(q * 1.6 - 0.6, 0.0, 1.0)))
+		# solta: pé e quadril saem antes, o peito vem atrás e a lâmina chega por último
+		var lead := w * 0.26
+		if t > s0 - lead:
+			var u := (t - s0 + lead) / (c - s0 + lead)
+			var uc := (t - s0 + lead * 0.55) / (c - s0 + lead * 0.55)
+			var um := maxf(0.0, (t - s0) / maxf(0.5, c - s0))
+			var e: float = pow(um, r.pow)
+			pose_ = Poses.mix_parts(pose_, p1, ease_io(u), ease_io(uc), e, maxf(0.0, e - r.drag * sin(PI * um)))
+			fstep = ease_io(u * 1.1)
+	elif t < c + len:
+		var q := (t - c) / len
+		if rebound > 0.0:
+			# aço parado no aço: a lâmina volta em vez de atravessar
+			pose_ = Poses.mix(p1, p0, 0.30 * ease_out(q * 1.6) * rebound)
+		else:
+			pose_ = Poses.mix_parts(p1, p2, ease_io(q), ease_io(q * 1.05), ease_out(q), ease_out(q * 1.1))
+		fstep = 1.0
+	else:
+		var q := (t - c - len) / maxf(1.0, o.dur - c - len)
+		var from := Poses.mix(p1, p0, 0.30 * rebound) if rebound > 0.0 else p2
+		# recupera a base primeiro, a arma vem atrás
+		pose_ = Poses.mix_parts(from, st, ease_io(q * 1.2), ease_io(q * 1.1), ease_io(q), ease_io(q * 0.95 + 0.05 * q))
+		fstep = 1.0 - ease_io(q)
+	return [pose_, fstep * float(r.step[o.attack])]
+
+
 ## Chama uma vez por quadro. frac: fração do próximo passo da lógica (0..1).
 func animate(o: Sim.Fighter, intro: float, delta: float, frac := 0.0) -> void:
 	time += delta
 	var tired := 1.0 - o.stamina / 100.0
 	breath += delta * lerpf(1.5, 5.2, tired)
-	kick = move_toward(kick, 0.0, delta * 4.0)
+	var r: Dictionary = Poses.RHYTHM[cls]
 	var st := _stance()
-	var k := "%d%s%s" % [o.state, o.attack if o.state == Sim.St.ATTACK else "", "l" if o.guard_low and o.state == Sim.St.BLOCK else ""]
-	if (o.state == Sim.St.ATTACK or o.state == Sim.St.DODGE) and o.t <= 1:
+	var k := "%d%s" % [o.state, o.attack if o.state == Sim.St.ATTACK else ""]
+	if o.state == Sim.St.BLOCK:
+		k += "low" if o.guard_low else incoming
+	if (o.state == Sim.St.ATTACK or o.state == Sim.St.DODGE) and o.t < last_t:
 		k += "*"
-	var changed := k.trim_suffix("*") != key or (k.ends_with("*") and blend_t > 0.1)
+	last_t = o.t
+	var changed := k.trim_suffix("*") != key or k.ends_with("*")
 	key = k.trim_suffix("*")
-	if changed or pose.is_empty():
-		snap = pose.duplicate() if not pose.is_empty() else st.duplicate()
-		blend_t = 0.0
-		blend_dur = {Sim.St.IDLE: 0.22, Sim.St.BLOCK: 0.085, Sim.St.STAGGER: 0.10, Sim.St.HURT: 0.09, Sim.St.DODGE: 0.10, Sim.St.WIN: 0.8, Sim.St.DEAD: 0.12}.get(o.state, 0.1)
-	blend_t += delta
+	if changed and o.t <= 2:
+		rebound = 0.0
 	var t := o.t + frac
 	var target := st
-	var two: float = 1.0 if o.stats.get("two_hands", false) else st.two
-	if calm:
-		two = 0.0
-	st = Poses.over(st, {"two": two})
 	var fstep := 0.0
+	var hold := "two" if two_hands else "one"
 	match o.state:
 		Sim.St.IDLE:
-			target = st
 			if intro < 1.0:
 				target = Poses.mix(Poses.over(st, Poses.VICTORY), st, ease_io(intro))
 		Sim.St.ATTACK:
-			var a: Array = Poses.ATK[o.attack]
-			var w := float(o.wind)
-			var p0 := Poses.over(st, a[0])
-			var p1 := Poses.over(st, a[1])
-			var p2 := Poses.over(st, a[2])
-			var c := w - 0.4
-			if t < w * 0.62:
-				target = p0
-				blend_dur = w * 0.62 / 60.0
-			elif t < w * 0.80:
-				target = Poses.mix(p0, p1, -0.06 * ease_io((t - w * 0.62) / (w * 0.18)))
-			elif t < c:
-				var q := (t - w * 0.80) / (c - w * 0.80)
-				target = Poses.mix(p0, p1, q * q)
-				fstep = q
-			elif t < c + o.rec * 0.32:
-				target = Poses.mix(p1, p2, ease_out((t - c) / (o.rec * 0.32)))
-				fstep = 1.0
-			else:
-				var q2 := ease_io((t - c - o.rec * 0.32) / maxf(1.0, o.dur - c - o.rec * 0.32))
-				target = Poses.mix(p2, st, q2)
-				fstep = 1.0 - q2
-			fstep *= Poses.STEP[o.attack]
+			var sw := _swing(o, st, t)
+			target = sw[0]
+			fstep = sw[1]
 		Sim.St.BLOCK:
-			target = Poses.over(st, Poses.BLOCK_LOW if o.guard_low else Poses.BLOCK_HIGH)
+			target = Poses.over(st, Poses.PARRY_LOW if o.guard_low else Poses.PARRY[hold][incoming if incoming != "low" else ""])
 		Sim.St.STAGGER:
-			var q3 := t / maxf(1.0, o.dur)
-			target = Poses.mix(Poses.over(st, Poses.STAGGER), st, ease_io((q3 - 0.55) / 0.45))
+			target = Poses.mix(Poses.over(st, Poses.STAGGER[hold]), st, ease_io((t / maxf(1.0, o.dur) - 0.45) / 0.55))
 		Sim.St.HURT:
-			var h: Dictionary = Poses.HURT_LEG if o.leg_wound and not o.arm_wound else Poses.HURT_ARM
-			target = Poses.mix(Poses.over(st, h), st, ease_io((t / maxf(1.0, o.dur) - 0.6) / 0.4))
+			target = Poses.mix(Poses.over(st, Poses.HURT.get(o.hurt_by, Poses.HURT.side)), st, ease_io((t / maxf(1.0, o.dur) - 0.5) / 0.5))
 		Sim.St.DODGE:
-			var d: Dictionary = Poses.DODGE_SIDE
-			if o.dodge_dir.x < 0.0:
-				d = Poses.DODGE_BACK
-			elif o.dodge_dir.x > 0.5:
-				d = Poses.DODGE_FWD
-			target = Poses.mix(Poses.over(st, d), st, ease_io((t / maxf(1.0, o.dur) - 0.6) / 0.4))
+			var d: Dictionary = Poses.DODGE["back" if o.dodge_dir.x < 0.0 else ("fwd" if o.dodge_dir.x > 0.5 else "side")]
+			var q := clampf(t / maxf(1.0, o.dur), 0.0, 1.0)
+			target = Poses.mix(st, Poses.over(st, d), ease_io(q / 0.22) * (1.0 - ease_io((q - 0.55) / 0.45)))
 			if o.dodge_dir.y != 0.0:
-				target = target.duplicate()
-				target.ch += Vector3(0, 0, o.dodge_dir.y * o.facing * 0.28 * sin(PI * clampf(t / o.dur, 0, 1)))
+				target.ch += Vector3(0, 0.25 * o.dodge_dir.y * o.facing * sin(PI * q), o.dodge_dir.y * o.facing * 0.26 * sin(PI * q))
+				target.hip += Vector3(0.05 * o.dodge_dir.y * o.facing * sin(PI * q), 0, 0)
 		Sim.St.WIN:
-			target = Poses.over(st, Poses.VICTORY)
+			target = Poses.mix(st, Poses.over(st, Poses.VICTORY), ease_io(t / 50.0))
 		Sim.St.DEAD:
 			var dk: Array = Poses.DEATH_BACK if o.death == "side" or o.death == "thrust" else Poses.DEATH_FWD
-			var r := Poses.over(st, {"two": 0.0})
-			var d0 := Poses.over(r, dk[0])
-			var d1 := Poses.over(r, dk[1])
-			target = Poses.mix(r, d0, ease_out(t / 24.0)) if t < 24.0 else Poses.mix(d0, d1, pow(clampf((t - 24.0) / 26.0, 0, 1), 2.0))
-	pose = Poses.mix(snap, target, ease_out(blend_t / maxf(blend_dur, 0.01)) if o.state != Sim.St.ATTACK else ease_io(blend_t / maxf(blend_dur, 0.01)))
+			var rp := Poses.over(st, {"two": 0.0})
+			var d0 := Poses.over(rp, dk[0])
+			var d1 := Poses.over(rp, dk[1])
+			target = Poses.mix(rp, d0, ease_out(t / 24.0)) if t < 24.0 else Poses.mix(d0, d1, pow(clampf((t - 24.0) / 26.0, 0, 1), 2.0))
+	_carry(target, changed, delta, float(SETTLE.get(o.state, 16.0)) * float(r.settle))
 	var live: bool = o.state != Sim.St.DEAD
 	var p := pose.duplicate()
 	if live:
-		var br := sin(breath)
-		var amp := lerpf(0.006, 0.020, tired)
-		p.hip += Vector3(0, br * amp * 0.5, 0)
-		p.ch += Vector3(br * amp * 1.6 + tired * 0.10, 0, 0)
-		p.h += Vector3(0, br * amp - tired * 0.05, 0)
-		if o.arm_wound and o.state == Sim.St.IDLE:
-			p.h += Vector3(0, -0.07, -0.03)
-		if o.leg_wound:
-			p.hip += Vector3(0.02, -0.04, 0)
-			p.ch += Vector3(0.05, 0, 0.06)
-		if kick > 0.0:
-			p.h += Vector3(0, 0.02, -0.11) * kick
-			p.ch += Vector3(-0.10, 0, 0) * kick
+		_life(o, p, r, tired, delta)
 	_feet(o, p, fstep, delta, live)
-	_solve(p, live)
+	_solve(p, live, delta)
 	_place_sword(o, p, t, delta)
+	_cloth(delta, live)
 
 
-func impact(k: float) -> void:
-	kick = clampf(k, 0.0, 1.2)
+## Transição sem corte: a diferença entre a pose atual e a nova some em curva, levando junto a velocidade que o corpo tinha.
+func _carry(target: Dictionary, changed: bool, delta: float, w: float) -> void:
+	var tq := Poses.blade_q(target)
+	if pose.is_empty():
+		pose = target.duplicate()
+		pose_q = tq
+		off.clear()
+		return
+	if changed:
+		off.clear()
+		for k in CHANNELS:
+			off[k] = [pose[k] - target[k], pose_v.get(k, pose[k] * 0.0)]
+		var dq := pose_q * tq.inverse()
+		if dq.w < 0.0:
+			dq = -dq
+		off["q"] = [dq.get_axis() * dq.get_angle() if dq.get_angle() > 0.0001 else Vector3.ZERO, blade_v]
+		off_t = 0.0
+	off_t += delta
+	var out := target.duplicate()
+	var q := tq
+	if not off.is_empty():
+		var e := exp(-w * off_t)
+		for k in off:
+			var x: Variant = (off[k][0] + (off[k][1] + off[k][0] * w) * off_t) * e
+			if k == "q":
+				var a: Vector3 = x
+				if a.length() > 0.0005:
+					q = Quaternion(a.normalized(), a.length()) * tq
+			else:
+				out[k] = target[k] + x
+		if w * off_t > 9.0:
+			off.clear()
+	if delta > 0.0001:
+		for k in CHANNELS:
+			var v: Variant = (out[k] - pose[k]) / delta
+			pose_v[k] = v.limit_length(6.0) if v is Vector3 else clampf(v, -8.0, 8.0)
+		var d := q * pose_q.inverse()
+		if d.w < 0.0:
+			d = -d
+		blade_v = (d.get_axis() * d.get_angle() / delta).limit_length(14.0) if d.get_angle() > 0.0001 else Vector3.ZERO
+	pose_q = q
+	out.b = q * Vector3.UP
+	out.e = q * Vector3.RIGHT
+	pose = out
+
+
+## Mola com inércia: valor, velocidade.
+static func _spring(s: Array, target: Vector3, w: float, z: float, dt: float) -> void:
+	var n := maxi(1, ceili(dt / 0.012))
+	var h := dt / n
+	for i in n:
+		s[1] += ((target - s[0]) * w * w - s[1] * 2.0 * z * w) * h
+		s[0] += s[1] * h
+
+
+## O que nunca fica parado: respiração, balanço da guarda, peso nos passos, solavancos.
+func _life(o: Sim.Fighter, p: Dictionary, r: Dictionary, tired: float, delta: float) -> void:
+	var guard: float = 1.0 if o.state == Sim.St.IDLE else (0.4 if o.state == Sim.St.BLOCK else 0.0)
+	alive = lerpf(alive, guard, 1.0 - exp(-9.0 * delta))
+	var br := sin(breath)
+	var amp := lerpf(0.006, 0.020, tired)
+	p.hip += Vector3(0, br * amp * 0.5, 0)
+	p.ch += Vector3(br * amp * 1.6 + tired * 0.11, 0, 0)
+	p.h += Vector3(0, sin(breath - 0.5) * amp - tired * 0.05, 0)
+	p.o += Vector3(0, sin(breath - 0.7) * amp - tired * 0.04, 0)
+	# balanço da guarda: o peso troca de pé e a arma acompanha com atraso
+	var a: float = r.sway * alive * (0.5 if calm else 1.0)
+	var c: float = time * r.pace
+	p.hip += Vector3(sin(c) * a * 1.5, -absf(sin(c)) * a * 0.6, sin(c * 0.5 + 0.8) * a * 1.6)
+	p.hr += Vector3(0, sin(c) * a * 2.2, 0)
+	p.ch += Vector3(sin(c * 0.5) * a, -sin(c - 0.4) * a * 2.4, sin(c) * a * 1.2)
+	p.h += Vector3(sin(c - 0.7) * a * 1.4, sin(c * 2.0 - 0.6) * a * 0.9, cos(c * 0.5 - 0.6) * a * 1.4)
+	p.o += Vector3(sin(c - 1.1) * a, sin(c * 2.0 - 1.2) * a, 0)
+	p.b = (p.b + Vector3(sin(c - 1.1) * a * 2.6, sin(c * 1.3 - 0.9) * a * 2.4, 0)).normalized()
+	# velocidade real do corpo, no espaço dele
+	var v := Vector3.ZERO
+	if delta > 0.0001 and moved_ok:
+		v = global_transform.basis.inverse() * ((global_position - last_pos) / delta)
+		v = v.limit_length(4.0)
+	last_pos = global_position
+	moved_ok = true
+	_spring(lean, v, 11.0, 0.75, delta)
+	var l: Vector3 = lean[0]
+	var push: Vector3 = lean[1] / 11.0 # quanto o corpo ainda está acelerando
+	p.ch += Vector3(clampf(l.z * 0.055 + push.z * 0.05, -0.20, 0.22), 0, clampf(-l.x * 0.05, -0.12, 0.12))
+	p.hip += Vector3(0, -absf(l.z) * 0.010, clampf(l.z * 0.012, -0.03, 0.03))
+	p.h += Vector3(-push.x * 0.012, 0, clampf(-push.z * 0.030, -0.07, 0.07))
+	# passo: o quadril desce e vai para o pé de apoio
+	for i in 2:
+		if foot_t[i] < 1.0:
+			var lift := sin(PI * foot_t[i])
+			var side := -1.0 if i == 0 else 1.0
+			p.hip += Vector3(side * 0.022 * lift, 0.012 * lift - 0.006, 0)
+			p.hr += Vector3(0, -side * 0.07 * lift, side * 0.025 * lift)
+			p.ch += Vector3(0, side * 0.05 * lift, 0)
+	if o.arm_wound and o.state == Sim.St.IDLE:
+		p.h += Vector3(0, -0.07, -0.03)
+	if o.leg_wound:
+		p.hip += Vector3(0.02, -0.04, 0)
+		p.ch += Vector3(0.05, 0, 0.06)
+	# solavanco de impacto
+	_spring(jolt_h, Vector3.ZERO, 24.0, 0.42, delta)
+	_spring(jolt_c, Vector3.ZERO, 17.0, 0.45, delta)
+	_spring(jolt_b, Vector3.ZERO, 30.0, 0.30, delta)
+	p.h += jolt_h[0] + meet
+	meet *= exp(-9.0 * delta)
+	p.hip += Vector3(jolt_h[0].x, 0.0, jolt_h[0].z) * 0.35
+	p.ch += jolt_c[0]
+	p.b = (p.b + jolt_b[0]).normalized()
+
+
+## Pancada recebida. dir no espaço do personagem (para onde a força empurra).
+func impact(k: float, dir := Vector3(0, 0, -1), body := false) -> void:
+	k = clampf(k, 0.0, 1.6)
+	jolt_h[1] += dir * 1.9 * k + Vector3(0, -0.3 * k, 0)
+	jolt_b[1] += Vector3(dir.x, dir.y + 0.4, dir.z) * 5.0 * k # a lâmina vibra
+	jolt_c[1] += Vector3(dir.z * 1.3 - dir.y * 1.0, dir.x * -1.6, dir.x * 1.0) * k * (3.0 if body else 1.0)
+
+
+## Encosta uma lâmina na outra: v é o quanto falta, em coordenadas do mundo.
+func touch(v: Vector3) -> void:
+	meet = (global_transform.basis.inverse() * v).limit_length(0.16)
+
+
+func _cloth(delta: float, live: bool) -> void:
+	if swaying.is_empty():
+		return
+	var l: Vector3 = lean[0] if live else Vector3.ZERO
+	var twist: float = pose_v.get("ch", Vector3.ZERO).y if live else 0.0
+	var wind := Vector3(sin(time * 1.1) * 0.02, 0, -0.025 - 0.02 * sin(time * 1.7 + 1.0)) if live else Vector3.ZERO
+	var want := Vector3(-l.x * 0.10 - twist * 0.030, 0, -l.z * 0.13) + wind
+	want.z = minf(want.z, 0.04) # recuando, o pano encosta na perna em vez de atravessar
+	_spring(drape, want.limit_length(0.34), 7.0, 0.34, minf(delta, 0.05))
+	for m in swaying:
+		m[0].set_shader_parameter("sway", drape[0] * m[1])
 
 
 func _feet(o: Sim.Fighter, p: Dictionary, fstep: float, delta: float, live: bool) -> void:
@@ -292,13 +553,15 @@ func _feet(o: Sim.Fighter, p: Dictionary, fstep: float, delta: float, live: bool
 			foot_lift[i] = 0.0
 			foot_t[i] = 1.0
 		return
-	var root_v := Vector3(o.vel, 0, 0) * 60.0
+	# velocidade medida do corpo: vale também para a investida e a esquiva
+	var root_v: Vector3 = global_transform.basis * (lean[0] as Vector3)
+	root_v.y = 0.0
 	var quick := o.state == Sim.St.DODGE or o.state == Sim.St.ATTACK
 	for i in 2:
 		var want: Vector3 = global_transform * home[i] + root_v * 0.10
 		want.y = global_position.y
 		if foot_t[i] < 1.0:
-			foot_t[i] = minf(1.0, foot_t[i] + delta / (0.11 if quick else 0.17))
+			foot_t[i] = minf(1.0, foot_t[i] + delta / (0.12 if quick else lerpf(0.20, 0.145, clampf(root_v.length() / 1.6, 0.0, 1.0))))
 			var q := ease_io(foot_t[i])
 			foot[i] = foot_from[i].lerp(want, q)
 			foot_lift[i] = sin(PI * foot_t[i]) * (0.05 if quick else 0.065)
@@ -307,18 +570,25 @@ func _feet(o: Sim.Fighter, p: Dictionary, fstep: float, delta: float, live: bool
 		else:
 			foot_lift[i] = 0.0
 			var err: float = foot[i].distance_to(want)
-			if err > (0.10 if quick else 0.16) and (foot_t[1 - i] >= 1.0 or err > 0.34):
+			if err > (0.10 if quick else 0.13) and (foot_t[1 - i] >= 1.0 or err > 0.40 or (quick and foot_t[1 - i] > 0.55)):
 				var other: float = foot[1 - i].distance_to(global_transform * home[1 - i] + root_v * 0.10)
 				if err >= other or foot_t[1 - i] < 1.0:
 					foot_from[i] = foot[i]
 					foot_t[i] = 0.0
 	# nunca deixa o pé para trás demais
+	# nem estica a perna além do que o quadril alcança: aí o pé arrasta em vez de o corpo sentar
+	var leg: float = (rest.LoLegL - rest.UpLegL).length() + (rest.FootL - rest.LoLegL).length()
+	var hb := _euler(p.hr)
 	for i in 2:
+		var j: Vector3 = hb * (rest[["UpLegL", "UpLegR"][i]] - rest.Hips)
+		j = Vector3(j.x + p.hip.x, 0, j.z + p.hip.z)
+		var up: float = rest.UpLegL.y + (p.hip.y - 0.07) * k_size - rest.FootL.y
+		var far := sqrt(maxf(0.04, leg * leg * 0.96 - up * up))
 		var l: Vector3 = inv * foot[i]
-		var off: Vector3 = l - home[i]
+		var off: Vector3 = l - j
 		off.y = 0
-		if off.length() > 0.62:
-			foot[i] = global_transform * (home[i] + off.limit_length(0.62))
+		if off.length() > far:
+			foot[i] = global_transform * (j + off.limit_length(far))
 
 
 static func _frame(d: Vector3, n: Vector3) -> Basis:
@@ -363,7 +633,7 @@ func _euler(v: Vector3) -> Basis:
 	return Basis(Vector3.UP, v.y) * Basis(Vector3.RIGHT, v.x) * Basis(Vector3.BACK, v.z)
 
 
-func _solve(p: Dictionary, live: bool) -> void:
+func _solve(p: Dictionary, live: bool, delta: float) -> void:
 	var inv := global_transform.affine_inverse()
 	var hipb := _euler(p.hr)
 	bones.Hips = hipb
@@ -378,14 +648,17 @@ func _solve(p: Dictionary, live: bool) -> void:
 		ft.append(l)
 	# abaixa o quadril se a perna não alcança
 	var leg: float = (rest.LoLegL - rest.UpLegL).length() + (rest.FootL - rest.LoLegL).length()
+	var need := 0.0
 	if live:
 		for i in 2:
 			var jn: String = ["UpLegL", "UpLegR"][i]
 			var j: Vector3 = hp + hipb * (rest[jn] - rest.Hips)
 			var hz := Vector2(j.x - ft[i].x, j.z - ft[i].z).length()
 			var maxy: float = ft[i].y + sqrt(maxf(0.05, pow(leg * 0.985, 2) - hz * hz))
-			if j.y > maxy:
-				hp.y -= j.y - maxy
+			need = maxf(need, j.y - maxy)
+	# desce e sobe com amortecimento, nunca de um quadro para o outro
+	sink = lerpf(sink, minf(need, 0.16), 1.0 - exp(-(20.0 if need > sink else 9.0) * delta))
+	hp.y -= sink
 	pos.Hips = hp
 	var chb := _euler(p.ch)
 	bones.Spine = Basis(hipb.get_rotation_quaternion().slerp(chb.get_rotation_quaternion(), 0.5))

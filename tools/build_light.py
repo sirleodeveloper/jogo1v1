@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Calcula a luz refletida e a oclusão dos cenários e grava em assets/light/*.bin.
-Radiosidade em voxels de 15 cm: cada face recebe a luz das lâmpadas (com sombra) e a devolve com a cor do material,
+Radiosidade em voxels de 15 cm: cada face recebe a luz do céu, do sol ou da lua e do fogo (com sombra) e a devolve com a cor do material,
 por 4 rebatidas. O jogo só lê o resultado, então o custo no celular é o de uma textura.
 Rode depois de mudar lâmpadas ou objetos. Precisa de numpy, scipy e godot."""
 import json, os, subprocess, sys, tempfile, zlib
@@ -13,7 +13,12 @@ V = 0.15
 LO = np.array([-16.5, -0.15, -16.5]); N = np.array([220, 56, 156])  # camada y=0 é o chão
 ORG = np.array([-14, 0, -13.0]); SIZE = np.array([28, 6.3, 16.1]); CELLS = (80, 18, 46); AO = (700, 402)
 D6 = np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], float)
-HAZE = np.array([0.020, 0.019, 0.020])  # claridade que sobra no ar da caverna
+
+
+def sky(d, S):
+    """luz do céu para um raio que escapou: mais clara no horizonte, mais fria no alto; para baixo, a névoa do chão"""
+    y = np.clip(d[..., 1:2], -1, 1); hi, lo = np.array(S["sky"][0]), np.array(S["sky"][1])
+    return np.where(y >= 0, lo + (hi - lo) * np.maximum(y, 0) ** .6, lo * .35)
 
 
 def sphere(n):
@@ -52,11 +57,11 @@ def direct(solid, lights, p, n, only=None):
     out = np.zeros((len(p), 3))
     for l in lights:
         if only is not None and l["live"] != only: continue
-        v = np.array(l["at"]) - p; r = np.linalg.norm(v, axis=1); u = v / r[:, None]
-        k = np.maximum(1 - (r / l["r"]) ** 4, 0) ** 2 * np.maximum(r, .1) ** -l["fall"]
-        if "to" in l:
-            to = np.array(l["to"]) / np.linalg.norm(l["to"]); cut = np.cos(np.radians(l["ang"]))
-            c = np.maximum(-(u @ to), cut); k = k * (1 - np.maximum(1e-4, (1 - c) / (1 - cut)))
+        if l["sun"]:
+            u = np.broadcast_to(-np.array(l["to"]) / np.linalg.norm(l["to"]), p.shape); r = np.full(len(p), 40.); k = np.ones(len(p))
+        else:
+            v = np.array(l["at"]) - p; r = np.linalg.norm(v, axis=1); u = v / r[:, None]
+            k = np.maximum(1 - (r / l["r"]) ** 4, 0) ** 2 * np.maximum(r, .1) ** -l["fall"]
         if n is not None: k = k * np.maximum((u * n).sum(1), 0)
         g = np.where(k > 1e-4)[0]
         vis = march(solid, p[g], u[g], np.maximum(r[g] - .35, .01)) < 0
@@ -100,7 +105,7 @@ def bake(job):
         H = np.where(hit >= 0, hit, 0); tot = np.zeros(hit.shape)
         for k in range(6):
             fi = face_i[H, k]; w = np.broadcast_to(ww[:, k], hit.shape) * (fi >= 0); R += B[fi] * w[..., None]; tot += w
-        R /= np.maximum(tot, 1e-6)[..., None]; R[hit < 0] = HAZE
+        R /= np.maximum(tot, 1e-6)[..., None]; R = np.where((hit < 0)[..., None], sky(dirs, S)[None], R)
         return R
     E = E0.copy(); own = A[fv]
     for b in range(4):
@@ -142,5 +147,5 @@ def bake(job):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as d:
         subprocess.run(["godot", "--headless", "--path", ROOT, "-s", "tools/dev/light_dump.gd", "--", d], check=True, capture_output=True, timeout=60)
-        with ProcessPoolExecutor(3) as ex:
-            for r in ex.map(bake, [(d, n) for n in ("clareira", "estrada", "pier")]): print(r, flush=True)
+        with ProcessPoolExecutor(4) as ex:
+            for r in ex.map(bake, [(d, n) for n in ("campo", "castelo", "vila", "floresta", "ruinas")]): print(r, flush=True)

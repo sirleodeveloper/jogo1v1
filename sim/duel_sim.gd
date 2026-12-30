@@ -63,12 +63,14 @@ class Fighter:
 	var wounds := 0
 	var wins := 0
 	var vel := 0.0
+	var want := 0.0 ## velocidade pedida; o corpo chega nela em poucos quadros
 	var push := 0.0
 	var prev := 0
 	var buf := ""
 	var buf_dir := 0
 	var buf_t := 0
 	var death := ""
+	var hurt_by := "" ## último golpe recebido, para a reação do corpo
 
 	func phase() -> String:
 		if state != St.ATTACK:
@@ -137,7 +139,7 @@ func reach_of(o: Fighter, atk: String) -> float:
 
 ## Distância em que o golpe ainda acerta contando o passo à frente.
 func threat(o: Fighter, atk: String) -> float:
-	return reach_of(o, atk) + ATTACKS[atk].lunge * 0.8
+	return reach_of(o, atk) + ATTACKS[atk].lunge * o.stats.lunge * 0.8
 
 
 func step(in_a: int, in_b: int) -> void:
@@ -227,7 +229,7 @@ func _update(i: int, now: int) -> void:
 		o.block_lock -= 1
 	o.x += o.push
 	o.push *= 0.84
-	o.vel = 0.0
+	o.want = 0.0
 	match o.state:
 		St.IDLE:
 			o.facing = 1 if e.x >= o.x else -1
@@ -262,10 +264,21 @@ func _update(i: int, now: int) -> void:
 		St.STAGGER, St.HURT:
 			if o.t >= o.dur:
 				_enter(o, St.IDLE)
+	_momentum(o)
 	if o.state != St.DODGE:
 		o.lane = move_toward(o.lane, 0.0, 0.035)
 	_regen(o, now)
 	o.x = clampf(o.x, -ARENA, ARENA)
+
+
+## O passo ganha e perde velocidade em 4 a 6 quadros; lâmina pesada demora um pouco mais.
+func _momentum(o: Fighter) -> void:
+	if o.state == St.DODGE:
+		o.vel = 0.0
+		return
+	var a: float = 0.034 * o.stats.accel * (1.0 if o.want != 0.0 else 1.35)
+	o.vel = move_toward(o.vel, o.want, a)
+	o.x += o.vel
 
 
 func _enter(o: Fighter, s: int, dur := 0) -> void:
@@ -285,8 +298,7 @@ func _walk(o: Fighter, now: int, k: float) -> void:
 		sp *= 0.72
 	if o.exhausted:
 		sp *= 0.85
-	o.vel = d * sp
-	o.x += o.vel
+	o.want = d * sp
 
 
 func _enter_block(o: Fighter, now: int) -> void:
@@ -356,7 +368,7 @@ func _update_attack(i: int, now: int) -> void:
 	var l0 := o.wind * 0.6
 	var l1 := float(o.wind + o.act * 0.5)
 	if o.t > l0 and o.t <= l1 and distance() > BODY_GAP + 0.12:
-		var lunge: float = a.lunge * (0.75 if o.leg_wound else 1.0)
+		var lunge: float = a.lunge * o.stats.lunge * (0.75 if o.leg_wound else 1.0)
 		o.x += o.facing * lunge / (l1 - l0)
 	if o.t == int(o.wind * 0.84):
 		events.append({"type": "whoosh", "who": i, "attack": o.attack})
@@ -418,7 +430,7 @@ func _regen(o: Fighter, now: int) -> void:
 	var r := 0.0
 	match o.state:
 		St.IDLE:
-			r = 0.52 if o.vel == 0.0 else 0.36
+			r = 0.52 if o.want == 0.0 else 0.36
 		St.BLOCK:
 			r = 0.10
 		St.HURT, St.STAGGER:
@@ -521,6 +533,7 @@ func _land(i: int) -> void:
 			events.append({"type": "block", "who": 1 - i, "attack": o.attack, "power": o.power})
 		return
 	# golpe limpo
+	e.hurt_by = o.attack
 	var sev := o.power
 	var why := "limpo"
 	if e.state == St.STAGGER:

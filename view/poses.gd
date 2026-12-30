@@ -1,49 +1,139 @@
 extends RefCounted
-## Poses de guarda, golpe e queda. Espaço do personagem: +Z = rival, +X = esquerda dele, metros.
+## Poses de guarda, golpe, defesa, reação e queda. Espaço do personagem: +Z = rival, +X = esquerda dele, metros.
 ## hip: deslocamento do quadril | hr: giro do quadril | ch: giro do peito (inclina, vira, tomba)
 ## fl/fr: pés | h: centro da pegada | b: direção da lâmina | e: direção do fio | o: mão livre | two: 1 = duas mãos
 
-const STANCE := {
-	"vento": {"hip": Vector3(0, -0.075, 0.0), "hr": Vector3(0, 0.45, 0), "ch": Vector3(0.10, 0.55, 0), "fl": Vector3(0.17, 0, -0.26), "fr": Vector3(-0.09, 0, 0.27), "yl": 1.0, "yr": 0.1,
-		"h": Vector3(-0.20, 1.00, 0.36), "b": Vector3(0.12, -0.34, 0.93), "e": Vector3(0, -1, -0.3), "o": Vector3(0.36, 1.08, -0.10), "two": 0.0},
-	"pedra": {"hip": Vector3(0, -0.12, 0.0), "hr": Vector3(0, -0.40, 0), "ch": Vector3(0.10, -0.42, 0), "fl": Vector3(0.13, 0, 0.28), "fr": Vector3(-0.17, 0, -0.28), "yl": -0.1, "yr": -0.9,
-		"h": Vector3(-0.20, 1.33, 0.20), "b": Vector3(-0.10, 0.93, -0.32), "e": Vector3(0, 0.3, 1), "o": Vector3.ZERO, "two": 1.0},
-	"rio": {"hip": Vector3(0, -0.08, 0.0), "hr": Vector3(0, 0.22, 0), "ch": Vector3(0.05, 0.20, 0), "fl": Vector3(0.12, 0, -0.24), "fr": Vector3(-0.10, 0, 0.24), "yl": 0.5, "yr": 0.0,
-		"h": Vector3(-0.03, 1.04, 0.40), "b": Vector3(0.03, 0.52, 0.84), "e": Vector3(0, -0.85, 0.5), "o": Vector3.ZERO, "two": 1.0},
-	"agulha": {"hip": Vector3(0, -0.10, -0.03), "hr": Vector3(0, 0.85, 0), "ch": Vector3(0.0, 1.05, 0), "fl": Vector3(0.10, 0, -0.32), "fr": Vector3(-0.04, 0, 0.30), "yl": 1.4, "yr": 0.0,
-		"h": Vector3(-0.10, 1.18, 0.52), "b": Vector3(0.03, 0.10, 0.99), "e": Vector3(0, -1, 0), "o": Vector3(0.22, 1.42, -0.42), "two": 0.0},
+## Uma guarda por categoria de arma. O estilo de luta ajusta por cima (ver stance()).
+const GUARD := {
+	# corpo fechado, mão livre à frente do peito, lâmina curta erguida
+	"curta": {"hip": Vector3(0, -0.075, 0.0), "hr": Vector3(0, 0.12, 0), "ch": Vector3(0.12, 0.10, 0), "fl": Vector3(0.14, 0, -0.20), "fr": Vector3(-0.11, 0, 0.22), "yl": 0.75, "yr": 0.0,
+		"h": Vector3(-0.24, 1.13, 0.27), "b": Vector3(0.10, 0.72, 0.68), "e": Vector3(0, -0.68, 0.72), "o": Vector3(0.17, 1.24, 0.30), "two": 0.0},
+	# três quartos, braço solto, lâmina atravessada, mão livre atrás da cintura
+	"curva": {"hip": Vector3(0, -0.065, -0.01), "hr": Vector3(0, 0.50, 0), "ch": Vector3(0.04, 0.55, 0), "fl": Vector3(0.13, 0, -0.27), "fr": Vector3(-0.07, 0, 0.26), "yl": 1.15, "yr": 0.05,
+		"h": Vector3(-0.21, 1.10, 0.42), "b": Vector3(0.34, 0.66, 0.66), "e": Vector3(-0.1, -0.66, 0.70), "o": Vector3(0.27, 1.00, -0.17), "two": 0.0},
+	# de lado, braço quase estendido, ponta sempre no rival
+	"ponta": {"hip": Vector3(0, -0.095, -0.03), "hr": Vector3(0, 0.80, 0), "ch": Vector3(0.0, 0.95, 0), "fl": Vector3(0.09, 0, -0.31), "fr": Vector3(-0.04, 0, 0.29), "yl": 1.35, "yr": 0.0,
+		"h": Vector3(-0.11, 1.15, 0.50), "b": Vector3(0.05, 0.16, 0.98), "e": Vector3(0, -1, 0.1), "o": Vector3(0.23, 1.34, -0.38), "two": 0.0},
+	# base larga, duas mãos, peso no meio
+	"duas": {"hip": Vector3(0, -0.10, 0.0), "hr": Vector3(0, 0.18, 0), "ch": Vector3(0.09, 0.10, 0), "fl": Vector3(0.16, 0, -0.27), "fr": Vector3(-0.13, 0, 0.27), "yl": 0.7, "yr": -0.05,
+		"h": Vector3(-0.05, 1.04, 0.36), "b": Vector3(0.05, 0.62, 0.78), "e": Vector3(0, -0.78, 0.62), "o": Vector3(0.2, 1.1, 0.2), "two": 1.0},
+}
+## Guarda alta de duas mãos: espada ao lado da cabeça, pé esquerdo à frente.
+const HIGH_GUARD := {"hip": Vector3(0, -0.13, 0.0), "hr": Vector3(0, -0.38, 0), "ch": Vector3(0.10, -0.40, 0), "fl": Vector3(0.14, 0, 0.29), "fr": Vector3(-0.18, 0, -0.29), "yl": -0.1, "yr": -0.9,
+	"h": Vector3(-0.20, 1.33, 0.18), "b": Vector3(-0.10, 0.92, -0.36), "e": Vector3(0, 0.36, 0.92)}
+
+## Golpes: [armado, contato, final]. Cada categoria gera a força de um jeito.
+const ATK := {
+	"curta": {
+		"over": [
+			{"hip": Vector3(0, -0.05, -0.05), "hr": Vector3(0, -0.10, 0), "ch": Vector3(-0.06, -0.38, 0.04), "h": Vector3(-0.31, 1.58, 0.00), "b": Vector3(0.05, 0.72, -0.69), "e": Vector3(0, 0.69, 0.72), "o": Vector3(0.22, 1.27, 0.36)},
+			{"hip": Vector3(0, -0.15, 0.11), "hr": Vector3(0, 0.35, 0), "ch": Vector3(0.30, 0.50, 0), "h": Vector3(-0.13, 1.26, 0.58), "b": Vector3(0.04, 0.10, 0.99), "e": Vector3(0, -1, 0.1), "o": Vector3(0.24, 1.14, 0.04)},
+			{"hip": Vector3(0, -0.18, 0.11), "hr": Vector3(0, 0.45, 0), "ch": Vector3(0.42, 0.66, 0), "h": Vector3(0.05, 0.92, 0.45), "b": Vector3(0.38, -0.58, 0.72), "e": Vector3(0.1, -0.8, -0.6), "o": Vector3(0.28, 1.08, -0.06)}],
+		"side": [
+			{"hip": Vector3(0, -0.08, -0.05), "hr": Vector3(0, -0.28, 0), "ch": Vector3(0.05, -0.62, 0.03), "h": Vector3(-0.44, 1.28, 0.00), "b": Vector3(-0.36, 0.62, -0.70), "e": Vector3(-0.75, 0.2, 0.62), "o": Vector3(0.20, 1.20, 0.36)},
+			{"hip": Vector3(0, -0.12, 0.10), "hr": Vector3(0, 0.30, 0), "ch": Vector3(0.16, 0.45, 0), "h": Vector3(-0.12, 1.21, 0.57), "b": Vector3(-0.05, 0.04, 1.0), "e": Vector3(1, -0.1, 0), "o": Vector3(0.24, 1.14, 0.08)},
+			{"hip": Vector3(0, -0.12, 0.09), "hr": Vector3(0, 0.45, 0), "ch": Vector3(0.18, 0.78, 0), "h": Vector3(0.20, 1.12, 0.42), "b": Vector3(0.80, 0.10, 0.58), "e": Vector3(0.6, -0.1, -0.8), "o": Vector3(0.30, 1.10, -0.08)}],
+		"thrust": [
+			{"hip": Vector3(0, -0.12, -0.10), "hr": Vector3(0, -0.10, 0), "ch": Vector3(0.10, -0.42, 0), "h": Vector3(-0.30, 1.04, -0.08), "b": Vector3(0.12, 0.14, 0.98), "e": Vector3(0, -1, 0.1), "o": Vector3(0.16, 1.22, 0.40)},
+			{"hip": Vector3(0, -0.20, 0.18), "hr": Vector3(0, 0.55, 0), "ch": Vector3(0.24, 0.85, 0), "h": Vector3(-0.08, 1.20, 0.80), "b": Vector3(0.0, 0.08, 1.0), "e": Vector3(0, -1, 0), "o": Vector3(0.24, 1.08, -0.06)},
+			{"hip": Vector3(0, -0.19, 0.17), "hr": Vector3(0, 0.52, 0), "ch": Vector3(0.22, 0.80, 0), "h": Vector3(-0.10, 1.17, 0.72), "b": Vector3(0.02, 0.12, 1.0), "e": Vector3(0, -1, 0), "o": Vector3(0.24, 1.08, -0.02)}],
+		"low": [
+			{"hip": Vector3(0, -0.18, -0.03), "hr": Vector3(0, -0.28, 0), "ch": Vector3(0.24, -0.58, 0), "h": Vector3(-0.42, 1.04, 0.00), "b": Vector3(-0.50, 0.24, -0.83), "e": Vector3(-0.8, -0.1, 0.5), "o": Vector3(0.20, 1.14, 0.36)},
+			{"hip": Vector3(0, -0.32, 0.12), "hr": Vector3(0, 0.30, 0), "ch": Vector3(0.54, 0.46, 0), "h": Vector3(-0.10, 0.78, 0.60), "b": Vector3(-0.05, -0.36, 0.93), "e": Vector3(1, 0, 0), "o": Vector3(0.26, 1.02, 0.06)},
+			{"hip": Vector3(0, -0.28, 0.11), "hr": Vector3(0, 0.48, 0), "ch": Vector3(0.44, 0.80, 0), "h": Vector3(0.22, 0.82, 0.42), "b": Vector3(0.82, -0.10, 0.56), "e": Vector3(0.5, 0, -0.8), "o": Vector3(0.30, 1.02, -0.06)}]},
+	"curva": {
+		"over": [
+			{"hip": Vector3(0, -0.03, -0.07), "hr": Vector3(0, 0.05, 0), "ch": Vector3(-0.16, -0.40, 0.10), "h": Vector3(-0.30, 1.62, 0.02), "b": Vector3(-0.42, -0.05, -0.90), "e": Vector3(-0.1, 0.95, 0.1), "o": Vector3(0.36, 1.14, 0.12)},
+			{"hip": Vector3(0, -0.15, 0.12), "hr": Vector3(0, 0.45, 0), "ch": Vector3(0.30, 0.55, 0), "h": Vector3(-0.09, 1.29, 0.60), "b": Vector3(0.0, 0.18, 0.98), "e": Vector3(0.25, -0.95, 0.2), "o": Vector3(0.34, 1.00, -0.18)},
+			{"hip": Vector3(0, -0.18, 0.11), "hr": Vector3(0, 0.70, 0), "ch": Vector3(0.42, 1.05, 0.06), "h": Vector3(0.32, 0.90, 0.28), "b": Vector3(0.74, -0.58, -0.34), "e": Vector3(-0.2, -0.6, -0.8), "o": Vector3(0.30, 0.98, -0.30)}],
+		"side": [
+			{"hip": Vector3(0, -0.07, -0.07), "hr": Vector3(0, -0.20, 0), "ch": Vector3(-0.02, -0.75, 0.08), "h": Vector3(-0.47, 1.40, -0.10), "b": Vector3(-0.40, -0.10, -0.91), "e": Vector3(-0.9, 0.2, 0.3), "o": Vector3(0.36, 1.10, 0.20)},
+			{"hip": Vector3(0, -0.11, 0.10), "hr": Vector3(0, 0.45, 0), "ch": Vector3(0.14, 0.50, 0), "h": Vector3(-0.09, 1.24, 0.61), "b": Vector3(-0.08, 0.04, 1.0), "e": Vector3(1, -0.15, 0), "o": Vector3(0.36, 1.02, -0.16)},
+			{"hip": Vector3(0, -0.11, 0.08), "hr": Vector3(0, 0.75, 0), "ch": Vector3(0.12, 1.20, -0.04), "h": Vector3(0.42, 1.22, 0.18), "b": Vector3(0.62, 0.16, -0.77), "e": Vector3(-0.7, -0.1, -0.7), "o": Vector3(0.30, 1.00, -0.32)}],
+		"thrust": [
+			{"hip": Vector3(0, -0.12, -0.11), "hr": Vector3(0, 0.15, 0), "ch": Vector3(0.0, -0.15, 0), "h": Vector3(-0.30, 1.34, 0.04), "b": Vector3(0.16, 0.0, 0.99), "e": Vector3(0, 1, 0), "o": Vector3(0.32, 1.12, 0.18)},
+			{"hip": Vector3(0, -0.20, 0.18), "hr": Vector3(0, 0.70, 0), "ch": Vector3(0.18, 0.95, 0), "h": Vector3(-0.07, 1.33, 0.80), "b": Vector3(0.03, -0.10, 0.99), "e": Vector3(0, 1, 0.1), "o": Vector3(0.28, 1.04, -0.30)},
+			{"hip": Vector3(0, -0.19, 0.16), "hr": Vector3(0, 0.70, 0), "ch": Vector3(0.18, 0.98, 0), "h": Vector3(-0.02, 1.28, 0.72), "b": Vector3(0.20, -0.06, 0.97), "e": Vector3(0.2, 1, 0), "o": Vector3(0.28, 1.04, -0.30)}],
+		"low": [
+			{"hip": Vector3(0, -0.17, -0.05), "hr": Vector3(0, -0.15, 0), "ch": Vector3(0.22, -0.65, 0), "h": Vector3(-0.47, 1.06, -0.12), "b": Vector3(-0.42, -0.30, -0.86), "e": Vector3(-0.8, -0.3, 0.4), "o": Vector3(0.34, 1.00, 0.22)},
+			{"hip": Vector3(0, -0.31, 0.12), "hr": Vector3(0, 0.45, 0), "ch": Vector3(0.52, 0.52, 0), "h": Vector3(-0.07, 0.78, 0.63), "b": Vector3(-0.06, -0.36, 0.93), "e": Vector3(1, 0, 0), "o": Vector3(0.36, 0.92, -0.16)},
+			{"hip": Vector3(0, -0.22, 0.10), "hr": Vector3(0, 0.72, 0), "ch": Vector3(0.26, 1.10, 0), "h": Vector3(0.38, 1.06, 0.30), "b": Vector3(0.66, 0.60, -0.10), "e": Vector3(-0.3, 0.4, -0.9), "o": Vector3(0.32, 0.96, -0.30)}]},
+	"ponta": {
+		"over": [
+			{"hip": Vector3(0, -0.09, -0.07), "hr": Vector3(0, 0.65, 0), "ch": Vector3(-0.08, 0.60, 0), "h": Vector3(-0.17, 1.46, 0.28), "b": Vector3(-0.05, 0.93, -0.36), "e": Vector3(0, 0.36, 0.93), "o": Vector3(0.28, 1.34, -0.28)},
+			{"hip": Vector3(0, -0.18, 0.15), "hr": Vector3(0, 0.90, 0), "ch": Vector3(0.16, 1.10, 0), "h": Vector3(-0.06, 1.29, 0.76), "b": Vector3(0.0, 0.08, 0.99), "e": Vector3(0, -1, 0.1), "o": Vector3(0.18, 1.26, -0.50)},
+			{"hip": Vector3(0, -0.18, 0.14), "hr": Vector3(0, 0.90, 0), "ch": Vector3(0.20, 1.12, 0), "h": Vector3(-0.03, 1.12, 0.68), "b": Vector3(0.08, -0.26, 0.96), "e": Vector3(0, -0.95, -0.25), "o": Vector3(0.18, 1.24, -0.48)}],
+		"side": [
+			{"hip": Vector3(0, -0.10, -0.05), "hr": Vector3(0, 0.55, 0), "ch": Vector3(0.0, 0.40, 0), "h": Vector3(-0.32, 1.30, 0.30), "b": Vector3(-0.80, 0.48, 0.16), "e": Vector3(-0.2, 0, 1), "o": Vector3(0.28, 1.32, -0.28)},
+			{"hip": Vector3(0, -0.16, 0.13), "hr": Vector3(0, 0.88, 0), "ch": Vector3(0.12, 1.05, 0), "h": Vector3(-0.08, 1.27, 0.74), "b": Vector3(-0.06, 0.05, 1.0), "e": Vector3(1, 0, 0), "o": Vector3(0.18, 1.28, -0.48)},
+			{"hip": Vector3(0, -0.15, 0.12), "hr": Vector3(0, 0.90, 0), "ch": Vector3(0.12, 1.15, 0), "h": Vector3(0.06, 1.22, 0.62), "b": Vector3(0.52, 0.06, 0.85), "e": Vector3(0.85, 0, -0.5), "o": Vector3(0.18, 1.26, -0.46)}],
+		"thrust": [
+			{"hip": Vector3(0, -0.14, -0.13), "hr": Vector3(0, 0.75, 0), "ch": Vector3(0.0, 0.70, 0), "h": Vector3(-0.18, 1.18, 0.20), "b": Vector3(0.06, 0.05, 1.0), "e": Vector3(0, -1, 0), "o": Vector3(0.24, 1.44, -0.26)},
+			{"hip": Vector3(0, -0.30, 0.28), "hr": Vector3(0, 1.00, 0), "ch": Vector3(0.24, 1.28, 0), "h": Vector3(-0.02, 1.24, 0.98), "b": Vector3(0.0, 0.03, 1.0), "e": Vector3(0, -1, 0), "o": Vector3(0.10, 1.02, -0.62)},
+			{"hip": Vector3(0, -0.29, 0.26), "hr": Vector3(0, 0.98, 0), "ch": Vector3(0.23, 1.25, 0), "h": Vector3(-0.03, 1.21, 0.92), "b": Vector3(0.0, 0.03, 1.0), "e": Vector3(0, -1, 0), "o": Vector3(0.12, 1.02, -0.58)}],
+		"low": [
+			{"hip": Vector3(0, -0.17, -0.05), "hr": Vector3(0, 0.60, 0), "ch": Vector3(0.12, 0.50, 0), "h": Vector3(-0.26, 1.12, 0.32), "b": Vector3(-0.55, 0.70, 0.45), "e": Vector3(-0.2, -0.5, 0.85), "o": Vector3(0.28, 1.30, -0.28)},
+			{"hip": Vector3(0, -0.32, 0.16), "hr": Vector3(0, 0.85, 0), "ch": Vector3(0.46, 1.00, 0), "h": Vector3(-0.07, 0.90, 0.74), "b": Vector3(-0.03, -0.30, 0.95), "e": Vector3(0.7, -0.7, -0.2), "o": Vector3(0.22, 1.14, -0.44)},
+			{"hip": Vector3(0, -0.30, 0.15), "hr": Vector3(0, 0.86, 0), "ch": Vector3(0.42, 1.08, 0), "h": Vector3(0.04, 0.88, 0.64), "b": Vector3(0.40, -0.26, 0.88), "e": Vector3(0.8, -0.3, -0.5), "o": Vector3(0.22, 1.14, -0.42)}]},
+	"duas": {
+		"over": [
+			{"hip": Vector3(0, -0.03, -0.07), "hr": Vector3(0, -0.20, 0), "ch": Vector3(-0.22, -0.22, 0.04), "h": Vector3(-0.09, 1.68, 0.00), "b": Vector3(-0.08, 0.40, -0.91), "e": Vector3(0, 0.91, 0.40)},
+			{"hip": Vector3(0, -0.18, 0.13), "hr": Vector3(0, 0.25, 0), "ch": Vector3(0.40, 0.25, 0), "h": Vector3(-0.03, 1.20, 0.60), "b": Vector3(0.0, 0.08, 0.99), "e": Vector3(0, -1, 0.1)},
+			{"hip": Vector3(0, -0.24, 0.13), "hr": Vector3(0, 0.36, 0), "ch": Vector3(0.58, 0.42, 0), "h": Vector3(0.06, 0.78, 0.46), "b": Vector3(0.18, -0.66, 0.73), "e": Vector3(0, -0.74, -0.67)}],
+		"side": [
+			{"hip": Vector3(0, -0.11, -0.08), "hr": Vector3(0, -0.60, 0), "ch": Vector3(0.0, -0.98, 0.06), "h": Vector3(-0.36, 1.36, -0.08), "b": Vector3(-0.30, 0.50, -0.81), "e": Vector3(-0.75, 0.3, 0.55)},
+			{"hip": Vector3(0, -0.15, 0.12), "hr": Vector3(0, 0.28, 0), "ch": Vector3(0.18, 0.35, 0), "h": Vector3(-0.05, 1.17, 0.58), "b": Vector3(-0.08, 0.02, 1.0), "e": Vector3(1, -0.1, 0)},
+			{"hip": Vector3(0, -0.17, 0.12), "hr": Vector3(0, 0.72, 0), "ch": Vector3(0.22, 1.10, -0.05), "h": Vector3(0.32, 1.02, 0.28), "b": Vector3(0.90, -0.14, -0.20), "e": Vector3(-0.2, -0.1, -1)}],
+		"thrust": [
+			{"hip": Vector3(0, -0.13, -0.12), "hr": Vector3(0, -0.25, 0), "ch": Vector3(-0.04, -0.52, 0), "h": Vector3(-0.24, 1.48, 0.10), "b": Vector3(0.16, -0.12, 0.98), "e": Vector3(0, 1, 0.1)},
+			{"hip": Vector3(0, -0.22, 0.20), "hr": Vector3(0, 0.40, 0), "ch": Vector3(0.26, 0.52, 0), "h": Vector3(-0.05, 1.24, 0.72), "b": Vector3(0.0, 0.0, 1.0), "e": Vector3(0.6, 0.8, 0)},
+			{"hip": Vector3(0, -0.22, 0.19), "hr": Vector3(0, 0.40, 0), "ch": Vector3(0.28, 0.52, 0), "h": Vector3(-0.04, 1.16, 0.64), "b": Vector3(0.0, 0.05, 1.0), "e": Vector3(0.9, 0.3, 0)}],
+		"low": [
+			{"hip": Vector3(0, -0.22, -0.06), "hr": Vector3(0, -0.55, 0), "ch": Vector3(0.24, -0.92, 0), "h": Vector3(-0.32, 0.92, -0.08), "b": Vector3(-0.36, -0.30, -0.88), "e": Vector3(-0.8, -0.3, 0.4)},
+			{"hip": Vector3(0, -0.34, 0.13), "hr": Vector3(0, 0.25, 0), "ch": Vector3(0.56, 0.36, 0), "h": Vector3(-0.04, 0.78, 0.58), "b": Vector3(-0.06, -0.34, 0.94), "e": Vector3(1, 0, 0)},
+			{"hip": Vector3(0, -0.28, 0.12), "hr": Vector3(0, 0.66, 0), "ch": Vector3(0.38, 0.98, 0), "h": Vector3(0.32, 0.94, 0.30), "b": Vector3(0.90, 0.22, 0.05), "e": Vector3(0, 0.2, -1)}]},
 }
 
-const OVER := [
-	{"hip": Vector3(0, -0.03, -0.05), "hr": Vector3(0, 0.05, 0), "ch": Vector3(-0.20, 0.05, 0), "h": Vector3(-0.08, 1.70, 0.04), "b": Vector3(0.05, 0.42, -0.90), "e": Vector3(0, 0.9, 0.4), "o": Vector3(0.40, 1.30, 0.20)},
-	{"hip": Vector3(0, -0.16, 0.12), "hr": Vector3(0, 0.25, 0), "ch": Vector3(0.38, 0.30, 0), "h": Vector3(-0.04, 1.22, 0.60), "b": Vector3(0.0, 0.10, 0.99), "e": Vector3(0, -1, 0.1), "o": Vector3(0.36, 1.05, -0.15)},
-	{"hip": Vector3(0, -0.20, 0.13), "hr": Vector3(0, 0.30, 0), "ch": Vector3(0.52, 0.38, 0), "h": Vector3(0.04, 0.84, 0.50), "b": Vector3(0.10, -0.62, 0.78), "e": Vector3(0, -0.8, -0.6), "o": Vector3(0.38, 1.00, -0.25)}]
-const SIDE := [
-	{"hip": Vector3(0, -0.09, -0.06), "hr": Vector3(0, -0.45, 0), "ch": Vector3(0.02, -0.85, 0.05), "h": Vector3(-0.42, 1.34, -0.06), "b": Vector3(-0.42, 0.42, -0.80), "e": Vector3(-0.8, 0, 0.5), "o": Vector3(0.30, 1.16, 0.34)},
-	{"hip": Vector3(0, -0.12, 0.10), "hr": Vector3(0, 0.25, 0), "ch": Vector3(0.14, 0.40, 0.0), "h": Vector3(-0.08, 1.22, 0.60), "b": Vector3(-0.06, 0.02, 1.0), "e": Vector3(1, -0.1, 0), "o": Vector3(0.40, 1.10, -0.10)},
-	{"hip": Vector3(0, -0.13, 0.10), "hr": Vector3(0, 0.55, 0), "ch": Vector3(0.18, 0.95, 0.0), "h": Vector3(0.34, 1.10, 0.34), "b": Vector3(0.86, -0.12, 0.10), "e": Vector3(0.1, -0.1, -1), "o": Vector3(0.40, 1.12, -0.30)}]
-const THRUST := [
-	{"hip": Vector3(0, -0.13, -0.12), "hr": Vector3(0, 0.05, 0), "ch": Vector3(0.05, -0.30, 0), "h": Vector3(-0.27, 1.14, 0.02), "b": Vector3(0.10, 0.06, 0.99), "e": Vector3(0, -1, 0), "o": Vector3(0.26, 1.22, 0.38)},
-	{"hip": Vector3(0, -0.24, 0.20), "hr": Vector3(0, 0.75, 0), "ch": Vector3(0.22, 1.05, 0), "h": Vector3(-0.05, 1.20, 0.86), "b": Vector3(0.0, 0.04, 1.0), "e": Vector3(0, -1, 0), "o": Vector3(0.24, 1.16, -0.42)},
-	{"hip": Vector3(0, -0.23, 0.19), "hr": Vector3(0, 0.72, 0), "ch": Vector3(0.22, 1.00, 0), "h": Vector3(-0.05, 1.18, 0.82), "b": Vector3(0.0, 0.02, 1.0), "e": Vector3(0, -1, 0), "o": Vector3(0.26, 1.10, -0.40)}]
-const LOW := [
-	{"hip": Vector3(0, -0.20, -0.04), "hr": Vector3(0, -0.40, 0), "ch": Vector3(0.26, -0.75, 0), "h": Vector3(-0.42, 0.96, -0.04), "b": Vector3(-0.45, -0.18, -0.87), "e": Vector3(-0.8, -0.2, 0.4), "o": Vector3(0.28, 1.00, 0.34)},
-	{"hip": Vector3(0, -0.32, 0.12), "hr": Vector3(0, 0.25, 0), "ch": Vector3(0.52, 0.42, 0), "h": Vector3(-0.08, 0.76, 0.64), "b": Vector3(-0.05, -0.38, 0.92), "e": Vector3(1, 0, 0), "o": Vector3(0.40, 0.92, -0.10)},
-	{"hip": Vector3(0, -0.30, 0.12), "hr": Vector3(0, 0.55, 0), "ch": Vector3(0.44, 0.90, 0), "h": Vector3(0.34, 0.80, 0.36), "b": Vector3(0.88, -0.10, 0.10), "e": Vector3(0, 0, -1), "o": Vector3(0.40, 0.95, -0.30)}]
-const ATK := {"over": OVER, "side": SIDE, "thrust": THRUST, "low": LOW}
-## passo do pé da frente em cada golpe
-const STEP := {"over": 0.16, "side": 0.10, "thrust": 0.34, "low": 0.16}
+## Ritmo por categoria. start: quando a lâmina dispara (fração da preparação) | pow: quanto demora a embalar |
+## step: avanço do pé | follow: quanto do final o corpo acompanha | sway/pace: balanço em guarda | settle: rapidez das transições
+const RHYTHM := {
+	"curta": {"start": 0.72, "pow": 1.8, "follow": 0.26, "step": {"over": 0.14, "side": 0.09, "thrust": 0.26, "low": 0.14}, "drag": 0.05, "sway": 0.011, "pace": 2.3, "settle": 1.10},
+	"curva": {"start": 0.64, "pow": 1.9, "follow": 0.42, "step": {"over": 0.15, "side": 0.12, "thrust": 0.28, "low": 0.16}, "drag": 0.08, "sway": 0.015, "pace": 1.9, "settle": 1.0},
+	"ponta": {"start": 0.74, "pow": 1.6, "follow": 0.20, "step": {"over": 0.18, "side": 0.16, "thrust": 0.46, "low": 0.20}, "drag": 0.03, "sway": 0.009, "pace": 2.8, "settle": 1.15},
+	"duas": {"start": 0.60, "pow": 2.2, "follow": 0.38, "step": {"over": 0.22, "side": 0.17, "thrust": 0.30, "low": 0.20}, "drag": 0.16, "sway": 0.013, "pace": 1.4, "settle": 0.85},
+}
 
-const BLOCK_HIGH := {"hip": Vector3(0, -0.11, -0.05), "hr": Vector3(0, 0.15, 0), "ch": Vector3(-0.04, 0.10, 0), "h": Vector3(-0.20, 1.30, 0.42), "b": Vector3(0.52, 0.82, 0.12), "e": Vector3(0, 0.1, 1), "o": Vector3(0.20, 1.50, 0.40)}
-const BLOCK_LOW := {"hip": Vector3(0, -0.24, -0.04), "hr": Vector3(0, 0.15, 0), "ch": Vector3(0.24, 0.10, 0), "h": Vector3(-0.16, 0.98, 0.44), "b": Vector3(0.24, -0.92, 0.26), "e": Vector3(0, 0, 1), "o": Vector3(0.36, 1.04, 0.10)}
-const STAGGER := {"hip": Vector3(0, -0.10, -0.16), "hr": Vector3(0, 0.0, 0), "ch": Vector3(-0.36, -0.25, 0.10), "h": Vector3(-0.50, 1.36, 0.10), "b": Vector3(-0.60, 0.72, -0.30), "e": Vector3(0, 0.2, 1), "o": Vector3(0.46, 1.24, 0.16), "two": 0.0}
-const HURT_ARM := {"hip": Vector3(0, -0.14, -0.14), "hr": Vector3(0, 0.40, 0), "ch": Vector3(0.40, 0.50, 0.12), "h": Vector3(-0.24, 0.90, 0.28), "b": Vector3(-0.10, -0.60, 0.78), "e": Vector3(0, -1, 0), "o": Vector3(-0.12, 1.14, 0.24), "two": 0.0}
-const HURT_LEG := {"hip": Vector3(0.02, -0.30, -0.10), "hr": Vector3(0.1, 0.30, 0), "ch": Vector3(0.62, 0.35, 0.0), "h": Vector3(-0.32, 0.84, 0.30), "b": Vector3(-0.15, -0.55, 0.80), "e": Vector3(0, -1, 0), "o": Vector3(0.12, 0.62, 0.30), "two": 0.0}
-const DODGE_BACK := {"hip": Vector3(0, -0.10, -0.16), "hr": Vector3(0, 0.1, 0), "ch": Vector3(0.30, 0.2, 0)}
-const DODGE_FWD := {"hip": Vector3(0, -0.20, 0.14), "hr": Vector3(0.1, 0.2, 0), "ch": Vector3(0.42, 0.3, 0)}
-const DODGE_SIDE := {"hip": Vector3(0, -0.20, 0.0), "hr": Vector3(0, 0.0, 0), "ch": Vector3(0.22, 0.0, 0)}
+## Defesas por golpe que está vindo: a lâmina vai de encontro à outra.
+const PARRY := {
+	"one": {
+		"": {"hip": Vector3(0, -0.10, -0.04), "hr": Vector3(0, 0.20, 0), "ch": Vector3(0.02, 0.15, 0), "h": Vector3(-0.15, 1.18, 0.40), "b": Vector3(0.34, 0.90, 0.26), "e": Vector3(0, -0.2, 1), "o": Vector3(0.20, 1.20, 0.20)},
+		"over": {"hip": Vector3(0, -0.13, -0.05), "hr": Vector3(0, 0.15, 0), "ch": Vector3(-0.08, 0.05, 0), "h": Vector3(-0.27, 1.48, 0.38), "b": Vector3(0.84, 0.30, 0.44), "e": Vector3(0, 0.8, 0.6), "o": Vector3(0.20, 1.22, 0.16)},
+		"side": {"hip": Vector3(0, -0.11, -0.05), "hr": Vector3(0, 0.05, 0), "ch": Vector3(0.02, 0.25, -0.04), "h": Vector3(0.06, 1.08, 0.40), "b": Vector3(-0.02, 0.97, 0.22), "e": Vector3(0.7, 0, 0.7), "o": Vector3(0.26, 1.18, 0.00)},
+		"thrust": {"hip": Vector3(0, -0.11, -0.08), "hr": Vector3(0, 0.30, 0), "ch": Vector3(0.0, 0.45, 0), "h": Vector3(0.02, 1.06, 0.40), "b": Vector3(0.30, 0.62, 0.72), "e": Vector3(0.9, -0.2, 0), "o": Vector3(0.26, 1.20, -0.06)}},
+	"two": {
+		"": {"hip": Vector3(0, -0.12, -0.04), "hr": Vector3(0, 0.10, 0), "ch": Vector3(0.02, 0.05, 0), "h": Vector3(-0.09, 1.16, 0.40), "b": Vector3(0.30, 0.90, 0.30), "e": Vector3(0, -0.3, 1)},
+		"over": {"hip": Vector3(0, -0.16, -0.05), "hr": Vector3(0, 0.05, 0), "ch": Vector3(-0.08, -0.05, 0), "h": Vector3(-0.16, 1.47, 0.38), "b": Vector3(0.80, 0.34, 0.48), "e": Vector3(0, 0.8, 0.6)},
+		"side": {"hip": Vector3(0, -0.13, -0.05), "hr": Vector3(0, 0.0, 0), "ch": Vector3(0.03, 0.22, -0.03), "h": Vector3(0.07, 1.10, 0.40), "b": Vector3(-0.04, 0.96, 0.26), "e": Vector3(0.7, 0, 0.7)},
+		"thrust": {"hip": Vector3(0, -0.13, -0.08), "hr": Vector3(0, 0.15, 0), "ch": Vector3(0.0, 0.25, 0), "h": Vector3(0.05, 1.02, 0.40), "b": Vector3(0.22, 0.62, 0.75), "e": Vector3(0.9, -0.2, 0)}},
+}
+const PARRY_LOW := {"hip": Vector3(0, -0.24, -0.04), "hr": Vector3(0, 0.15, 0), "ch": Vector3(0.24, 0.10, 0), "h": Vector3(-0.12, 0.98, 0.43), "b": Vector3(0.22, -0.92, 0.30), "e": Vector3(0, 0, 1), "o": Vector3(0.30, 1.04, 0.10)}
+
+## Arma desviada: o braço é levado pela própria lâmina.
+const STAGGER := {
+	"one": {"hip": Vector3(0, -0.10, -0.14), "hr": Vector3(0, -0.10, 0), "ch": Vector3(-0.26, -0.55, 0.10), "h": Vector3(-0.52, 1.36, 0.10), "b": Vector3(-0.70, 0.62, -0.34), "e": Vector3(0, 0.2, 1), "o": Vector3(0.40, 1.20, 0.26), "two": 0.0},
+	"two": {"hip": Vector3(0, -0.12, -0.16), "hr": Vector3(0, -0.25, 0), "ch": Vector3(-0.24, -0.60, 0.10), "h": Vector3(-0.30, 1.42, 0.12), "b": Vector3(-0.62, 0.66, -0.42), "e": Vector3(0, 0.2, 1)}}
+## Reação ao golpe, conforme de onde ele veio.
+const HURT := {
+	"over": {"hip": Vector3(0, -0.20, -0.10), "hr": Vector3(0.05, 0.20, 0), "ch": Vector3(0.56, 0.15, 0.12), "h": Vector3(-0.28, 0.88, 0.30), "b": Vector3(-0.10, -0.55, 0.83), "e": Vector3(0, -1, 0), "o": Vector3(-0.08, 1.20, 0.26), "two": 0.0},
+	"side": {"hip": Vector3(-0.05, -0.12, -0.10), "hr": Vector3(0, -0.20, 0), "ch": Vector3(0.18, -0.65, 0.26), "h": Vector3(-0.42, 0.96, 0.14), "b": Vector3(-0.30, -0.45, 0.84), "e": Vector3(0, -1, 0), "o": Vector3(-0.10, 1.12, 0.28), "two": 0.0},
+	"thrust": {"hip": Vector3(0, -0.12, -0.22), "hr": Vector3(0.10, 0.25, 0), "ch": Vector3(0.52, 0.30, 0.0), "h": Vector3(-0.26, 0.92, 0.36), "b": Vector3(-0.15, -0.40, 0.90), "e": Vector3(0, -1, 0), "o": Vector3(0.02, 1.02, 0.28), "two": 0.0},
+	"low": {"hip": Vector3(0.04, -0.32, -0.08), "hr": Vector3(0.1, 0.30, 0.05), "ch": Vector3(0.58, 0.35, 0.08), "h": Vector3(-0.32, 0.84, 0.30), "b": Vector3(-0.15, -0.55, 0.80), "e": Vector3(0, -1, 0), "o": Vector3(0.12, 0.64, 0.28), "two": 0.0}}
+const DODGE := {
+	"back": {"hip": Vector3(0, -0.13, -0.18), "hr": Vector3(-0.05, 0.1, 0), "ch": Vector3(0.24, 0.2, 0)},
+	"fwd": {"hip": Vector3(0, -0.21, 0.15), "hr": Vector3(0.1, 0.2, 0), "ch": Vector3(0.44, 0.3, 0)},
+	"side": {"hip": Vector3(0, -0.21, 0.0), "hr": Vector3(0, 0.0, 0), "ch": Vector3(0.24, 0.0, 0)}}
 const VICTORY := {"hip": Vector3(0, -0.01, 0), "hr": Vector3(0, 0.25, 0), "ch": Vector3(0.0, 0.25, 0), "h": Vector3(-0.40, 0.86, 0.16), "b": Vector3(-0.25, -0.76, 0.40), "e": Vector3(0, -0.4, -1), "o": Vector3(0.30, 0.86, 0.06), "two": 0.0}
-const REST := {"hip": Vector3(0, -0.01, 0), "hr": Vector3(0, 0.10, 0), "ch": Vector3(0.0, 0.10, 0), "fl": Vector3(0.12, 0, -0.04), "fr": Vector3(-0.12, 0, 0.06), "yl": 0.35, "yr": -0.25, "h": Vector3(-0.34, 0.84, 0.16), "b": Vector3(-0.12, -0.70, 0.62), "e": Vector3(0, -0.6, -0.8), "o": Vector3(0.29, 0.84, 0.06), "two": 0.0}
+const REST := {"hip": Vector3(0, -0.01, 0), "hr": Vector3(0, 0.10, 0), "ch": Vector3(0.0, 0.10, 0), "fl": Vector3(0.12, 0, -0.04), "fr": Vector3(-0.12, 0, 0.06), "yl": 0.35, "yr": -0.25, "h": Vector3(-0.36, 0.84, 0.16), "b": Vector3(-0.16, -0.70, 0.62), "e": Vector3(0, -0.6, -0.8), "o": Vector3(0.33, 0.84, 0.06), "two": 0.0}
 
 ## quedas: ajoelha, tomba. fl/fr aqui são relativos ao corpo e valem mesmo com o pé no ar
 const DEATH_FWD := [
@@ -53,25 +143,92 @@ const DEATH_BACK := [
 	{"hip": Vector3(0, -0.34, -0.24), "hr": Vector3(-0.30, -0.2, 0), "ch": Vector3(-0.35, -0.3, 0.1), "fl": Vector3(0.14, 0.0, 0.22), "fr": Vector3(-0.14, 0.0, 0.10), "o": Vector3(0.50, 1.05, 0.0), "h": Vector3(-0.52, 1.0, 0.05)},
 	{"hip": Vector3(0.0, -0.82, -0.52), "hr": Vector3(-1.50, -0.12, 0.0), "ch": Vector3(-1.52, -0.2, 0.0), "fl": Vector3(0.20, 0.03, 0.18), "fr": Vector3(-0.18, 0.03, 0.28), "o": Vector3(0.52, 0.07, -0.90), "h": Vector3(-0.50, 0.08, -0.84)}]
 
+const SHOULDER := Vector3(-0.10, 1.36, 0.02)
 
+
+## Guarda da arma + jeito do estilo.
+static func stance(cls: String, style: String) -> Dictionary:
+	var o: Dictionary = GUARD[cls].duplicate()
+	match style:
+		"vento": # solto e baixo de guarda
+			o.hip += Vector3(0, 0.025, 0)
+			o.h += Vector3(-0.02, -0.09, -0.02)
+			o.b = Basis(Vector3.RIGHT, 0.42) * o.b
+			o.e = Basis(Vector3.RIGHT, 0.42) * o.e
+		"pedra": # base larga e guarda alta
+			if cls == "duas":
+				o.merge(HIGH_GUARD, true)
+			else:
+				o.hip += Vector3(0, -0.045, 0)
+				o.fl *= Vector3(1.2, 1, 1.15)
+				o.fr *= Vector3(1.2, 1, 1.15)
+				o.h += Vector3(-0.03, 0.14, -0.05)
+				o.b = Basis(Vector3.RIGHT, -0.38) * o.b
+				o.e = Basis(Vector3.RIGHT, -0.38) * o.e
+		"agulha": # perfil fino, ponta à frente
+			var k := 0.3 if cls == "ponta" else 1.0
+			o.hr += Vector3(0, 0.30 * k, 0)
+			o.ch += Vector3(-0.03, 0.34 * k, 0)
+			o.h += Vector3(0.02, 0.03, 0.06 * k)
+			o.b = (o.b as Vector3).slerp(Vector3(0.03, 0.10, 0.99).normalized(), 0.65 * k)
+			if o.two < 0.5:
+				o.o = (o.o as Vector3).lerp(Vector3(0.22, 1.36, -0.40), 0.7 * k)
+	o.b = (o.b as Vector3).normalized()
+	return o
+
+
+## Mistura com arco: a mão gira em torno do ombro e a lâmina gira inteira, sem encolher no caminho.
 static func mix(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
+	return mix_parts(a, b, t, t, t, t)
+
+
+## Tempos separados para quadril, peito, mão e lâmina.
+static func mix_parts(a: Dictionary, b: Dictionary, th: float, tc: float, tm: float, tl: float) -> Dictionary:
 	var o := a.duplicate()
 	for k in b:
 		if not a.has(k):
 			o[k] = b[k]
-		elif k == "b" or k == "e":
-			o[k] = dir_mix(a[k], b[k], t)
-		else:
-			o[k] = lerp(a[k], b[k], t)
+			continue
+		match k:
+			"hip", "hr":
+				o[k] = lerp(a[k], b[k], th)
+			"ch":
+				o[k] = lerp(a[k], b[k], tc)
+			"h":
+				o[k] = _arc(a[k], b[k], tm)
+			"b", "e":
+				pass
+			_:
+				o[k] = lerp(a[k], b[k], tm)
+	if b.has("b"):
+		var q := blade_q(a).slerp(blade_q(b), clampf(tl, -0.2, 1.0))
+		o.b = q * Vector3.UP
+		o.e = q * Vector3.RIGHT
 	return o
 
 
+static func _arc(a: Vector3, b: Vector3, t: float) -> Vector3:
+	var u := a - SHOULDER
+	var v := b - SHOULDER
+	var n := u.normalized()
+	var m := v.normalized()
+	if n.dot(m) < -0.9 or t < 0.0:
+		return a.lerp(b, t)
+	return SHOULDER + n.slerp(m, t) * lerpf(u.length(), v.length(), t)
+
+
+## Orientação da lâmina: Y = comprimento, X = fio.
+static func blade_q(p: Dictionary) -> Quaternion:
+	var y: Vector3 = p.b.normalized()
+	var x: Vector3 = p.e - y * p.e.dot(y)
+	x = x.normalized() if x.length() > 0.02 else y.cross(Vector3(0.2, 0.1, 1)).normalized()
+	return Basis(x, y, x.cross(y)).get_rotation_quaternion()
+
+
+## Direção intermediária, sempre com tamanho 1.
 static func dir_mix(a: Vector3, b: Vector3, t: float) -> Vector3:
-	var u := a.normalized()
-	var v := b.normalized()
-	if u.dot(v) < -0.995:
-		v = (v + Vector3(0.12, 0.05, 0)).normalized()
-	return u.slerp(v, t)
+	var m := a.normalized().lerp(b.normalized(), t)
+	return m.normalized() if m.length() > 0.01 else b.normalized()
 
 
 static func over(base: Dictionary, p: Dictionary) -> Dictionary:
