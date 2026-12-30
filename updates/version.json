@@ -1,9 +1,9 @@
 {
- "build": 2,
- "name": "realista 0.2",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-2.pck",
- "sha256": "fa85d7f1c0f9d761bb3c9ae56faec5263ab9d2e348148b91913bd02339d742c7",
- "size": 60139272,
+ "build": 3,
+ "name": "realista 0.3",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-3.pck",
+ "sha256": "ac93f9fca70fb4f8f3e571311b9125cda4b505b6830bf3fe2878f5b12fc32b8c",
+ "size": 80127552,
  "min_apk": 1,
- "notes": "Luz e sombra refeitas, terreno com relevo e memória, quatro níveis de imagem de verdade e jogo bem mais leve."
+ "notes": "Máxima bem mais leve e com busca automática pelos 60 quadros. Luz natural, sombras que amaciam com a distância, chão, capim, mato e árvores refeitos, vento com rajadas."
 }
