@@ -3,7 +3,7 @@ extends Control
 ## Não use preload de nada do jogo aqui: o pacote novo só vale para o que ainda não foi carregado.
 
 const REPO := "sirleodeveloper/jogo1v1"
-const FEED := "https://raw.githubusercontent.com/" + REPO + "/main/updates/version.json"
+const FEED := "https://raw.githubusercontent.com/" + REPO + "/realista/updates/version.json"
 const ALLOWED := ["https://raw.githubusercontent.com/" + REPO + "/", "https://github.com/" + REPO + "/releases/download/"]
 const STATE := "user://update.json"
 const OK_FLAG := "user://update_ok"
@@ -165,7 +165,7 @@ func _play() -> void:
 			_write()
 		else:
 			_reject()
-	if get_tree().change_scene_to_file("res://game/main.tscn") != OK and state.has("build"):
+	if get_tree().change_scene_to_file("res://real/main.tscn") != OK and state.has("build"):
 		_reject()
 		label.text = "A atualização veio com defeito e foi removida.\nFeche e abra o jogo de novo."
 

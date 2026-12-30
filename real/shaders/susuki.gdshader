@@ -35,9 +35,10 @@ void fragment() {
 	vec4 t = texture(tex, UV);
 	float lod = textureQueryLod(tex, UV).x;
 	ALPHA = clamp((t.a - 0.5) / max(fwidth(t.a), 0.0001) + 0.5 + lod * 0.06, 0.0, 1.0);
+	ALPHA *= step(fract(sin(floor(UV.x * 260.0)) * 43.7) * 0.10, up); // base desfiada
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	vec3 c = t.rgb * mix(vec3(0.66, 0.52, 0.34), vec3(1.02, 0.86, 0.62), tone);
-	ALBEDO = c * mix(0.34, 1.0, smoothstep(0.0, 0.55, up));
+	ALBEDO = c * mix(0.42, 1.0, smoothstep(0.0, 0.55, up));
 	ROUGHNESS = 1.0;
 	AO = smoothstep(-0.10, 0.70, up);
 }

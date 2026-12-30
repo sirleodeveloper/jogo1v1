@@ -36,11 +36,11 @@ def skin(who,srcs,beard,tone):
         c=B[v].mean()
         if c>0: cv2.fillPoly(bd,[np.round(t).astype(np.int32)],float(c))
     m=gf(m,6); base=im[600:900,600:900].mean((0,1)); im=im*m[...,None]+base*(1-m[...,None]); bd=gf(bd,9)
-    rg=np.random.default_rng(3); n=gf(rg.random((R,R)),1.0); n=(n-n.mean())/n.std(); dots=np.clip(n*.55-.15,0,1); g=cv2.cvtColor(np.clip(im,0,255).astype(np.uint8),cv2.COLOR_BGR2GRAY).astype(np.float32)
-    k=np.clip(bd*beard*(.30+.95*dots),0,.92)[...,None]; im=im*(1-k)+np.array([34,34,40])*k
+    rg=np.random.default_rng(3); n=gf(rg.random((R,R)),.75); n=(n-n.mean())/n.std(); dots=np.clip(n*.55-.15,0,1); g=cv2.cvtColor(np.clip(im,0,255).astype(np.uint8),cv2.COLOR_BGR2GRAY).astype(np.float32)
+    k=np.clip(bd*beard*(.52+.38*dots),0,.8)[...,None]; im=im*(1-k)+np.array([34,34,40])*k
     big=gf(rg.random((R//16,R//16)),2.2); big=cv2.resize(((big-big.mean())/big.std()).astype(np.float32),(R,R),interpolation=cv2.INTER_CUBIC); im*=(1+big[...,None]*np.array([.030,.026,.012])); im*=np.array(tone)
     cv2.imwrite(f'{O}/skin_{who}.jpg',np.clip(im,0,255).astype(np.uint8),[1,93])
-    h=(g-gf(g,9))*.9+gf(rg.random((R,R)),.9)*34+bd*dots*9; gx=(np.roll(h,-1,1)-np.roll(h,1,1))*.055; gy=(np.roll(h,-1,0)-np.roll(h,1,0))*.055; nn=np.dstack([-gx,gy,np.ones_like(h)]); nn/=np.linalg.norm(nn,axis=2,keepdims=True)
+    h=(g-gf(g,9))*.9+gf(rg.random((R,R)),.9)*34+bd*dots*4; gx=(np.roll(h,-1,1)-np.roll(h,1,1))*.055; gy=(np.roll(h,-1,0)-np.roll(h,1,0))*.055; nn=np.dstack([-gx,gy,np.ones_like(h)]); nn/=np.linalg.norm(nn,axis=2,keepdims=True)
     cv2.imwrite(f'{O}/skin_{who}_n.png',cv2.resize(((nn*.5+.5)*255).astype(np.uint8)[...,::-1],(1024,1024),interpolation=cv2.INTER_AREA))
 skin('ronin',(('middleage_asian_male',.6),('old_asian_male',.15),('middleage_caucasian_male',.25)),.75,(.80,.84,.90))
 skin('samurai',(('middleage_asian_male',.45),('old_asian_male',.55)),.5,(.82,.86,.92))
@@ -53,4 +53,4 @@ e=cv2.imread('mhp/sys/eyes/materials/brown_eye.png',-1); print(e.shape); cv2.imw
 def ground(n,src,size=1024):
     J=lambda f:cv2.imread(f'{T}/{src}/{f}.jpg'); z=lambda a:cv2.resize(a,(size,size),interpolation=cv2.INTER_AREA)
     cv2.imwrite(f'{O}/{n}.jpg',z(J('Diffuse')),[1,92]); cv2.imwrite(f'{O}/{n}_n.png',z(J('nor_gl'))); cv2.imwrite(f'{O}/{n}_m.jpg',np.dstack([z(J('Displacement'))[...,0],z(J('Rough'))[...,0],z(J('AO'))[...,0]]),[1,92])
-ground('mud','brown_mud_leaves_01'); ground('dry','withered_grass')
+ground('mud','brown_mud_dry'); ground('dry','withered_grass')

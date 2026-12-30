@@ -130,7 +130,12 @@ func menu() -> void:
 		v.add_theme_constant_override("separation", 14)
 		ui.add_child(v)
 		v.add_child(Kit.label("Um Golpe", 64, Kit.CREAM, true))
-		v.add_child(Kit.label("Teste de gráfico realista", 24))
+		var sub := Kit.label("Teste de gráfico realista", 24)
+		sub.add_theme_color_override("font_outline_color", Color(0.10, 0.07, 0.05, 0.75))
+		sub.add_theme_constant_override("outline_size", 7)
+		v.add_child(sub)
+		if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+			v.add_child(Kit.label("Este celular não tem Vulkan: a imagem sai simplificada.", 20))
 		v.add_child(_btn("LUTAR", fight))
 		var who := _btn("", func() -> void: pass)
 		var name_ := func() -> String: return "Você: %s" % ["Ronin", "Samurai"][cfg.side]

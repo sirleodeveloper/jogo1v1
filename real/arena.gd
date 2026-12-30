@@ -77,6 +77,7 @@ func build(_id: String) -> void:
 	rim.shadow_enabled = false
 	for n in FAR:
 		_photo(n)
+	_glare(to)
 	_ground_()
 	_field()
 	_sheet({"z": -16.0, "y": 0.0, "h": 3.2, "w": 60.0, "tint": "e8c39a", "power": 0.16, "drift": Vector2(0.008, 0.0), "thin": 0.30, "order": -4})
@@ -98,6 +99,19 @@ func _photo(n: String) -> void:
 	add_child(mi)
 
 
+## Halo do sol, entre a mata e o portal.
+func _glare(to: Vector3) -> void:
+	var q := QuadMesh.new()
+	q.size = Vector2(30, 30)
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.position = CAM + to * (30.0 / -to.z)
+	mi.material_override = RM.make("glare", {})
+	mi.material_override.render_priority = -4
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
 ## Desenha menos tufos quando o celular pede (a ordem ja e' embaralhada).
 func thin() -> void:
 	if reed_mm:
@@ -112,7 +126,7 @@ func _field() -> void:
 	var cu := []
 	var put := func(x: float, z: float, h: float) -> void:
 		var b := Basis(Vector3.UP, r.randf_range(-0.55, 0.55)).scaled(Vector3(h * r.randf_range(0.42, 0.62) * (1.5 if h < 0.75 else 1.0) * (1.0 if r.randf() < 0.5 else -1.0), h, 1.0))
-		xf.append(Transform3D(b, Vector3(x, -0.03, z)))
+		xf.append(Transform3D(b, Vector3(x, -0.10, z)))
 		cu.append(Color(r.randf(), r.randf(), 1.0 if h < 0.75 else 0.0, 0))
 	var n := int(2300)
 	for i in n:

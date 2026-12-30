@@ -1,9 +1,9 @@
 {
- "build": 10,
- "name": "0.7.1",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/pack-10.pck",
- "sha256": "817f1a258930a6959997e956f0beba6e3583c50a390a8bc35e5d5eea70ff98fd",
- "size": 20466456,
+ "build": 1,
+ "name": "realista 0.1",
+ "url": "",
+ "sha256": "",
+ "size": 0,
  "min_apk": 1,
- "notes": "Lua e sol gigantes, capim mais alto e em contraluz, noite na água. Menu novo, cerejeiras, neve, nuvens e desenho próprio na espada."
+ "notes": "Teste de gráfico realista."
 }
