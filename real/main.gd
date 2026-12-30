@@ -171,7 +171,7 @@ func fight() -> void:
 		duel.touch = touch
 		duel.player_input = touch.read
 		duel.finished.connect(_result)
-		var b := _btn("II", _pause, 64)
+		var b := Kit.button("II", func() -> void: _pause(), false, 64)
 		b.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 		b.position += Vector2(-32, 8)
 		b.custom_minimum_size.y = 44
@@ -183,8 +183,13 @@ func _box(title: String) -> VBoxContainer:
 	var c := CenterContainer.new()
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	c.process_mode = Node.PROCESS_MODE_ALWAYS
-	ui.add_child(c)
-	pausebox = c
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.02, 0.03, 0.45)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.process_mode = Node.PROCESS_MODE_ALWAYS
+	ui.add_child(dim)
+	dim.add_child(c)
+	pausebox = dim
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 14)
 	c.add_child(v)
@@ -214,10 +219,10 @@ func _result(w: int) -> void:
 
 
 func _notification(w: int) -> void:
-	if w == NOTIFICATION_APPLICATION_PAUSED or w == NOTIFICATION_WM_GO_BACK_REQUEST:
+	if w in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_GO_BACK_REQUEST]:
 		if home and w == NOTIFICATION_WM_GO_BACK_REQUEST:
 			get_tree().quit()
-		elif not home:
+		elif not home and (w == NOTIFICATION_WM_GO_BACK_REQUEST or OS.has_feature("mobile")):
 			_pause()
 
 

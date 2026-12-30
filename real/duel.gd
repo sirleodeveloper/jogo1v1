@@ -22,6 +22,9 @@ func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training:
 		add_child(t)
 		trails.append(t)
 	add_child(fx)
+	for c in fx.get_children():
+		if c is MultiMeshInstance3D:
+			c.material_override.shader = load("res://real/shaders/fleck.gdshader")
 	for i in 3:
 		notes.append(_note())
 	add_child(cam)

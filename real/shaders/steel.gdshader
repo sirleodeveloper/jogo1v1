@@ -14,7 +14,7 @@ void fragment() {
 	c = mix(c, min(c * 1.2 + 0.03, vec3(0.58)), blade);
 	vec3 b = texture(brush, lp.xy * vec2(7.0, 2.6)).rgb;
 	float g = blade * smoothstep(1.0 - blood, 1.25 - blood, b.r * 0.7 + 0.35 * lp.y) * step(0.01, blood);
-	ALBEDO = mix(c, vec3(0.16, 0.012, 0.010), g);
+	ALBEDO = mix(c, vec3(0.050, 0.004, 0.004), g);
 	METALLIC = mix(m.b, 0.0, g);
 	ROUGHNESS = mix(mix(m.g, m.g * 0.42 + 0.06, blade), 0.25, g);
 	NORMAL_MAP = texture(tex_n, UV).rgb;
