@@ -5,7 +5,7 @@ Duelos de espada 1v1 para Android, feitos em Godot 4.7. Sem barra de vida: um go
 ![Duelo](production/qa/evidence/10_duelo_hit_fatal.jpg)
 
 ## Jogar
-Instale o APK da página de [Releases](https://github.com/sirleodeveloper/jogo1v1/releases). Depois disso o jogo procura versões novas ao abrir e se atualiza sozinho.
+Baixe e instale o [um-golpe.apk](https://github.com/sirleodeveloper/jogo1v1/raw/downloads/um-golpe.apk). Depois disso o jogo procura versões novas ao abrir e se atualiza sozinho.
 
 | Controle | Celular | Teclado |
 |---|---|---|
@@ -32,7 +32,7 @@ godot --headless --fixed-fps 60 -s tools/dev/test_touch.gd
 ```
 tools/release.sh 0.1.1 "o que mudou"
 ```
-Aumenta a versão, empacota o jogo, envia o pacote para Releases e muda `updates/version.json`. Os celulares pegam na próxima abertura.
+Aumenta a versão, empacota o jogo, envia o pacote para o ramo `downloads` e muda `updates/version.json`. Os celulares pegam na próxima abertura.
 
 APK novo só é preciso ao mudar `boot.gd`, permissões, ícone ou a versão do Godot. Ele tem de ser assinado com a mesma chave (`KEYSTORE` e `KEYSTORE_PASS` em `tools/export.sh apk`). A chave não fica no repositório.
 
