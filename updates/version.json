@@ -1,9 +1,9 @@
 {
- "build": 5,
- "name": "0.4.0",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/pack-5.pck",
- "sha256": "060bb37c6b98a62b5ae2dc57d57dfe37c93a205c05d3d9cc365462d94a01a737",
- "size": 16507488,
+ "build": 6,
+ "name": "0.5.0",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/pack-6.pck",
+ "sha256": "0594bf17770c65300b0b718f4ed4ad809e8909ced94768fa4f3b136f3c9c47b5",
+ "size": 16482448,
  "min_apk": 1,
- "notes": "Visual novo e mais sério, cinco lugares novos, quedas refeitas, sons de espada gravados, luta sem música, ferimentos que pesam e jogo bem mais leve."
+ "notes": "Personagens refeitos: rosto, cabelo, barba e pele novos, no mesmo estilo dos cenários. Braços corrigidos: não somem mais e as mãos ficam firmes na espada. Golpes mais estendidos e fluidos. As roupas são as mesmas."
 }
