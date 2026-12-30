@@ -27,6 +27,7 @@ void vertex() {
 		VERTEX.y += dot(sway, sway) * k * 0.6 - limp * k * 0.16;
 	}
 	if (limp > 0.0) VERTEX.y = max(VERTEX.y, 0.006 + 0.010 * fract(lpos.x * 7.0 + lpos.y * 3.0));
+	SHADE_BODY
 	FRONT_LAYER
 }
 void fragment() {
@@ -39,26 +40,26 @@ void fragment() {
 	float u = abs(lnor.x) > abs(lnor.z) ? lpos.z : lpos.x;
 	float gloss = 0.0;
 	if (pattern > 1.5 && pattern < 2.5) {
-		c = mix(c, color_c, step(0.4, sin(lpos.y * 90.0 + u * 22.0)) * 0.45);
+		c = mix(c, color_c, mix(smoothstep(0.1, 0.7, sin(lpos.y * 90.0 + u * 22.0)), 0.37, clamp(fwidth(lpos.y) * 70.0, 0.0, 1.0)) * 0.45);
 	} else if (pattern > 2.5 && pattern < 3.5) {
 		vec2 q = vec2(u * 105.0, lpos.y * 130.0);
 		q.x += step(1.0, mod(q.y, 2.0)) * 0.5;
 		float ring = smoothstep(0.26, 0.12, abs(length(fract(q) - 0.5) - 0.34));
-		float far = clamp(fwidth(q.y) * 0.9, 0.0, 1.0);
-		c *= mix(0.42 + 0.95 * ring, 0.80 + 0.10 * sin(lpos.y * 95.0), far) * 0.66;
+		float far = smoothstep(0.07, 0.22, fwidth(q.x) + fwidth(q.y)); // o anel some antes de virar chuvisco
+		c *= mix(0.42 + 0.95 * ring, 0.80 + 0.05 * sin(lpos.y * 95.0), far) * 0.66;
 		gloss = 0.15;
 	} else if (pattern > 3.5 && pattern < 4.5) {
 		c *= 0.66 + 0.42 * smoothstep(1.0, 0.55, abs(fract(u * 21.0) - 0.5) * 2.0);
 	} else if (pattern > 4.5 && pattern < 5.5) {
-		c *= 0.82 + 0.34 * b2.g;
+		c *= 0.90 + 0.18 * b2.g;
 	} else if (pattern > 5.5 && pattern < 6.5) {
 		c *= 0.36 + 0.34 * smoothstep(-0.5, 0.8, NW.y);
-		c = mix(c, c * vec3(0.62, 0.50, 0.42), smoothstep(0.50, 0.66, b2.g) * 0.7); // ferrugem e uso
+		c = mix(c, c * vec3(0.62, 0.50, 0.42), smoothstep(0.45, 0.75, b2.g) * 0.4); // ferrugem e uso
 		gloss = 0.25;
 	} else if (pattern > 8.5) {
 		float a = atan(lpos.x, lpos.z);
 		float far = clamp(fwidth(lpos.y) * 160.0, 0.0, 1.0); // de longe a trama vira um tom so
-		c *= mix(0.60 + 0.34 * smoothstep(-0.6, 0.6, sin(a * 74.0)) + 0.16 * step(0.0, sin(lpos.y * 520.0)), 0.80, far);
+		c *= mix(0.60 + 0.34 * smoothstep(-0.6, 0.6, sin(a * 74.0)) + 0.16 * step(0.0, sin(lpos.y * 520.0)) , 0.80, far);
 	}
 	c = mix(c, color_c, smoothstep(0.45, 0.55, vc.b + (b2.g - 0.5) * 0.1));
 	if (open_front > 0.01) {
@@ -68,7 +69,7 @@ void fragment() {
 		c = mix(c, color_c * 0.85, f * (1.0 - smoothstep(0.012, 0.014, d)));
 		c = mix(c, color_in, f * (1.0 - smoothstep(-0.001, 0.001, d)));
 	}
-	c *= 0.89 + b.r * 0.20 + (b2.g - 0.5) * 0.11; // pinceladas
+	c *= 0.93 + b.r * 0.14 + (b2.g - 0.5) * 0.03; // pinceladas
 	c *= mix(1.0, 0.70, smoothstep(0.55, 0.05, lpos.y) * mask * rest_uv); // barro e poeira embaixo
 	c = wounds(c, lpos, b, b2);
 	if (dot(NORMAL, VIEW) < 0.0) NORMAL = -NORMAL;

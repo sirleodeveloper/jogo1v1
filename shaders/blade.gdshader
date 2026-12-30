@@ -5,7 +5,7 @@ uniform vec3 color_a : source_color = vec3(0.8, 0.82, 0.85);
 uniform float blood = 0.0; // sangue do rival na lamina
 uniform float tip = 0.9;
 // COLOR: r = perto do fio, g = face das costas, b = sulco central
-void vertex() { lpos = VERTEX; lnor = NORMAL; ao = 1.0; }
+void vertex() { lpos = VERTEX; lnor = NORMAL; ao = 1.0; occ = vec2(1.0); }
 void fragment() {
 	if (dot(NORMAL, VIEW) < 0.0) NORMAL = -NORMAL;
 	vec3 b = texture(brush, vec2(lpos.x * 6.0, lpos.y * 1.6)).rgb;
@@ -17,8 +17,8 @@ void fragment() {
 	float g = smoothstep(0.35, 0.95, dot(r, key_dir));
 	vec3 l = mix(amb_low * 1.2, amb_top * 1.5, up) + fill_col * 0.7 + key_col * g * 0.9;
 	vec3 c = color_a * color_a * (0.50 + 0.10 * COLOR.g);
-	c = mix(c, color_a * 0.92, smoothstep(0.45, 0.72, COLOR.r + (b.g - 0.5) * 0.25));
-	c *= mix(1.0, 0.5, smoothstep(0.60, 0.70, COLOR.b)) * (0.85 + b.r * 0.28);
+	c = mix(c, color_a * 0.92, smoothstep(0.45, 0.72, COLOR.r + (b.g - 0.5) * 0.12));
+	c *= mix(1.0, 0.5, smoothstep(0.60, 0.70, COLOR.b)) * (0.92 + b.r * 0.14);
 	float s = blood * smoothstep(tip * 0.30, tip * 0.75, lpos.y + (b.g - 0.5) * 0.35);
 	c = mix(c, vec3(0.15, 0.012, 0.010), smoothstep(0.42, 0.56, s + (b2.r - 0.5) * 0.5));
 	ALBEDO = mix(c * l, haze, haze_k);

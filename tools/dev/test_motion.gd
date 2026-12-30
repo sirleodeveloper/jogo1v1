@@ -20,7 +20,7 @@ func run():
 			n += 1; sim.step(bots[0].think(sim), bots[1].think(sim))
 			for i in 2:
 				var o = sim.f[i]; var r = rigs[i]
-				r.position = Vector3(o.x, 0, o.lane); r.rotation.y = PI / 2 * o.facing
+				r.position = Vector3(o.x, 0, o.lane); r.rotation.y = atan2(o.aim.x, o.aim.y)
 				if sim.phase_t < 2 and sim.phase == Sim.Ph.INTRO: r.reset(); last[i] = {}; vel[i] = {}
 				var e = sim.f[1 - i]; r.incoming = e.attack if e.state == Sim.St.ATTACK and e.t < e.wind + e.act + 6 else ""
 				r.animate(o, 1.0, 1 / 60.0)

@@ -17,7 +17,8 @@ const SWAY := {"cape": [1.30, 1.0, 1.0], "mantle": [1.36, 0.3, 0.12], "tunic": [
 ## peça de fora sempre na frente da de dentro
 const LAYER := {"boots": 1, "tunic": 1, "tunic_short": 1, "mail_skirt": 1, "faulds": 2, "top_vest": 2, "tabard": 2, "cuirass": 2, "hakama": 2, "belt": 3, "belt_over": 4, "wraps": 1, "greaves": 2, "kneecaps": 3,
 	"bracers": 2, "pauldrons": 4, "mantle": 4, "collar": 2, "scarf": 5, "helm": 2, "kettle": 2, "hood_up": 1, "headband": 1}
-const WRIST := 0.70 ## dobra máxima do punho, em radianos
+const WRIST := 0.78 ## dobra máxima do punho, em radianos
+const SLIDE := 0.45 ## quanto o cabo pode deitar na palma além da diagonal natural
 const CHANNELS := ["hip", "hr", "ch", "h", "o", "two", "yl", "yr"]
 ## rapidez com que cada estado assume o corpo (maior = mais seco)
 const SETTLE := {Sim.St.IDLE: 13.0, Sim.St.BLOCK: 30.0, Sim.St.ATTACK: 22.0, Sim.St.STAGGER: 24.0, Sim.St.HURT: 26.0, Sim.St.DODGE: 22.0, Sim.St.WIN: 6.0, Sim.St.DEAD: 14.0}
@@ -63,8 +64,14 @@ var foot_to := [Vector3.ZERO, Vector3.ZERO]
 var foot_t := [1.0, 1.0]
 var foot_lift := [0.0, 0.0]
 var feet_ready := false
+var foot_len := [0.16, 0.16] ## duração do passo de cada pé
+var foot_tilt := [0.0, 0.0] ## ponta para baixo (+) ou para cima (-)
+var heel := [0.0, 0.0] ## calcanhar que já saiu do chão no fim do apoio
+var walk := 0.0 ## 0 parado, 1 andando
+var gait := 0.0 ## volta da passada: 0..1, cada pé pisa uma vez
 var bones := {} ## bases globais do quadro
 var pos := {}
+var misfit := {} ## quanto faltou ao punho para a pegada perfeita (radianos)
 var hand_z := {} ## para onde cada mão apontava, no espaço do peito
 var sword_drop := -1.0
 var drop_from := Transform3D.IDENTITY
@@ -75,6 +82,7 @@ var fall_turn := 0.0 ## quanto o corpo cai em diagonal (a tela soma ao giro)
 var cuts := [] ## cortes no corpo: ponto em repouso, direção, tamanho, encharcado agora e no fim, osso
 var skins := [] ## materiais de pano e pele que recebem o sangue
 var steel: ShaderMaterial
+var lit := [] ## tudo que recebe a sombra do próprio corpo
 var sheath: Node3D
 var sheath_xf := Transform3D.IDENTITY
 var limp := 0.0
@@ -117,6 +125,10 @@ func setup(b: Dictionary) -> void:
 	for n in rest:
 		ids[n] = skel.find_bone(n)
 	_dress(body, look)
+	lit.clear()
+	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		if mi.material_override is ShaderMaterial and not mi.is_queued_for_deletion() and mi != hat_free:
+			lit.append(mi.material_override)
 	sword = SwordMesh.build(b.sword)
 	add_child(sword)
 	steel = sword.get_meta("steel")
@@ -308,6 +320,9 @@ func reset() -> void:
 	pose_v = {}
 	key = ""
 	feet_ready = false
+	walk = 0.0
+	heel = [0.0, 0.0]
+	foot_tilt = [0.0, 0.0]
 	moved_ok = false
 	rebound = 0.0
 	sink = 0.0
@@ -457,6 +472,7 @@ func animate(o: Sim.Fighter, intro: float, delta: float, frac := 0.0) -> void:
 		_place_hat(o, t, delta)
 	_cloth(delta, live)
 	_soak(delta)
+	_self_shade()
 
 
 ## Transição sem corte: a diferença entre a pose atual e a nova some em curva, levando junto a velocidade que o corpo tinha.
@@ -551,8 +567,8 @@ func _life(o: Sim.Fighter, p: Dictionary, r: Dictionary, tired: float, delta: fl
 		if foot_t[i] < 1.0:
 			var lift := sin(PI * foot_t[i])
 			var side := -1.0 if i == 0 else 1.0
-			p.hip += Vector3(side * 0.022 * lift, 0.012 * lift - 0.006, 0)
-			p.hr += Vector3(0, -side * 0.07 * lift, side * 0.025 * lift)
+			p.hip += Vector3(side * lerpf(0.022, 0.030, walk) * lift, lerpf(0.012, 0.024, walk) * lift - 0.006, 0)
+			p.hr += Vector3(0, -side * lerpf(0.07, 0.12, walk) * lift, side * lerpf(0.025, 0.045, walk) * lift)
 			p.ch += Vector3(0, side * 0.05 * lift, 0)
 	_hurt_body(o, p, delta)
 	# solavanco de impacto
@@ -648,6 +664,22 @@ func _cloth(delta: float, live: bool) -> void:
 func _feet(o: Sim.Fighter, p: Dictionary, fstep: float, delta: float, live: bool) -> void:
 	var inv := global_transform.affine_inverse()
 	var home := [p.fl * k_size, p.fr * k_size]
+	var go: Vector3 = lean[0] if live else Vector3.ZERO
+	go.y = 0.0
+	var pace := go.length()
+	var strolling: bool = live and (o.state == Sim.St.IDLE or o.state == Sim.St.BLOCK) and not calm
+	walk = move_toward(walk, smoothstep(0.22, 0.75, pace) if strolling else 0.0, delta * 7.0)
+	var ahead := go / maxf(pace, 0.001)
+	if walk > 0.0:
+		# andando, a base fecha, o pé de trás aponta para onde vai e o quadril acompanha
+		var along := absf(ahead.z)
+		for i in 2:
+			home[i].z *= lerpf(1.0, lerpf(0.95, 0.50, along), walk)
+			home[i].x *= lerpf(1.0, lerpf(1.15, 0.80, along), walk)
+		p.yl = lerpf(p.yl, p.yl * lerpf(0.75, 0.40, along) - ahead.x * 0.0, walk)
+		p.yr = lerpf(p.yr, p.yr * 0.6, walk)
+		p.hr.y = lerpf(p.hr.y, p.hr.y * 0.6, walk * along)
+		p.hip.y += 0.022 * walk
 	var front := 0 if p.fl.z > p.fr.z else 1
 	home[front].z += fstep
 	if not feet_ready:
@@ -657,6 +689,8 @@ func _feet(o: Sim.Fighter, p: Dictionary, fstep: float, delta: float, live: bool
 		feet_ready = true
 	stepped = 0
 	if not live:
+		heel = [0.0, 0.0]
+		foot_tilt = [0.0, 0.0]
 		if o.t <= 1:
 			for i in 2:
 				dead_feet[i] = inv * foot[i]
@@ -672,24 +706,56 @@ func _feet(o: Sim.Fighter, p: Dictionary, fstep: float, delta: float, live: bool
 	var root_v: Vector3 = global_transform.basis * (lean[0] as Vector3)
 	root_v.y = 0.0
 	var quick := o.state == Sim.St.DODGE or o.state == Sim.St.ATTACK
+	# passada: o tamanho cresce com a velocidade e o tempo sai da distância, então o pé nunca patina
+	var stride := (0.62 + 0.30 * clampf(pace, 0.0, 2.6)) * k_size * lerpf(0.72, 1.0, absf(ahead.z)) * (0.8 if o.leg_wound else 1.0)
+	var lap := clampf(stride / maxf(pace, 0.05), 0.34, 1.0)
+	var walking := walk > 0.25 and strolling
+	if walking:
+		gait = fposmod(gait + delta / lap, 1.0)
 	for i in 2:
-		var want: Vector3 = global_transform * home[i] + root_v * 0.10
+		var want: Vector3 = global_transform * home[i] + root_v * (minf(lap * 0.27, 0.20) if walking else 0.10)
 		want.y = global_position.y
 		if foot_t[i] < 1.0:
-			foot_t[i] = minf(1.0, foot_t[i] + delta / (0.12 if quick else lerpf(0.20, 0.145, clampf(root_v.length() / 1.6, 0.0, 1.0))))
+			var span: float = 0.12 if quick else (lap * 0.44 if walking else lerpf(0.24, 0.17, clampf(pace / 1.2, 0.0, 1.0)))
+			foot_len[i] = lerpf(foot_len[i], span, 1.0 - exp(-14.0 * delta))
+			foot_t[i] = minf(1.0, foot_t[i] + delta / foot_len[i])
 			var q := ease_io(foot_t[i])
 			foot[i] = foot_from[i].lerp(want, q)
-			foot_lift[i] = sin(PI * foot_t[i]) * (0.05 if quick else 0.065)
+			foot_lift[i] = pow(sin(PI * pow(foot_t[i], 0.85)), 1.2) * (0.05 if quick else lerpf(0.045, 0.085, walk))
 			if foot_t[i] >= 1.0:
 				stepped = 1
 		else:
 			foot_lift[i] = 0.0
 			var err: float = foot[i].distance_to(want)
-			if err > (0.10 if quick else 0.13) and (foot_t[1 - i] >= 1.0 or err > 0.40 or (quick and foot_t[1 - i] > 0.55)):
+			if walking:
+				# cada pé sai na sua metade da volta; na partida, sai já o que ficou para trás
+				var mine := fposmod(gait + 0.5 * i, 1.0)
+				var late: float = (inv * foot[i] - home[i]).dot(-ahead)
+				var first: bool = foot_t[1 - i] >= 1.0 and late > stride * 0.30 and late >= (inv * foot[1 - i] - home[1 - i]).dot(-ahead)
+				if foot_t[1 - i] >= 0.80 and ((mine < 0.42 and late > stride * 0.10) or first):
+					if first:
+						gait = fposmod(0.5 * i, 1.0)
+					foot_from[i] = foot[i]
+					foot_t[i] = 0.0
+					foot_len[i] = lap * 0.44
+			elif err > (0.10 if quick else 0.13) and (foot_t[1 - i] >= 1.0 or err > 0.40 or (quick and foot_t[1 - i] > 0.55)):
 				var other: float = foot[1 - i].distance_to(global_transform * home[1 - i] + root_v * 0.10)
 				if err >= other or foot_t[1 - i] < 1.0:
 					foot_from[i] = foot[i]
 					foot_t[i] = 0.0
+					foot_len[i] = 0.12 if quick else 0.20
+	# calcanhar sobe no fim do apoio, a ponta empurra e o pé pousa de calcanhar
+	for i in 2:
+		var tilt := 0.0
+		var up := 0.0
+		if foot_t[i] < 1.0:
+			tilt = lerpf(0.55, -0.30, smoothstep(0.15, 0.85, foot_t[i])) * smoothstep(1.0, 0.85, foot_t[i]) * lerpf(0.45, 1.0, walk) * lerpf(0.3, 1.0, absf(ahead.z)) * (1.0 if ahead.z > -0.2 else -0.5)
+		else:
+			var behind: float = (inv * foot[i]).dot(-ahead) if ahead.z > 0.0 else 0.0
+			up = smoothstep(0.10, 0.38, behind) * walk
+			tilt = up * 0.5
+		foot_tilt[i] = lerpf(foot_tilt[i], tilt, 1.0 - exp(-24.0 * delta))
+		heel[i] = lerpf(heel[i], up * 0.055, 1.0 - exp(-24.0 * delta))
 	# nunca deixa o pé para trás demais
 	# nem estica a perna além do que o quadril alcança: aí o pé arrasta em vez de o corpo sentar
 	var leg: float = (rest.LoLegL - rest.UpLegL).length() + (rest.FootL - rest.LoLegL).length()
@@ -759,7 +825,7 @@ func _solve(p: Dictionary, live: bool, delta: float) -> void:
 	var ft := []
 	for i in 2:
 		var l: Vector3 = inv * foot[i]
-		l.y = l.y + ankle + foot_lift[i]
+		l.y = l.y + ankle + foot_lift[i] + heel[i]
 		ft.append(l)
 	# abaixa o quadril se a perna não alcança
 	var leg: float = (rest.LoLegL - rest.UpLegL).length() + (rest.FootL - rest.LoLegL).length()
@@ -772,8 +838,10 @@ func _solve(p: Dictionary, live: bool, delta: float) -> void:
 			var maxy: float = ft[i].y + sqrt(maxf(0.05, pow(leg * 0.985, 2) - hz * hz))
 			need = maxf(need, j.y - maxy)
 	# desce e sobe com amortecimento, nunca de um quadro para o outro
-	sink = lerpf(sink, minf(need, 0.16), 1.0 - exp(-(20.0 if need > sink else 9.0) * delta))
-	hp.y -= sink
+	sink = lerpf(sink, minf(need, 0.12), 1.0 - exp(-(20.0 if need > sink else 9.0) * delta))
+	hp.y = hp.y - sink
+	if live:
+		hp.y = maxf(hp.y, 0.56 * k_size) # ferido e agachado, o joelho segura o corpo
 	pos.Hips = hp
 	var chb := _euler(p.ch)
 	bones.Spine = Basis(hipb.get_rotation_quaternion().slerp(chb.get_rotation_quaternion(), 0.5))
@@ -791,7 +859,7 @@ func _solve(p: Dictionary, live: bool, delta: float) -> void:
 		var fdir := Basis(Vector3.UP, yaw) * Vector3(0, 0, 1)
 		_limb("UpLeg" + s, "LoLeg" + s, "Foot" + s, ft[i], (fdir + Vector3(0.10 if i == 0 else -0.10, 0.1, 0)) if live else (p.kl if i == 0 else p.kr) as Vector3)
 		var rest_yaw: float = 0.22 if i == 0 else -0.22
-		bones["Foot" + s] = Basis(Vector3.UP, yaw - rest_yaw) * Basis(Vector3.RIGHT, foot_lift[i] * 6.0)
+		bones["Foot" + s] = Basis(Vector3.UP, yaw - rest_yaw) * Basis(Vector3.RIGHT, foot_tilt[i] if live else foot_lift[i] * 6.0)
 		if not live:
 			var flat: Quaternion = bones["Foot" + s].get_rotation_quaternion()
 			bones["Foot" + s] = Basis(flat.slerp((bones["LoLeg" + s] * Basis(Vector3.RIGHT, 0.95)).get_rotation_quaternion(), p.toe))
@@ -803,16 +871,18 @@ func _solve(p: Dictionary, live: bool, delta: float) -> void:
 		h += _clear(h, 0.21)
 		if p.two > 0.5:
 			h += _clear(h + b * float(sword.get_meta("off_hand")), 0.20)
-	_arm("R", h, b, 0.0)
+	var edge: Vector3 = p.e
+	edge = (edge - b * edge.dot(b)).normalized()
+	_arm("R", h, b, 0.0, edge)
 	var off: Vector3 = p.o * Vector3(1, k_size, k_size)
 	var two: float = p.two
 	var second: Vector3 = h + b * float(sword.get_meta("off_hand"))
 	if two > 0.99:
-		_arm("L", second, b, 0.0)
+		_arm("L", second, b, 0.0, edge)
 	else:
 		if live:
 			off += _clear(off, 0.19)
-		_arm("L", off.lerp(second, two), Poses.dir_mix(chb * Vector3(-0.3, 0.75, 0.6), b, two), 1.0 - two)
+		_arm("L", off.lerp(second, two), Poses.dir_mix(chb * Vector3(-0.3, 0.75, 0.6), b, two), 1.0 - two, edge)
 	# escreve no esqueleto
 	skel.set_bone_pose_position(ids.Hips, pos.Hips)
 	skel.set_bone_pose_rotation(ids.Hips, bones.Hips.get_rotation_quaternion())
@@ -833,7 +903,8 @@ func _clear(g: Vector3, radius: float) -> Vector3:
 
 
 ## g: centro da pegada | axis: direção do cabo | free: 1 = mão vazia, que só acompanha o antebraço
-func _arm(s: String, g: Vector3, axis: Vector3, free: float) -> void:
+## edge: para onde aponta o fio; numa pegada real os dedos ficam do lado do fio e o pulso do lado das costas
+func _arm(s: String, g: Vector3, axis: Vector3, free: float, edge := Vector3.ZERO) -> void:
 	var side := 1.0 if s == "L" else -1.0
 	var cl := "Clav" + s
 	pos[cl] = _child(cl)
@@ -848,7 +919,7 @@ func _arm(s: String, g: Vector3, axis: Vector3, free: float) -> void:
 	var hd := "Hand" + s
 	var gr: Dictionary = grip[s]
 	var rel: Vector3 = gr.pos - rest[hd]
-	var pole: Vector3 = bones.Chest * Vector3(side * 0.75, -1.0, -0.25)
+	var pole: Vector3 = bones.Chest * Vector3(side * 0.50, -1.0, -0.22)
 	if not dead.is_empty(): # deitado, o cotovelo fica de lado e para cima, nunca dentro do chão
 		pole = pole.lerp(bones.Chest * Vector3(side, 0, 0) * Vector3(1, 0, 1) + Vector3(0, 0.12, 0), clampf(1.6 - pos.Chest.y * 1.6, 0.0, 1.0))
 	pos[up] = _child(up)
@@ -863,11 +934,14 @@ func _arm(s: String, g: Vector3, axis: Vector3, free: float) -> void:
 	var r2: Vector3 = rest[hd] - rest[lo]
 	var l2 := r2.length()
 	var r := rel.length()
+	var skew: float = rel.angle_to(gr.axis) # o cabo cruza a palma na diagonal
 	var beta := 0.2
 	var most := WRIST / (1.0 + r / l2)
+	var ideal := edge # rumo do pulso para os dedos
+	pole = (pole.normalized() - edge * 0.55 * (1.0 - free)).normalized()
 	var elbow := Vector3.ZERO
 	var u := Vector3.FORWARD
-	var cross_ := Vector3.ZERO
+	var side_ := Vector3.UP
 	for it in 4:
 		var reach := r * cos(beta) + sqrt(l2 * l2 - pow(r * sin(beta), 2.0))
 		var k: Array = _ik(pos[up], g, r1.length(), reach, pole)
@@ -875,20 +949,23 @@ func _arm(s: String, g: Vector3, axis: Vector3, free: float) -> void:
 		u = k[1]
 		if it == 0 and dead.is_empty(): # antebraço dentro do tronco: abre o cotovelo
 			pole += _clear((elbow + g) * 0.5, 0.17) * 6.0
-		var along: float = u.dot(axis)
-		cross_ = axis - u * along
-		beta = minf(atan2(absf(along), cross_.length()), most) * (1.0 - free)
+		# a mão da guarda obedece ao fio; a do pomo gira solta no cabo. Os dois lados cedem um pouco ao antebraço
+		var flat: Vector3 = u - axis * u.dot(axis)
+		var fing: Vector3 = (edge * (0.9 if s == "R" else 0.22) + flat * (0.8 if s == "R" else 1.0)).normalized()
+		var need := axis * cos(skew) + fing * sin(skew)
+		var give := clampf(u.angle_to(need) - most, 0.0, SLIDE) # o cabo desliza na palma antes de o punho estourar
+		ideal = (axis * cos(skew - give) + fing * sin(skew - give)).normalized()
+		var want: float = u.angle_to(ideal)
+		beta = minf(want, most) * (1.0 - free)
 		if it == 3:
 			g = elbow + u * reach
-			beta = minf(beta, most)
-			var side_: Vector3 = cross_ * -signf(along)
-			# cabo na linha do antebraço: não há lado certo, vale o do quadro anterior
+			side_ = ideal - u * u.dot(ideal)
 			var last: Vector3 = bones.Chest * (hand_z.get(s, Vector3(0, 0.6, 0.4)) as Vector3)
-			side_ += (last - u * last.dot(u)) * 0.12 * (1.0 - cross_.length())
+			side_ += (last - u * last.dot(u)) * 0.12 * (1.0 - side_.length()) # direção indefinida: vale a do quadro anterior
 			side_ = side_.normalized() if side_.length() > 0.001 else u.cross(Vector3.RIGHT).normalized()
 			hand_z[s] = bones.Chest.transposed() * side_
-			cross_ = side_
-	var hdir: Vector3 = u * cos(beta) + cross_ * sin(beta)
+			misfit[s] = (want - beta) * (1.0 - free)
+	var hdir: Vector3 = u * cos(beta) + side_ * sin(beta)
 	var wrist: Vector3 = g - hdir * r
 	var ay: Vector3 = axis - hdir * axis.dot(hdir)
 	bones[hd] = _frame(hdir, ay) * _frame(rel, gr.axis).transposed()
@@ -1078,6 +1155,30 @@ func wound_world() -> Vector3:
 func clear_wounds() -> void:
 	cuts.clear()
 	_paint_cuts()
+
+
+## Entrega ao material os ossos como cápsulas: o braço escurece o peito, a cabeça o ombro, uma perna a outra.
+func _self_shade() -> void:
+	var g := global_transform
+	var a := PackedVector4Array()
+	var b := PackedVector4Array()
+	var add := func(p: Vector3, q: Vector3, r0: float, r1: float) -> void:
+		p = g * p
+		q = g * q
+		a.append(Vector4(p.x, p.y, p.z, r0 * k_size))
+		b.append(Vector4(q.x, q.y, q.z, r1 * k_size))
+	add.call(pos.Hips, pos.Chest, 0.135, 0.150)
+	add.call(pos.Chest, pos.Neck, 0.150, 0.075)
+	add.call(pos.Head + bones.Head * Vector3(0, 0.05, 0.02), pos.Head + bones.Head * Vector3(0, 0.13, 0.01), 0.085, 0.095)
+	for s in ["L", "R"]:
+		add.call(pos["UpArm" + s], pos["LoArm" + s], 0.052, 0.044)
+		add.call(pos["LoArm" + s], pos["Hand" + s] + bones["Hand" + s] * (grip[s].pos - rest["Hand" + s]), 0.044, 0.046)
+		add.call(pos["UpLeg" + s], pos["LoLeg" + s], 0.085, 0.060)
+		add.call(pos["LoLeg" + s], pos["Foot" + s], 0.058, 0.045)
+	for m: ShaderMaterial in lit:
+		m.set_shader_parameter("cap_a", a)
+		m.set_shader_parameter("cap_b", b)
+		m.set_shader_parameter("caps", a.size())
 
 
 ## Ossos que fazem sombra: começo, fim e grossura em cada ponta.

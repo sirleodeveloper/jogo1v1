@@ -370,31 +370,60 @@ def build(sex):
                                     tl("finger%d-3.%s" % (f, s)) - hd("finger%d-3.%s" % (f, s)))) for f in (2, 3, 4)], 0)
         ax = unit(ax)
         ax = across * np.sign(ax @ across)  # eixo limpo, sentido da flexao natural
+        # o cabo passa na diagonal da palma: da base do mindinho a' dobra do indicador
+        dirs = [unit(tl("finger%d-1.%s" % (f, s)) - hd("finger%d-1.%s" % (f, s))) for f in (2, 3, 4, 5)]
+        d0 = unit(np.mean(dirs, 0))
+        d0 = unit(d0 - across * (d0 @ across))
+        nrm = unit(np.cross(ax, d0))  # lado da palma
+        kn = np.mean(ks, 0)
+        RH, RF = .155, .088  # raio do cabo e meia grossura do dedo (decimetros)
+        bar = unit(across + d0 * .15)
+        C = kn - d0 * .10 + nrm * (RH + .112)
+        far = lambda q: np.linalg.norm((q - C) - bar * ((q - C) @ bar))
+        gap = lambda a, b: min(far(a + (b - a) * t) for t in np.linspace(.15, 1, 9))
         M = {}
-        newpos = []
         for f in (2, 3, 4, 5):
             R, P = np.eye(3), None
-            for k, deg in ((1, 62), (2, 82), (3, 48)):
+            for k, most in ((1, 95), (2, 105), (3, 75)):
                 bn = "finger%d-%d.%s" % (f, k, s)
-                h = hd(bn)
+                h, e = hd(bn), tl(bn)
                 nh = h if P is None else P[0] @ (h - P[1]) + P[2]
-                R = rot(ax, np.radians(deg)) @ R
+                R0 = R
+                for deg in np.arange(0, most, 1.5):  # fecha ate' encostar no cabo
+                    R1 = rot(ax, np.radians(deg)) @ R0
+                    if deg > 8 and gap(nh, nh + R1 @ (e - h)) < RH + RF * (1.0 if k < 3 else .9):
+                        break
+                    R = R1
                 P = (R, h, nh)
                 M[bn] = P
-            newpos.append(M["finger%d-2.%s" % (f, s)][2])
-        # polegar: dobra na direcao dos dedos
-        th = hd("finger1-2.%s" % s)
-        tdir = unit(tl("finger1-3.%s" % s) - th)
-        c = np.mean(newpos, 0)
-        tax = np.cross(tdir, unit(c - th))
-        R, P = np.eye(3), None
-        for k, deg in ((1, 12), (2, 22), (3, 30)):
-            bn = "finger1-%d.%s" % (k, s)
-            h = hd(bn)
-            nh = h if P is None else P[0] @ (h - P[1]) + P[2]
-            R = rot(tax, np.radians(deg)) @ R
-            P = (R, h, nh)
-            M[bn] = P
+        # polegar: da' a volta pelo outro lado e pousa sobre o indicador e o medio
+        rng_ = np.random.default_rng(3)
+        H = [hd("finger1-%d.%s" % (k, s)) for k in (1, 2, 3)] + [tl("finger1-3.%s" % s)]
+        goal = C + bar * .16 + nrm * (RH + RF * 1.15) + d0 * .10
+        def thumb(v):
+            R, nh, out = np.eye(3), H[0], []
+            for k in range(3):
+                w = v[k * 3:k * 3 + 3]
+                n_ = np.linalg.norm(w)
+                R = R @ (rot(w / n_, n_) if n_ > 1e-6 else np.eye(3))
+                out.append((R, H[k], nh))
+                nh = nh + R @ (H[k + 1] - H[k])
+            return out, nh
+        def cost(v):
+            o, tip = thumb(v)
+            pts_ = [o[1][2], o[2][2], tip]
+            c = 6 * np.sum((tip - goal) ** 2) + .035 * np.sum(v[:3] ** 2) * 2 + .03 * np.sum(v[3:] ** 2)
+            for a_, b_ in zip(pts_[:-1], pts_[1:]):
+                c += 40 * max(0, RH + RF * 1.1 - gap(a_, b_)) ** 2
+            return c
+        best, bc_ = np.zeros(9), cost(np.zeros(9))
+        for it in range(5000):
+            v = best + rng_.normal(0, .25 * (1 - it / 5000) + .01, 9) * (rng_.random(9) < .4)
+            c = cost(v)
+            if c < bc_:
+                best, bc_ = v, c
+        for k, P in enumerate(thumb(best)[0]):
+            M["finger1-%d.%s" % (k + 1, s)] = P
         acc = np.zeros_like(V)
         ws = np.zeros(NV)
         for bn, (R, h, nh) in M.items():
@@ -408,9 +437,7 @@ def build(sex):
             tot[a[:, 0].astype(int)] += a[:, 1]
         k = np.clip(ws / np.maximum(tot, 1e-6), 0, 1)[:, None]
         V = np.where(ws[:, None] > 0, acc / np.maximum(ws, 1e-6)[:, None] * k + V * (1 - k), V)
-        # centro do cabo: meio do tubo formado por nos dos dedos e falanges
-        tips = [M["finger%d-3.%s" % (f, s)][2] for f in (2, 3, 4, 5)]
-        grips[s] = (np.mean([(a + b * 1.0 + c_ * 1.0) / 3 for a, b, c_ in zip(ks, newpos, tips)], 0), across)
+        grips[s] = (C + bar * ((kn - C) @ bar), bar)
 
     # --- unidades: metros, pe' no chao ---
     floor = V[G["helper-tights"][:, :, 0].ravel()][:, 1].min() - 0.10

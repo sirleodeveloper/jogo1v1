@@ -11,12 +11,12 @@ uniform float beard = 0.0;
 uniform float glove = 0.0;
 uniform vec3 glove_color : source_color = vec3(0.2, 0.16, 0.15);
 uniform float blood = 0.0; // rosto e maos sujos de sangue
-void vertex() { lpos = VERTEX; lnor = NORMAL; ao = UV2.y; }
+void vertex() { lpos = VERTEX; lnor = NORMAL; ao = UV2.y; SHADE_BODY }
 void fragment() {
 	bool head = is_face > 0.5;
 	vec3 b = texture(brush, head ? UV * vec2(1.1, 1.3) : lpos.xy * 5.0).rgb;
 	vec3 b2 = texture(brush, head ? UV * 2.7 + 0.2 : lpos.zy * 11.0).rgb;
-	vec3 c = color_a * (0.80 + (b.r - 0.5) * 0.13 + (b2.g - 0.5) * 0.07);
+	vec3 c = color_a * (0.80 + (b.r - 0.5) * 0.09 + (b2.g - 0.5) * 0.02);
 	float ink = COLOR.b; // 0,5 neutro: vinco escurece e avermelha, aresta clareia
 	c = mix(c, c * vec3(0.52, 0.34, 0.30), smoothstep(0.42, 0.12, ink) * 0.85);
 	c = mix(c, c * 1.10 + 0.006, smoothstep(0.58, 0.85, ink) * 0.6);
@@ -29,6 +29,6 @@ void fragment() {
 	}
 	c = mix(c, glove_color * (0.8 + b.r * 0.4) * mix(0.6, 1.1, smoothstep(0.2, 0.6, COLOR.b)), glove * smoothstep(0.3, 0.4, COLOR.r));
 	if (blood > 0.0) c = mix(c, vec3(0.13, 0.012, 0.010), smoothstep(1.02 - blood * 0.50, 1.08 - blood * 0.50, b2.r * 0.6 + b.g * 0.6) * 0.92);
-	c = mix(c * vec3(0.98, 0.84, 0.78), c, smoothstep(-0.05, 0.45, dot(NW, form_dir))); // a sombra na pele e' quente
-	ALBEDO = lit(c, NW, VW, WP, b.r, 0.0);
+	c = mix(c * vec3(0.98, 0.84, 0.78), c, smoothstep(-0.05, 0.45, dot(NW, form_dir)) * occ.x); // a sombra na pele e' quente
+	ALBEDO = lit(c * 1.18, NW, VW, WP, b.r, 0.0); // o rosto conta a luta: um pouco mais de luz
 }

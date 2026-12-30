@@ -1,9 +1,10 @@
 extends Control
-## Controles na tela: direcional de 4 direções à esquerda, três botões à direita.
+## Controles na tela: direcional livre à esquerda (qualquer ângulo, devagar ou rápido), três botões à direita.
 const Sim = preload("res://sim/duel_sim.gd")
 const Kit = preload("res://ui/kit.gd")
 
 const RADIUS := 92.0
+const DEAD := 0.14 ## folga no centro
 var bits := 0
 var stick_id := -1
 var stick_home := Vector2.ZERO
@@ -81,6 +82,12 @@ func _input(e: InputEvent) -> void:
 		_update()
 
 
+## Rumo pedido, de 0 a 1: perto do centro anda devagar, na borda anda tudo.
+func stick() -> Vector2:
+	var l := stick_v.length() / (RADIUS * 0.86)
+	return stick_v.normalized() * clampf((l - DEAD) / (1.0 - DEAD), 0.0, 1.0) if l > DEAD else Vector2.ZERO
+
+
 func _update() -> void:
 	bits = 0
 	if stick_v.length() > 24.0:
@@ -100,7 +107,15 @@ func read() -> int:
 			[KEY_J, KEY_Z, Sim.ATTACK, JOY_BUTTON_X], [KEY_K, KEY_X, Sim.BLOCK, JOY_BUTTON_RIGHT_SHOULDER], [KEY_L, KEY_C, Sim.DODGE, JOY_BUTTON_A]]:
 		if Input.is_physical_key_pressed(p[0]) or Input.is_physical_key_pressed(p[1]) or Input.is_joy_button_pressed(0, p[3]):
 			k |= p[2]
-	return bits | k
+	var v := stick()
+	var pad := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+	if v == Vector2.ZERO and pad.length() > 0.2:
+		v = pad.limit_length(1.0)
+		if v.length() > 0.45: # o lado que manda escolhe o golpe, como na tela
+			k |= (Sim.RIGHT if v.x > 0 else Sim.LEFT) if absf(v.x) > absf(v.y) else (Sim.DOWN if v.y > 0 else Sim.UP)
+	if v == Vector2.ZERO:
+		return bits | k
+	return Sim.pack(bits | k, v)
 
 
 func _draw() -> void:
@@ -108,14 +123,14 @@ func _draw() -> void:
 	var c := stick_c
 	draw_circle(c, RADIUS, Color(0.05, 0.05, 0.06, 0.26))
 	draw_arc(c, RADIUS, 0.2, TAU + 0.05, 48, Color(ink, 0.35), 2.0, true)
-	var dirs := [[Vector2.RIGHT, Sim.RIGHT], [Vector2.LEFT, Sim.LEFT], [Vector2.UP, Sim.UP], [Vector2.DOWN, Sim.DOWN]]
-	for d in dirs:
-		var on: bool = (bits & d[1]) != 0
-		var v: Vector2 = d[0]
-		var n := v.orthogonal()
-		var o := c + v * (RADIUS * 0.66)
-		draw_colored_polygon(PackedVector2Array([o + v * 17, o + n * 15 - v * 7, o - n * 15 - v * 7]), Kit.BLOOD if on else Color(ink, 0.65))
-	draw_circle(c + stick_v.limit_length(RADIUS * 0.55), 27.0, Color(Kit.CREAM, 0.55 if stick_id >= 0 else 0.25))
+	# marcas em volta e um arco que acende no rumo do dedo
+	for i in 8:
+		var v := Vector2.from_angle(i * PI / 4)
+		draw_line(c + v * RADIUS * 0.80, c + v * RADIUS * (0.92 if i % 2 == 0 else 0.86), Color(ink, 0.55), 3.0, true)
+	var way := stick()
+	if way != Vector2.ZERO:
+		draw_arc(c, RADIUS, way.angle() - 0.42, way.angle() + 0.42, 14, Color(Kit.CREAM, 0.35 + 0.55 * way.length()), 5.0, true)
+	draw_circle(c + stick_v.limit_length(RADIUS * 0.72), 34.0, Color(Kit.CREAM, 0.50 if stick_id >= 0 else 0.22))
 	for b in buttons:
 		var on2: bool = b.id >= 0
 		draw_circle(b.pos, b.r, Color(Kit.ACCENT, 0.75) if on2 else Color(0.05, 0.05, 0.06, 0.34))

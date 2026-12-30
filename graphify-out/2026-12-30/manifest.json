@@ -6,9 +6,9 @@
     "semantic_hash": ""
   },
   "tools/build_character.py": {
-    "mtime": 1798649479.2535548,
-    "seen": 1798649610.0549667,
-    "ast_hash": "0e027c799c9fd9a1be4c29fc7bd318cc",
+    "mtime": 1798651368.528696,
+    "seen": 1798651920.0597851,
+    "ast_hash": "8911b42cb477fee7b86472f7009707f8",
     "semantic_hash": ""
   },
   "tools/build_textures.py": {
@@ -48,21 +48,21 @@
     "semantic_hash": ""
   },
   "version.json": {
-    "mtime": 1798645899.9578526,
-    "seen": 1798649610.0549898,
-    "ast_hash": "5ecd03be5166857fbbf9435c079df510",
+    "mtime": 1798649617.4343877,
+    "seen": 1798651920.0598202,
+    "ast_hash": "69cf0d366b22bc230bbea0156488949f",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798645330.3623984,
-    "seen": 1798645894.4076474,
-    "ast_hash": "bdee6da1e68bcf0577ed961f7600c78d",
+    "mtime": 1798651788.8570495,
+    "seen": 1798651920.0598261,
+    "ast_hash": "fa88acc19143ebebc32c7239c4edbd6e",
     "semantic_hash": ""
   },
   "design/brief.md": {
-    "mtime": 1798649607.7861915,
-    "seen": 1798649610.054994,
-    "ast_hash": "d1dca52dc21d723889f8968e902c7f5d",
+    "mtime": 1798651788.8572547,
+    "seen": 1798651920.0598285,
+    "ast_hash": "9e97a62a55db37b118bf30b13f845dc6",
     "semantic_hash": ""
   },
   ".claude/settings.json": {
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "updates/version.json": {
-    "mtime": 1798645915.661886,
-    "seen": 1798649610.0549884,
-    "ast_hash": "f7bc60d509b1a49fed00a21b19de6ee7",
+    "mtime": 1798649633.381915,
+    "seen": 1798651920.0598176,
+    "ast_hash": "3ad91b5a5f68f2aade8d1fba8a799b1f",
     "semantic_hash": ""
   },
   "tools/dev/shots.sh": {

@@ -13,6 +13,7 @@ const Touch = preload("res://ui/touch.gd")
 const Hud = preload("res://ui/hud.gd")
 const Arena = preload("res://view/arena.gd")
 const Pace = preload("res://game/pace.gd")
+const Diary = preload("res://game/diary.gd")
 const Rig = preload("res://view/fighter_rig.gd")
 const SwordMesh = preload("res://view/sword_mesh.gd")
 const DuelView = preload("res://view/duel_view.gd")
@@ -34,6 +35,7 @@ var cam_to := {"pos": Vector3(0, 1.3, 5.2), "look": Vector3(0, 1.0, 0)}
 var cam_look := Vector3(0, 1.0, 0)
 var fade: ColorRect
 var pace: Pace
+var diary := Diary.new()
 
 
 func _ready() -> void:
@@ -41,6 +43,8 @@ func _ready() -> void:
 	Save.load_all()
 	pace = Pace.new()
 	add_child(pace)
+	add_child(diary)
+	diary.start(version_name())
 	audio = Audio.new()
 	add_child(audio)
 	add_child(layer)
@@ -77,12 +81,15 @@ func _safe() -> void:
 func _open() -> void:
 	var t := create_tween()
 	t.tween_property(fade, "color:a", 0.0, 0.35)
+	t.tween_callback(fade.hide)
 
 
 func _cut(cb: Callable) -> void:
+	fade.show()
 	var t := create_tween()
 	t.tween_property(fade, "color:a", 1.0, 0.22)
 	await t.finished
+	pace.settle()
 	cb.call()
 	# espera o lugar novo assentar atrás do escuro: carregar e preparar materiais não vira tranco na luta
 	for i in 8:
@@ -117,6 +124,7 @@ func _back() -> void:
 
 func _clear_ui(name: String) -> void:
 	screen = name
+	diary.mark(name)
 	if ui:
 		ui.queue_free()
 	ui = Control.new()
@@ -312,10 +320,11 @@ func help() -> void:
 	_header("Como lutar")
 	var v := _panel(Rect2(40, 108, 1130, 0))
 	for r in [
+		["Andar", "O direcional é livre: ande para qualquer lado, devagar ou depressa. Dá para rodear o rival e sair da linha da estocada e do corte alto."],
 		["Direção + atacar", "Para cima: corte alto, forte e lento. Para a frente: estocada, longa. Para baixo: corte nas pernas. Parado ou para trás: corte lateral."],
 		["Bloquear", "Segure para defender em cima. Com a direção para baixo, defende as pernas. Custa fôlego."],
 		["Aparar", "Aperte bloquear no instante do golpe. O rival fica aberto por um momento."],
-		["Esquivar", "Para trás: recuo. Para a frente: avanço. Para cima ou para baixo: passo para o lado, que escapa do corte alto e da estocada, mas não do corte lateral."],
+		["Esquivar", "Para trás: recuo. Para a frente: avanço. Para o lado: escapa do corte alto e da estocada, mas não do corte lateral."],
 		["Fintar", "Aperte bloquear logo depois de atacar para desistir do golpe."],
 		["Fôlego", "Cansado, você anda e golpeia mais devagar. Abaixo da marca na barra, só dá para fazer uma ação por vez."],
 		["Ferimento", "Golpe forte ou bem colocado mata na hora. O fraco corta: braço cortado bate mais devagar e mais fraco; perna cortada manca. Quem sangra perde fôlego aos poucos. O segundo golpe sempre decide."],
@@ -352,14 +361,38 @@ func options() -> void:
 	v.add_child(Kit.stepper("Imagem", func() -> String: return "Automática" if Save.data.light else "Leve", func(_d: int) -> void:
 		Save.data.light = 1 - Save.data.light
 		Save.data.res = 1.0
+		Save.data.calm_fps = false
 		pace.auto = 1.0
 		pace.apply()
 		_tap()))
+	v.add_child(_btn("Relatório de falhas", crash_report, false, 260))
 	v.add_child(Kit.label("Vitórias %d   Derrotas %d" % [Save.data.wins, Save.data.losses], 20, Kit.DIM))
 	var c := Kit.label("Versão %s. Arte, sons e código feitos com apoio de IA. Corpos: MakeHuman (CC0). Sons gravados: OpenGameArt, Kenney e Freesound (CC0); tambor de whatsanickname4u (CC BY 3.0). Letras: Shippori Mincho e Alegreya Sans (OFL)." % version_name(), 18, Kit.DIM)
 	c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	c.custom_minimum_size.x = 470
 	v.add_child(c)
+
+
+## O que o diário anotou, para a pessoa ler e, se quiser, copiar.
+func crash_report() -> void:
+	var t := diary.report()
+	_clear_ui("report")
+	_stage()
+	_header("Relatório de falhas", "Fica só no seu aparelho. Copie e mande para quem faz o jogo.")
+	var v := _panel(Rect2(40, 128, 900, 420))
+	var l := Kit.label(t, 17)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 850
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(870, 400)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.add_child(l)
+	v.add_child(sc)
+	var b: Button
+	b = _btn("Copiar", func() -> void:
+		DisplayServer.clipboard_set(t)
+		b.text = "Copiado", false, 200)
+	v.add_child(b)
 
 
 # ---------------------------------------------------------------- montagem
@@ -660,6 +693,7 @@ func _fight_now(s: Dictionary) -> void:
 	duel.player_input = touch.read
 	duel.finished.connect(_result)
 	world.add_child(duel)
+	diary.mark("luta em %s" % s.arena)
 	duel.start(Save.build(), s.rival, s.arena, s.level, s.mode == "training", randi())
 	audio.set_music("") # na luta só se ouve a luta
 	audio.set_ambience("amb_" + s.arena, 0.55)

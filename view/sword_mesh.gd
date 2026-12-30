@@ -10,9 +10,11 @@ static func build(sw: Dictionary) -> Node3D:
 	var b: Dictionary = Arsenal.BLADES[sw.blade]
 	var l: float = b.len * Arsenal.LENGTHS[sw.length].k
 	var fat: float = lerpf(0.80, 1.32, sw.weight / 4.0)
-	var hilt: Dictionary = Arsenal.HILTS[sw.hilt]
+	var hilt: Dictionary = Arsenal.HILTS[sw.hilt].duplicate()
+	if b.class != "duas" and hilt.id != "long": # arma de uma mão tem cabo de uma mão
+		hilt.len = 0.118 if hilt.id == "short" else 0.138
 	var g: Dictionary = Arsenal.GUARDS[sw.guard]
-	var gy := 0.052
+	var gy := 0.062
 	var metal := Color(Arsenal.METALS[sw.metal])
 	var fit := Mats.flat(Color(Arsenal.FITTINGS[sw.fitting]), {"spec_amount": 0.5, "brush_scale": 9.0})
 	var wrap := Mats.flat(Color(Arsenal.WRAPS[sw.wrap]), {"pattern": 2.0, "color_c": Color(Arsenal.WRAPS[sw.wrap]).darkened(0.45), "brush_scale": 9.0})
@@ -115,7 +117,7 @@ static func build(sw: Dictionary) -> Node3D:
 			_mi(root, _tube([Vector3(0.012 * s, gy + 0.150, 0), Vector3(0.045 * s, gy + 0.172, 0)], 0.0065), steel, Vector3.ZERO)
 	root.set_meta("tip", gy + l)
 	root.set_meta("base", gy + 0.05)
-	root.set_meta("off_hand", -minf(hilt.len - 0.055, 0.115))
+	root.set_meta("off_hand", -clampf(hilt.len - 0.098, 0.092, 0.125))
 	_merge(root)
 	return root
 

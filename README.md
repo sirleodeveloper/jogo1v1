@@ -9,7 +9,7 @@ Baixe e instale o [um-golpe.apk](https://github.com/sirleodeveloper/jogo1v1/raw/
 
 | Controle | Celular | Teclado |
 |---|---|---|
-| Direções | direcional | setas ou WASD |
+| Andar (qualquer direção) | direcional livre | setas ou WASD |
 | Atacar (com direção) | espada | J ou Z |
 | Bloquear / aparar / fintar | escudo | K ou X |
 | Esquivar (com direção) | setas | L ou C |
@@ -20,7 +20,8 @@ Baixe e instale o [um-golpe.apk](https://github.com/sirleodeveloper/jogo1v1/raw/
 - `view/poses.gd`: guardas, golpes e ritmo de cada categoria de arma. `view/fighter_rig.gd`: transições, inércia, passos e roupas.
 - `view/arena.gd`: cenários em camadas pintadas (fundo, meio, campo, chão, frente) e a luz que cai sobre os lutadores. As camadas saem de `tools/build_scene.py` e `tools/scenes.py` (precisa de `bpy`, cerca de 5 min por cenário) e `tools/pack_scenes.py` recorta e grava em `assets/scenes`.
 - `view/fx.gd`: sangue, poeira e fagulhas, criados uma vez só e reaproveitados.
-- `game/pace.gd`: teto de 60 quadros e nitidez que baixa sozinha em celular fraco.
+- `game/pace.gd`: quadros no compasso da tela e nitidez que se ajusta ao celular, sempre com a tela escura.
+- `game/diary.gd`: diário de falhas no próprio aparelho (Opções > Relatório de falhas).
 - `ui/`, `game/`: controles, telas, som, progresso, rivais.
 - `boot.gd`: atualização. É a única parte que só muda com APK novo.
 - `tools/build_audio.py`: corta e mistura as gravações listadas em `assets/audio/CREDITOS.md`.
@@ -32,6 +33,8 @@ tools/dev/t.sh tools/dev/test_sim.gd            # regras e níveis do robô
 tools/dev/t.sh tools/dev/test_sim.gd balance    # vitórias por espada, estilo e peso
 tools/dev/t.sh tools/dev/test_touch.gd           # toques na tela
 tools/dev/t.sh tools/dev/test_motion.gd          # procura trancos na animação
+tools/dev/t.sh tools/dev/fit.gd                  # encaixe da mão no cabo em cada golpe
+tools/dev/snap.sh res://tools/dev/walk.tscn -- andar.png   # tira de filme da passada
 ```
 
 ## Publicar uma atualização

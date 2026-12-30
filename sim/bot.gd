@@ -20,6 +20,7 @@ var hold := 0
 var hold_bits := 0
 var wander := 0
 var wander_dir := 0
+var circle := 0.0 ## rodeia o rival enquanto mede a distância
 var feint_at := -1
 var habits := {"over": 1.0, "side": 1.0, "thrust": 1.0, "low": 1.0}
 var tick := 0
@@ -140,14 +141,18 @@ func think(sim: Sim) -> int:
 		wander_dir = 1 if d > want else -1
 		if rng.randf() < 0.22:
 			wander_dir = 0
+		circle = [0.0, 0.0, 0.55, -0.55, 0.9, -0.9][rng.randi() % 6]
 	wander -= 1
+	var way := o.aim * float(wander_dir)
 	if d > my_reach + 1.0:
-		return fwd
-	if wander_dir > 0:
-		return fwd
-	if wander_dir < 0:
-		return back
-	return 0
+		way = o.aim
+	# no canto, sai girando em vez de ficar encurralado
+	if o.lane < Sim.LANE_FAR + 0.15:
+		circle = absf(circle)
+	elif o.lane > Sim.LANE_NEAR - 0.15:
+		circle = -absf(circle)
+	way += Vector2(0, circle)
+	return Sim.pack(0, way) if way != Vector2.ZERO else 0
 
 
 func _attack(_sim: Sim, _o: Sim.Fighter, a: String, fwd: int) -> int:

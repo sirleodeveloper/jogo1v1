@@ -84,11 +84,11 @@ static func light(id: String) -> void:
 		"fill_col": _pale(t.fill, 3.0), "haze": _lin(t.haze), "haze_k": t.haze_k, "lift": t.lift}
 
 
-## Luz sobre gente: guarda só metade da cor do lugar, para a pele não virar verde nem vermelha.
+## Luz sobre gente: guarda metade da cor do lugar, para a pele não virar verde nem vermelha.
 static func _pale(c: String, k := 1.0) -> Vector3:
 	var v := _lin(c, k)
 	var y := v.dot(Vector3(0.2126, 0.7152, 0.0722))
-	return v.lerp(Vector3(y, y, y), 0.6)
+	return v.lerp(Vector3(y, y, y), 0.52)
 
 
 static func _lin(c: String, k := 1.0) -> Vector3:

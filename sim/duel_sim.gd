@@ -11,12 +11,19 @@ const DOWN := 8
 const ATTACK := 16
 const BLOCK := 32
 const DODGE := 64
+## Direcional completo: dois números de -7 a 7 dentro do mesmo inteiro (x para a direita, y para a câmera).
+const STICK := 128
+const SX := 8
+const SY := 12
 
 enum St { IDLE, ATTACK, BLOCK, DODGE, STAGGER, HURT, DEAD, WIN }
 enum Ph { INTRO, FIGHT, ROUND_END, MATCH_END }
 
 const ARENA := 4.6
 const BODY_GAP := 1.08
+const LANE_FAR := -0.95 ## fundo e frente do chão de luta
+const LANE_NEAR := 0.60
+const WIDE := {"over": 0.40, "side": 0.95, "thrust": 0.34, "low": 0.85} ## quanto o golpe cobre para os lados
 const MAX_STAMINA := 100.0
 const COMBO_STAMINA := 50.0 ## abaixo disso o corpo só faz uma coisa de cada vez
 const SLOW_FROM := 85.0 ## acima disso ainda está inteiro
@@ -39,7 +46,8 @@ const ATTACKS := {
 class Fighter:
 	var stats: Dictionary
 	var x := 0.0
-	var lane := 0.0 ## deslocamento em profundidade durante o passo lateral
+	var lane := 0.0 ## posição em profundidade: - fundo, + câmera
+	var aim := Vector2(1, 0) ## para onde o corpo aponta no chão (x, profundidade)
 	var facing := 1
 	var state: int = 0
 	var t := 0
@@ -56,6 +64,7 @@ class Fighter:
 	var block_lock := 0
 	var stun := 0
 	var dodge_dir := Vector2.ZERO
+	var dodge_way := Vector2.ZERO ## o mesmo rumo, no chão da tela
 	var dodge_k := 1.0
 	var stamina := 100.0
 	var max_stamina := 100.0 ## cai devagar enquanto sangra
@@ -65,9 +74,9 @@ class Fighter:
 	var leg_wound := false
 	var wounds := 0
 	var wins := 0
-	var vel := 0.0
-	var want := 0.0 ## velocidade pedida; o corpo chega nela em poucos quadros
-	var push := 0.0
+	var vel := Vector2.ZERO
+	var want := Vector2.ZERO ## velocidade pedida; o corpo chega nela em poucos quadros
+	var push := 0.0 ## empurrão ao longo de aim
 	var prev := 0
 	var buf := ""
 	var buf_dir := 0
@@ -121,6 +130,7 @@ func _start_round() -> void:
 		keep.prev = o.prev
 		keep.x = -1.55 if i == 0 else 1.55
 		keep.facing = 1 if i == 0 else -1
+		keep.aim = Vector2(keep.facing, 0)
 		f[i] = keep
 	phase = Ph.INTRO
 	phase_t = 0
@@ -130,7 +140,40 @@ func _start_round() -> void:
 
 
 func distance() -> float:
-	return absf(f[1].x - f[0].x)
+	return Vector2(f[1].x - f[0].x, f[1].lane - f[0].lane).length()
+
+
+## Junta botões e direcional num inteiro só. v: comprimento até 1.
+static func pack(bits: int, v: Vector2) -> int:
+	v = v.limit_length(1.0)
+	return bits | STICK | (roundi(v.x * 7.0) + 7) << SX | (roundi(v.y * 7.0) + 7) << SY
+
+
+## Direção pedida. Sem direcional completo (teclado, robô), valem os botões.
+static func stick(now: int) -> Vector2:
+	if now & STICK:
+		return Vector2(((now >> SX) & 15) - 7, ((now >> SY) & 15) - 7).limit_length(7.0) / 7.0
+	return Vector2(int((now & RIGHT) != 0) - int((now & LEFT) != 0), int((now & DOWN) != 0) - int((now & UP) != 0)).limit_length(1.0)
+
+
+## Vira para o rival.
+func _face(o: Fighter, e: Fighter) -> void:
+	var d := Vector2(e.x - o.x, e.lane - o.lane)
+	if absf(d.x) > 0.02:
+		o.facing = 1 if d.x > 0.0 else -1
+	if d.length() > 0.01:
+		o.aim = d.normalized()
+
+
+func _move(o: Fighter, v: Vector2) -> void:
+	o.x = clampf(o.x + v.x, -ARENA, ARENA)
+	o.lane = clampf(o.lane + v.y, LANE_FAR, LANE_NEAR)
+
+
+## O golpe está apontado para o rival? Quem sai da linha na hora certa escapa.
+func _in_line(o: Fighter, e: Fighter, atk: String) -> bool:
+	var d := Vector2(e.x - o.x, e.lane - o.lane)
+	return d.dot(o.aim) > 0.0 and absf(d.cross(o.aim)) <= WIDE[atk]
 
 
 func reach_of(o: Fighter, atk: String) -> float:
@@ -185,10 +228,9 @@ func step(in_a: int, in_b: int) -> void:
 
 func _advance_passive(o: Fighter) -> void:
 	o.t += 1
-	o.vel = 0.0
-	o.x = clampf(o.x + o.push, -ARENA, ARENA)
+	o.vel = Vector2.ZERO
+	_move(o, o.aim * o.push)
 	o.push *= 0.86
-	o.lane *= 0.9
 	if o.state == St.ATTACK and o.t >= o.dur:
 		o.state = St.WIN
 		o.t = 0
@@ -230,12 +272,12 @@ func _update(i: int, now: int) -> void:
 	o.t += 1
 	if o.block_lock > 0:
 		o.block_lock -= 1
-	o.x += o.push
+	_move(o, o.aim * o.push)
 	o.push *= 0.84
-	o.want = 0.0
+	o.want = Vector2.ZERO
 	match o.state:
 		St.IDLE:
-			o.facing = 1 if e.x >= o.x else -1
+			_face(o, e)
 			if _try_action(i, now):
 				pass
 			elif now & BLOCK:
@@ -243,7 +285,7 @@ func _update(i: int, now: int) -> void:
 			else:
 				_walk(o, now, 1.0)
 		St.BLOCK:
-			o.facing = 1 if e.x >= o.x else -1
+			_face(o, e)
 			o.block_age += 1
 			o.guard_low = (now & DOWN) != 0
 			if o.stun > 0:
@@ -268,20 +310,20 @@ func _update(i: int, now: int) -> void:
 			if o.t >= o.dur:
 				_enter(o, St.IDLE)
 	_momentum(o)
-	if o.state != St.DODGE:
-		o.lane = move_toward(o.lane, 0.0, 0.035)
 	_regen(o, now)
-	o.x = clampf(o.x, -ARENA, ARENA)
 
 
 ## O passo ganha e perde velocidade em 4 a 6 quadros; lâmina pesada demora um pouco mais.
 func _momentum(o: Fighter) -> void:
 	if o.state == St.DODGE:
-		o.vel = 0.0
-		return
-	var a: float = 0.034 * o.stats.accel * (1.0 if o.want != 0.0 else 1.35)
-	o.vel = move_toward(o.vel, o.want, a)
-	o.x += o.vel
+		return # a esquiva cuida da própria velocidade e a entrega no fim
+	var a: float = 0.034 * o.stats.accel * (0.85 if o.want != Vector2.ZERO else 1.0)
+	# arranca firme e assenta macio: a diferença some em curva, nunca de uma vez
+	var gap := o.want - o.vel
+	o.vel += gap.limit_length(maxf(minf(a, gap.length()) * 0.45, minf(gap.length() * 0.22, a)))
+	if o.want == Vector2.ZERO and o.vel.length() < 0.0006:
+		o.vel = Vector2.ZERO
+	_move(o, o.vel)
 
 
 func _enter(o: Fighter, s: int, dur := 0) -> void:
@@ -291,12 +333,14 @@ func _enter(o: Fighter, s: int, dur := 0) -> void:
 
 
 func _walk(o: Fighter, now: int, k: float) -> void:
-	var d := int((now & RIGHT) != 0) - int((now & LEFT) != 0)
-	if d == 0:
+	var d := stick(now)
+	if o.state == St.BLOCK and now & DOWN and not now & (LEFT | RIGHT):
+		d.y = 0.0 # defendendo, para baixo é a guarda das pernas
+	if d.length() < 0.12:
 		return
 	var sp: float = 0.034 * o.stats.move * k * lerpf(SLOW_WALK, 1.0, o.breath())
-	if d != o.facing:
-		sp *= 0.80
+	# de frente, ritmo inteiro; de lado um pouco menos; recuando, o mais lento
+	sp *= lerpf(0.90, 1.0, maxf(0.0, d.normalized().dot(o.aim))) if d.dot(o.aim) >= 0.0 else lerpf(0.90, 0.80, -d.normalized().dot(o.aim))
 	if o.leg_wound:
 		sp *= 0.62
 	if o.exhausted:
@@ -368,11 +412,13 @@ func _update_attack(i: int, now: int) -> void:
 		events.append({"type": "feint", "who": i})
 		_enter_block(o, now)
 		return
+	if o.t < o.wind * 0.62: # acompanha o rival até soltar a lâmina
+		_face(o, f[1 - i])
 	var l0 := o.wind * 0.6
 	var l1 := float(o.wind + o.act * 0.5)
 	if o.t > l0 and o.t <= l1 and distance() > BODY_GAP + 0.12:
 		var lunge: float = a.lunge * o.stats.lunge * (0.68 if o.leg_wound else 1.0)
-		o.x += o.facing * lunge / (l1 - l0)
+		_move(o, o.aim * lunge / (l1 - l0))
 	if o.t == int(o.wind * 0.84):
 		events.append({"type": "whoosh", "who": i, "attack": o.attack})
 	if o.t > o.wind + o.act + o.rec * 0.62 and o.buf != "":
@@ -386,17 +432,19 @@ func _start_dodge(i: int, bits: int) -> void:
 	var o := f[i]
 	o.dodge_k = lerpf(SLOW_DODGE, 1.0, o.breath())
 	var fresh := _spend(o, 19.0 * o.stats.dodge_cost)
-	var d := Vector2.ZERO
-	var fwd := RIGHT if o.facing > 0 else LEFT
-	if bits & UP:
-		d = Vector2(0.15, -1)
-	elif bits & DOWN:
-		d = Vector2(0.15, 1)
-	elif bits & fwd:
-		d = Vector2(1, 0)
-	else:
-		d = Vector2(-1, 0)
+	# qualquer rumo: solto, recua
+	var way := stick(bits)
+	way = way.normalized() if way.length() > 0.25 else -o.aim
+	# encostado no limite do chão, o passo de lado vai para o outro lado
+	if (o.lane <= LANE_FAR + 0.05 and way.y < -0.7) or (o.lane >= LANE_NEAR - 0.05 and way.y > 0.7):
+		way.y = -way.y
 	_enter(o, St.DODGE, 24 if fresh else 32)
+	o.dodge_way = way
+	# visto do corpo: x para a frente, y para o lado (o sinal acompanha a tela)
+	var d := Vector2(way.dot(o.aim), way.y)
+	d.y = 0.0 if absf(d.y) < 0.5 else signf(d.y)
+	if d.y != 0.0:
+		d.x = clampf(d.x, -0.3, 0.3)
 	o.dodge_dir = d
 	o.buf = ""
 	events.append({"type": "dodge", "who": i, "dir": d})
@@ -406,12 +454,9 @@ func _update_dodge(o: Fighter) -> void:
 	var p := float(o.t) / o.dur
 	var k: float = (0.72 if o.leg_wound else 1.0) * lerpf(1.0, o.stats.move, 0.5) * o.dodge_k
 	var bell := sin(PI * minf(1.0, p * 1.25))
-	if o.dodge_dir.y != 0.0:
-		o.lane = o.dodge_dir.y * 0.62 * sin(PI * minf(1.0, p * 1.05)) * k
-		o.x += o.facing * 0.006
-	else:
-		var sp := 0.075 if o.dodge_dir.x < 0 else 0.066
-		o.x += o.facing * o.dodge_dir.x * sp * bell * k
+	var sp := lerpf(0.066, 0.075, maxf(0.0, -o.dodge_dir.x)) * lerpf(1.0, 0.82, absf(o.dodge_dir.y))
+	o.vel = o.dodge_way * sp * bell * k
+	_move(o, o.vel)
 
 
 ## O passo atual evita este golpe?
@@ -421,7 +466,7 @@ func evades(o: Fighter, atk: String) -> bool:
 	var p := float(o.t) / o.dur
 	if o.dodge_dir.y != 0.0:
 		return p > 0.10 and p < 0.78 and (atk == "over" or atk == "thrust")
-	if o.dodge_dir.x < 0:
+	if o.dodge_dir.x < -0.4:
 		return p > 0.12 and p < 0.50
 	return false
 
@@ -436,7 +481,7 @@ func _regen(o: Fighter, now: int) -> void:
 	var r := 0.0
 	match o.state:
 		St.IDLE:
-			r = 0.52 if o.want == 0.0 else 0.36
+			r = 0.52 if o.want == Vector2.ZERO else 0.36
 		St.BLOCK:
 			r = 0.10
 		St.HURT, St.STAGGER:
@@ -451,20 +496,15 @@ func _regen(o: Fighter, now: int) -> void:
 func _separate() -> void:
 	var a := f[0]
 	var b := f[1]
-	var d := b.x - a.x
-	var s := 1.0 if d >= 0.0 else -1.0
-	var need := BODY_GAP - absf(d)
-	if need > 0.0:
-		a.x -= s * need * 0.5
-		b.x += s * need * 0.5
-		if absf(a.x) > ARENA:
-			var over := absf(a.x) - ARENA
-			a.x = clampf(a.x, -ARENA, ARENA)
-			b.x += s * over
-		if absf(b.x) > ARENA:
-			var over2 := absf(b.x) - ARENA
-			b.x = clampf(b.x, -ARENA, ARENA)
-			a.x -= s * over2
+	for pass_ in 2: # a segunda volta cobra de um o que o limite do chão segurou no outro
+		var d := Vector2(b.x - a.x, b.lane - a.lane)
+		var need := BODY_GAP - d.length()
+		if need <= 0.0:
+			return
+		var n := d.normalized() if d.length() > 0.01 else Vector2(1, 0)
+		_move(a, -n * need * (0.5 if pass_ == 0 else 1.0))
+		d = Vector2(b.x - a.x, b.lane - a.lane)
+		_move(b, n * maxf(0.0, BODY_GAP - d.length()))
 
 
 func _resolve_hits() -> void:
@@ -472,7 +512,7 @@ func _resolve_hits() -> void:
 	for i in 2:
 		var o := f[i]
 		if o.state == St.ATTACK and not o.hit_done and o.phase() == "act":
-			if distance() <= reach_of(o, o.attack) and not evades(f[1 - i], o.attack):
+			if distance() <= reach_of(o, o.attack) and _in_line(o, f[1 - i], o.attack) and not evades(f[1 - i], o.attack):
 				hit[i] = true
 	# lâminas que chegam juntas se chocam
 	for i in 2:
@@ -498,7 +538,7 @@ func _clash() -> void:
 		var other: float = pb if i == 0 else pa
 		var ratio := clampf(other / maxf(mine, 0.01), 0.4, 2.5)
 		f[i].hit_done = true
-		f[i].push = -f[i].facing * 0.055 * ratio
+		f[i].push = -0.055 * ratio
 		_enter(f[i], St.STAGGER, roundi(clampf(16.0 * ratio, 12.0, 34.0)))
 
 
@@ -518,7 +558,7 @@ func _land(i: int) -> void:
 		if e.block_age <= e.stats.parry and e.stun == 0:
 			events.append({"type": "parry", "who": 1 - i, "attack": o.attack})
 			_enter(o, St.STAGGER, roundi(clampf(38.0 * lerpf(1.0, o.stats.time, 0.5), 32.0, 50.0)))
-			o.push = -o.facing * 0.03
+			o.push = -0.03
 			e.stamina = minf(e.max_stamina, e.stamina + 14.0)
 			e.exhausted = false if e.stamina >= 32.0 else e.exhausted
 			e.stun = 0
@@ -526,7 +566,7 @@ func _land(i: int) -> void:
 		var cost: float = 24.0 * o.power * lerpf(1.0, o.stats.mass, 0.45) / e.stats.block * (1.22 if e.arm_wound else 1.0)
 		e.regen_wait = 34
 		e.stamina -= cost
-		e.push = -e.facing * clampf(0.028 * o.power * o.stats.mass / e.stats.block, 0.015, 0.09)
+		e.push = -clampf(0.028 * o.power * o.stats.mass / e.stats.block, 0.015, 0.09)
 		if e.stamina <= 0.0:
 			e.stamina = 0.0
 			e.exhausted = true
@@ -557,13 +597,13 @@ func _land(i: int) -> void:
 	if training:
 		events.append({"type": "hit", "who": i, "attack": o.attack, "sev": sev, "fatal": fatal, "why": why, "limb": "arm"})
 		_enter(e, St.HURT, 34)
-		e.push = -e.facing * 0.05
+		e.push = -0.05
 		return
 	e.wounds += 1
 	if fatal:
 		e.death = o.attack
 		_enter(e, St.DEAD)
-		e.push = -e.facing * 0.045 * clampf(sev, 0.7, 1.6)
+		e.push = -0.045 * clampf(sev, 0.7, 1.6)
 		o.wins += 1
 		last_winner = i
 		events.append({"type": "hit", "who": i, "attack": o.attack, "sev": sev, "fatal": true, "why": why, "limb": "body"})
@@ -581,7 +621,7 @@ func _land(i: int) -> void:
 		else:
 			e.arm_wound = true
 		_enter(e, St.HURT, 36)
-		e.push = -e.facing * 0.07
+		e.push = -0.07
 		events.append({"type": "hit", "who": i, "attack": o.attack, "sev": sev, "fatal": false, "why": why, "limb": limb})
 
 

@@ -4,7 +4,7 @@
 
 **Loop principal**
 1. Monte a espada, escolha o estilo e a aparência.
-2. Lute melhor de três contra o robô: medir distância, atacar em 4 direções, bloquear, aparar, esquivar, cuidar do fôlego.
+2. Lute melhor de três contra o robô: andar livre em volta do rival, medir distância, atacar em 4 direções, bloquear, aparar, esquivar, cuidar do fôlego.
 3. Aprenda com o resultado, ajuste a espada e tente de novo.
 
 **Regras**

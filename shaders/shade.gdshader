@@ -15,5 +15,12 @@ void fragment() {
 		vec2 f = mix(fat[i].xy, fat[i].zw, t);
 		s = max(s, smoothstep(f.x + f.y, f.x - f.y, length(p - v * t)) * (1.0 - f.y * 1.5));
 	}
-	ALBEDO = mix(vec3(1.0), tint, s * power);
+	vec2 v = seg[1].zw - seg[3].zw; // de um pe ao outro
+	vec2 p = wp.xz - seg[3].zw;
+	float t = clamp(dot(p, v) / max(dot(v, v), 1e-5), 0.0, 1.0);
+	vec2 q = (p - v * t) * vec2(1.0, 1.25);
+	float g = smoothstep(0.50, 0.02, length(q)) * 0.55; // o corpo tapa o ceu em volta dos pes
+	float f = max(smoothstep(0.17, 0.05, length((wp.xz - seg[1].zw) * vec2(0.8, 1.35))), smoothstep(0.17, 0.05, length((wp.xz - seg[3].zw) * vec2(0.8, 1.35))));
+	s = 1.0 - (1.0 - s * power) * (1.0 - g * 0.8) * (1.0 - f * 0.45);
+	ALBEDO = mix(vec3(1.0), tint * 0.85, s);
 }

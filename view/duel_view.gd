@@ -22,6 +22,8 @@ var hud: Control
 var touch: Control
 var audio: Node
 var acc := 0.0
+var was := [Vector3.ZERO, Vector3.ZERO] ## posição no passo anterior da lógica: a tela desliza de uma para a outra
+var cam_y := 0.0
 var stop := 0.0
 var slow := 0.0
 var shake := 0.0
@@ -62,6 +64,8 @@ func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training:
 	add_child(cam)
 	cam.fov = 32.0
 	cam.current = true
+	for i in 2:
+		was[i] = Vector3(sim.f[i].x, 0, sim.f[i].lane)
 	_sync(0.0, 0.0)
 
 
@@ -96,6 +100,8 @@ func _tick() -> void:
 	elif player_input.is_valid():
 		a = player_input.call()
 	var b := _train_bot() if sim.training else bot.think(sim)
+	for i in 2:
+		was[i] = Vector3(sim.f[i].x, 0, sim.f[i].lane)
 	sim.step(a, b)
 	for e in sim.events:
 		_event(e)
@@ -122,10 +128,10 @@ func _sync(dt: float, frac: float) -> void:
 	for i in 2:
 		var o := sim.f[i]
 		var r: Rig = rigs[i]
-		var x := o.x + o.vel * frac
-		r.position = Vector3(x, 0, o.lane)
-		var ry: float = PI / 2 * o.facing + r.fall_turn
-		r.rotation.y = lerp_angle(r.rotation.y, ry, 1.0 - exp(-16.0 * dt)) if dt > 0.0 else ry
+		var here := Vector3(o.x, 0, o.lane)
+		r.position = was[i].lerp(here, frac) if was[i].distance_squared_to(here) < 0.25 else here
+		var ry: float = atan2(o.aim.x, o.aim.y) + r.fall_turn
+		r.rotation.y = lerp_angle(r.rotation.y, ry, 1.0 - exp(-14.0 * dt)) if dt > 0.0 else ry
 		var intro := clampf(sim.phase_t / 60.0, 0, 1) if sim.phase == Sim.Ph.INTRO else 1.0
 		var e := sim.f[1 - i]
 		r.incoming = e.attack if e.state == Sim.St.ATTACK and e.t < e.wind + e.act + 6 else ""
@@ -152,11 +158,12 @@ func _camera(delta: float) -> void:
 		want_z = lerpf(want_z, 4.7, fz)
 	var k := 1.0 - exp(-6.0 * delta)
 	cam_x = lerpf(cam_x, mx, k)
+	cam_y = lerpf(cam_y, (a.lane + b.lane) * 0.5, 1.0 - exp(-3.0 * delta))
 	cam_z = lerpf(cam_z, want_z, k)
 	shake = move_toward(shake, 0.0, delta * 1.6)
 	var s := shake * shake * 0.16
 	var tm := Time.get_ticks_msec() * 0.001
-	cam.position = Vector3(cam_x + sin(tm * 71.0) * s + 0.55 * fz * (1.0 if sim.last_winner == 0 else -1.0), 1.40 + cam_z * 0.028 - 0.12 * fz + cos(tm * 83.0) * s, cam_z)
+	cam.position = Vector3(cam_x + sin(tm * 71.0) * s + 0.55 * fz * (1.0 if sim.last_winner == 0 else -1.0), 1.40 + cam_z * 0.028 - 0.12 * fz + cos(tm * 83.0) * s, cam_z + cam_y * 0.35)
 	cam.look_at(Vector3(cam_x, 1.12 - 0.16 * fz, 0))
 
 
@@ -246,7 +253,7 @@ func _event(e: Dictionary) -> void:
 		"hit":
 			var v: int = 1 - e.who
 			var low: bool = e.attack == "low"
-			var p := Vector3(sim.f[v].x, 0.75 if low else 1.25, 0.18)
+			var p := Vector3(sim.f[v].x, 0.75 if low else 1.25, sim.f[v].lane + 0.18)
 			rigs[v].impact(1.6 if e.fatal else 1.3, _force(e.attack), true)
 			if not sim.training:
 				rigs[v].add_wound(e.limb, e.attack, sim.f[v], e.fatal)
@@ -389,7 +396,7 @@ func _float(p: Vector3, t: String, c: Color) -> void:
 	l.text = t
 	l.modulate = c
 	l.outline_modulate = Color(0.04, 0.04, 0.05, 0.75)
-	l.position = Vector3(p.x, 2.02, 0.3)
+	l.position = Vector3(p.x, 2.02, p.z + 0.3)
 	if l.has_meta("tw"):
 		l.get_meta("tw").kill()
 	var tw := l.create_tween()
