@@ -1,9 +1,9 @@
 {
- "build": 8,
- "name": "0.6.1",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/pack-8.pck",
- "sha256": "c1254d8e28d2a2d38df7588f4654f02157088ed6e1d2cbb78f1b21a5fedc66d2",
- "size": 16679188,
+ "build": 9,
+ "name": "0.7.0",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/pack-9.pck",
+ "sha256": "f242520ecc743c98204a5e64139768d56276f2eb7493d7234be654e5c5ad6a1e",
+ "size": 20814552,
  "min_apk": 1,
- "notes": "Corrige o jogo fechando sozinho: a memória de vídeo enchia durante a luta. Relatório de falhas agora mostra a memória."
+ "notes": "Capim vivo, água sem fim, cerejeiras, neve e nuvens. Menu novo, roupas por partes e desenho próprio na espada."
 }
