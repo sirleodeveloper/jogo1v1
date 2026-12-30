@@ -1,9 +1,9 @@
 {
- "build": 4,
- "name": "0.3.0",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/pack-4.pck",
- "sha256": "1703f4552fe445c83a416c056fba9759b31cc5fcae3db5aa2ceed677a924d2cc",
- "size": 12508228,
+ "build": 5,
+ "name": "0.4.0",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/pack-5.pck",
+ "sha256": "060bb37c6b98a62b5ae2dc57d57dfe37c93a205c05d3d9cc365462d94a01a737",
+ "size": 16507488,
  "min_apk": 1,
- "notes": "Mundo medieval com cinco lugares, roupas e espadas históricas, movimento mais solto e golpes próprios para cada tipo de arma."
+ "notes": "Visual novo e mais sério, cinco lugares novos, quedas refeitas, sons de espada gravados, luta sem música, ferimentos que pesam e jogo bem mais leve."
 }
