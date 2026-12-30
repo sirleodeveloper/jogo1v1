@@ -16,7 +16,7 @@ enum St { IDLE, ATTACK, BLOCK, DODGE, STAGGER, HURT, DEAD, WIN }
 enum Ph { INTRO, FIGHT, ROUND_END, MATCH_END }
 
 const ARENA := 4.6
-const BODY_GAP := 0.80
+const BODY_GAP := 1.08
 const MAX_STAMINA := 100.0
 const ROUND_LIMIT := 40 * 60 ## depois disso todo golpe limpo é fatal
 const WINS_NEEDED := 2
@@ -342,7 +342,7 @@ func _update_attack(i: int, now: int) -> void:
 	if o.t > l0 and o.t <= l1 and distance() > BODY_GAP + 0.12:
 		var lunge: float = a.lunge * (0.75 if o.leg_wound else 1.0)
 		o.x += o.facing * lunge / (l1 - l0)
-	if o.t == o.wind:
+	if o.t == int(o.wind * 0.84):
 		events.append({"type": "whoosh", "who": i, "attack": o.attack})
 	if o.t > o.wind + o.act + o.rec * 0.62 and o.buf != "":
 		_try_action(i, now)

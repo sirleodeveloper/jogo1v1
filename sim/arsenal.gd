@@ -7,8 +7,8 @@ const BLADES := {
 	"rapieira": {"name": "Rapieira", "len": 1.05, "mass": 0.92, "cut": 0.76, "thrust": 1.34, "curve": 0.0, "width": 0.020, "tip": "needle", "desc": "Fina e comprida. Vive da estocada; corta mal."},
 	"sabre": {"name": "Sabre", "len": 0.80, "mass": 0.92, "cut": 1.08, "thrust": 0.84, "curve": 0.10, "width": 0.030, "tip": "slant", "desc": "Leve e curvo, feito para cortes em sequência."},
 	"cutelo": {"name": "Cutelo", "len": 0.66, "mass": 1.28, "cut": 1.22, "thrust": 0.64, "curve": 0.03, "width": 0.062, "tip": "clip", "desc": "Curto e pesado na ponta. Cada corte assusta."},
-	"gladio": {"name": "Gládio", "len": 0.54, "mass": 0.82, "cut": 0.96, "thrust": 1.12, "curve": 0.0, "width": 0.055, "tip": "leaf", "desc": "O menor alcance e a mão mais rápida."},
-	"montante": {"name": "Montante", "len": 1.16, "mass": 1.92, "cut": 1.12, "thrust": 0.95, "curve": 0.0, "width": 0.052, "tip": "taper", "desc": "Enorme. Se acertar, acabou. Se errar, também."},
+	"gladio": {"name": "Gládio", "len": 0.54, "mass": 0.82, "cut": 0.92, "thrust": 1.04, "curve": 0.0, "width": 0.055, "tip": "leaf", "desc": "O menor alcance e a mão mais rápida."},
+	"montante": {"name": "Montante", "len": 1.16, "mass": 1.74, "cut": 1.14, "thrust": 0.95, "curve": 0.0, "width": 0.052, "tip": "taper", "desc": "Enorme. Se acertar, acabou. Se errar, também."},
 	"jian": {"name": "Jian", "len": 0.76, "mass": 0.80, "cut": 0.92, "thrust": 1.12, "curve": 0.0, "width": 0.032, "tip": "taper", "desc": "Reta, leve e equilibrada. Gosta de precisão."},
 }
 const BLADE_ORDER := ["katana", "longa", "rapieira", "sabre", "cutelo", "gladio", "montante", "jian"]
@@ -102,14 +102,14 @@ static func stats(sword: Dictionary, style_id: String) -> Dictionary:
 	var mass: float = bmass + g.mass + p.mass + 0.10 + h.len * 0.4
 	# quanto custa girar a espada: massa da lâmina longe da mão, aliviada pelo pomo
 	var inertia: float = bmass * pow(blen / 0.8, 0.75) * (1.0 - 0.10 * p.bal) + g.mass * 0.3
-	var time: float = (0.60 + 0.34 * pow(inertia, 0.80)) * h.speed * s.time
+	var time: float = (0.665 + 0.275 * pow(inertia, 0.80)) * h.speed * s.time
 	var hit: float = pow(bmass / 1.15, 0.42) * (1.0 - 0.05 * p.bal) * h.power * s.power
 	return {
 		"mass": mass, "blade_len": blen, "inertia": inertia,
 		"time": clampf(time, 0.70, 1.60),
 		"cut": hit * b.cut * s.cut * 0.86,
 		"thrust": hit * b.thrust * s.thrust * 0.86,
-		"reach": 0.62 + blen * 0.86 + h.reach,
+		"reach": 0.80 + blen * 0.86 + h.reach,
 		"thrust_reach": s.reach,
 		"cost": (0.66 + 0.30 * pow(mass, 0.8)) * s.cost,
 		"block": (0.70 + 0.30 * mass) * g.block / s.block_cost,
@@ -127,7 +127,7 @@ static func bars(st: Dictionary) -> Array:
 		["Velocidade", clampf(inverse_lerp(1.45, 0.76, st.time), 0.03, 1.0)],
 		["Dano de corte", clampf(inverse_lerp(0.45, 1.25, st.cut), 0.03, 1.0)],
 		["Dano de ponta", clampf(inverse_lerp(0.45, 1.25, st.thrust), 0.03, 1.0)],
-		["Alcance", clampf(inverse_lerp(0.95, 1.85, st.reach + st.thrust_reach * 0.5), 0.03, 1.0)],
+		["Alcance", clampf(inverse_lerp(1.10, 2.0, st.reach + st.thrust_reach * 0.5), 0.03, 1.0)],
 		["Defesa", clampf(inverse_lerp(0.65, 2.1, st.block), 0.03, 1.0)],
 		["Fôlego", clampf(inverse_lerp(1.55, 0.80, st.cost), 0.03, 1.0)],
 	]

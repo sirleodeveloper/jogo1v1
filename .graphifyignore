@@ -1,0 +1,6 @@
+assets/
+production/
+*.import
+*.uid
+build/
+.godot/

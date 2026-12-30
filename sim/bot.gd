@@ -6,8 +6,8 @@ const Sim = preload("res://sim/duel_sim.gd")
 const LEVELS := [
 	{"name": "Aprendiz", "react": 19, "jitter": 6, "defend": 0.42, "right": 0.62, "parry": 0.03, "aggr": 0.011, "punish": 0.30, "feint": 0.0, "care": 0.3},
 	{"name": "Duelista", "react": 14, "jitter": 5, "defend": 0.66, "right": 0.80, "parry": 0.12, "aggr": 0.018, "punish": 0.58, "feint": 0.05, "care": 0.6},
-	{"name": "Veterano", "react": 11, "jitter": 3, "defend": 0.80, "right": 0.90, "parry": 0.24, "aggr": 0.024, "punish": 0.80, "feint": 0.12, "care": 0.85},
-	{"name": "Mestre", "react": 8, "jitter": 2, "defend": 0.91, "right": 0.96, "parry": 0.38, "aggr": 0.030, "punish": 0.95, "feint": 0.18, "care": 1.0},
+	{"name": "Veterano", "react": 11, "jitter": 3, "defend": 0.78, "right": 0.88, "parry": 0.20, "aggr": 0.024, "punish": 0.80, "feint": 0.12, "care": 0.85},
+	{"name": "Mestre", "react": 7, "jitter": 2, "defend": 0.95, "right": 0.98, "parry": 0.46, "aggr": 0.034, "punish": 1.0, "feint": 0.18, "care": 1.0},
 ]
 
 var rng := RandomNumberGenerator.new()
