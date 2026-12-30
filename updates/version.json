@@ -1,9 +1,9 @@
 {
- "build": 1,
- "name": "realista 0.1",
- "url": "",
- "sha256": "",
- "size": 0,
+ "build": 2,
+ "name": "realista 0.2",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-2.pck",
+ "sha256": "fa85d7f1c0f9d761bb3c9ae56faec5263ab9d2e348148b91913bd02339d742c7",
+ "size": 60139272,
  "min_apk": 1,
- "notes": "Teste de gráfico realista."
+ "notes": "Luz e sombra refeitas, terreno com relevo e memória, quatro níveis de imagem de verdade e jogo bem mais leve."
 }
