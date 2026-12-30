@@ -1,9 +1,9 @@
 {
- "build": 9,
- "name": "0.7.0",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/pack-9.pck",
- "sha256": "f242520ecc743c98204a5e64139768d56276f2eb7493d7234be654e5c5ad6a1e",
- "size": 20814552,
+ "build": 10,
+ "name": "0.7.1",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/pack-10.pck",
+ "sha256": "817f1a258930a6959997e956f0beba6e3583c50a390a8bc35e5d5eea70ff98fd",
+ "size": 20466456,
  "min_apk": 1,
- "notes": "Capim vivo, água sem fim, cerejeiras, neve e nuvens. Menu novo, roupas por partes e desenho próprio na espada."
+ "notes": "Lua e sol gigantes, capim mais alto e em contraluz, noite na água. Menu novo, cerejeiras, neve, nuvens e desenho próprio na espada."
 }
