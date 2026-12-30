@@ -4,13 +4,12 @@ extends Node
 const Save = preload("res://game/save.gd")
 const Audio = preload("res://game/audio.gd")
 const Duel = preload("res://real/duel.gd")
-const Field = preload("res://real/arena.gd")
 const Hud = preload("res://ui/hud.gd")
 const Touch = preload("res://ui/touch.gd")
 const Kit = preload("res://ui/kit.gd")
 const KATANA := {"blade": "katana", "length": 2, "weight": 2, "guard": 0, "hilt": 2, "pommel": 0, "metal": 1, "fitting": 0, "wrap": 0, "engrave": 0, "ink": 0, "scab": 2, "weave": 0, "drawing": ""}
 const CFG := "user://real.json"
-const LEVELS := [["Leve", 0.60, 0.45, 0], ["Média", 0.80, 0.75, 1], ["Alta", 1.0, 1.0, 1]] ## nome, nitidez, capim, suavizacao
+const Quality = preload("res://real/quality.gd")
 
 var audio: Node
 var layer := CanvasLayer.new()
@@ -34,7 +33,7 @@ func _ready() -> void:
 		var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(CFG))
 		if v is Dictionary:
 			cfg.merge(v, true)
-	cfg.level = clampi(int(cfg.level), 0, 2)
+	cfg.level = clampi(int(cfg.level), 0, 3)
 	cfg.side = clampi(int(cfg.side), 0, 1)
 	audio = Audio.new()
 	add_child(audio)
@@ -64,14 +63,7 @@ func _ready() -> void:
 
 
 func apply() -> void:
-	var l: Array = LEVELS[cfg.level]
-	var h := mini(DisplayServer.window_get_size().x, DisplayServer.window_get_size().y)
-	var v := get_tree().root
-	v.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	v.scaling_3d_scale = minf(1.0, 1080.0 / maxf(1.0, h)) * l[1]
-	v.msaa_3d = Viewport.MSAA_2X if l[3] else Viewport.MSAA_DISABLED
-	Field.density = l[2]
-	get_tree().call_group("reeds", "thin")
+	Quality.apply(get_tree(), cfg.level)
 
 
 func _store() -> void:
@@ -146,13 +138,13 @@ func menu() -> void:
 			who.text = name_.call())
 		v.add_child(who)
 		var q := _btn("", func() -> void: pass)
-		q.text = "Imagem: %s" % LEVELS[cfg.level][0]
+		q.text = "Imagem: %s" % Quality.LEVELS[cfg.level].name
 		q.pressed.connect(func() -> void:
-			cfg.level = (cfg.level + 1) % 3
+			cfg.level = (cfg.level + 1) % 4
 			cfg.auto = false
 			_store()
 			apply()
-			q.text = "Imagem: %s" % LEVELS[cfg.level][0])
+			q.text = "Imagem: %s" % Quality.LEVELS[cfg.level].name)
 		v.add_child(q))
 
 
@@ -244,7 +236,7 @@ func _process(d: float) -> void:
 	if t < 1.0:
 		return
 	var f := n / t
-	fps.text = "%d fps  %s" % [roundi(f), LEVELS[cfg.level][0]]
+	fps.text = "%d fps  %s" % [roundi(f), Quality.LEVELS[cfg.level].name]
 	# o celular nao acompanha: desce um nivel sozinho
 	low = low + 1 if f < 45.0 and OS.has_feature("mobile") and cfg.auto and fade.color.a < 0.1 else 0
 	t = 0.0

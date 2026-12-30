@@ -3,6 +3,7 @@ extends "res://view/duel_view.gd"
 
 const RealRig = preload("res://real/rig.gd")
 const RealArena = preload("res://real/arena.gd")
+const RealFx = preload("res://real/fx.gd")
 
 
 func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training: bool, sd: int) -> void:
@@ -21,6 +22,8 @@ func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training:
 		var t := Trail.new()
 		add_child(t)
 		trails.append(t)
+	fx = RealFx.new()
+	fx.marks = arena.soil
 	add_child(fx)
 	for c in fx.get_children():
 		if c is MultiMeshInstance3D:
@@ -30,8 +33,28 @@ func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training:
 	add_child(cam)
 	cam.fov = 32.0
 	cam.near = 0.1
-	cam.far = 200.0
+	cam.far = 160.0
 	cam.current = true
 	for i in 2:
 		was[i] = Vector3(sim.f[i].x, 0, sim.f[i].lane)
 	_sync(0.0, 0.0)
+
+
+## Poeira tambem marca: joelho e corpo afundam a terra; a esquiva levanta folhas.
+func _dust(p: Vector3, n: int) -> void:
+	super(p, n)
+	var i := 0 if rigs[0].global_position.distance_squared_to(p) < rigs[1].global_position.distance_squared_to(p) else 1
+	if sim.f[i].state == Sim.St.DEAD:
+		arena.thud(Vector3(p.x, 0, p.z), n >= 10, rigs[i].rotation.y)
+	else:
+		var v: Vector3 = Vector3(sim.f[i].x, 0, sim.f[i].lane) - was[i]
+		arena.leaves.kick(Vector3(p.x, 0, p.z), 0.8, v * 18.0, 1.3)
+
+
+## A lamina corta o ar: folhas perto se levantam no rumo do golpe.
+func _event(e: Dictionary) -> void:
+	super(e)
+	if e.type == "whoosh":
+		var o := sim.f[e.who]
+		var d := Vector3(o.aim.x, 0, o.aim.y)
+		arena.leaves.kick(Vector3(o.x, 0, o.lane) + d * 0.9, 0.9, d * 0.9, 0.9 if e.attack != "low" else 1.8)

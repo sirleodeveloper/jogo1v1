@@ -26,7 +26,11 @@ void fragment() {
 	vec2 uv = UV * scale;
 	vec3 m = texture(tex_m, uv).rgb;
 	vec3 b = texture(brush, p.xy * 0.9 + p.zz * 0.6).rgb;
+#ifdef LITE
+	vec3 b2 = b.gbr;
+#else
 	vec3 b2 = texture(brush, p.xy * 4.3 + p.zz * 3.1).rgb;
+#endif
 	float g = (COLOR.g - 0.5) * 2.0;
 	vec3 c = mix(color_a, color_b, smoothstep(0.35, 0.75, b.r * 0.6 + b2.g * 0.4));
 	float r = m.g * rough;
@@ -60,8 +64,10 @@ void fragment() {
 	ROUGHNESS = clamp(r, 0.12, 1.0);
 	METALLIC = mt * (1.0 - wet);
 	SPECULAR = mix(sp, 0.5, wet);
+#ifndef LITE
 	NORMAL_MAP = texture(tex_n, uv).rgb;
 	NORMAL_MAP_DEPTH = bump;
+#endif
 	AO = COLOR.r * mix(1.0, m.b, 0.7);
 	AO_LIGHT_AFFECT = 0.35;
 	RIM = fz * (1.0 - wet);

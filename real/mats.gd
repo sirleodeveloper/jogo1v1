@@ -1,15 +1,24 @@
 extends RefCounted
 ## Materiais iluminados do teste realista.
 
+const Quality = preload("res://real/quality.gd")
 const T := "res://assets/real/tex/"
 static var _sh := {}
 
 
+## No nivel Leve o mesmo arquivo compila com LITE: menos leituras de textura por ponto.
 static func make(shader: String, params := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	if not _sh.has(shader):
-		_sh[shader] = load("res://real/shaders/%s.gdshader" % shader)
-	m.shader = _sh[shader]
+	var lite: bool = Quality.now().lite
+	var id := shader + ("|lite" if lite else "")
+	if not _sh.has(id):
+		var s: Shader = load("res://real/shaders/%s.gdshader" % shader)
+		if lite and s.code.contains("LITE"):
+			var l := Shader.new()
+			l.code = s.code.replace("shader_type spatial;", "shader_type spatial;\n#define LITE")
+			s = l
+		_sh[id] = s
+	m.shader = _sh[id]
 	for k in params:
 		m.set_shader_parameter(k, params[k])
 	if not params.has("brush"):
