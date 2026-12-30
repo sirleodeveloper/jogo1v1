@@ -54,11 +54,11 @@ func _ready() -> void:
 
 ## Tira uma peca por vez e ve quanto o quadro encolhe.
 func _parts(d: Node3D, full: float) -> void:
-	var g := {"lutadores": d.rigs, "chao": [], "capim": [], "ar": [], "fundo": [], "portal": [], "copas": []}
+	var g := {"lutadores": d.rigs, "chao": [], "capim": [], "ar": [], "fundo": [], "portal": []}
 	for c in d.arena.get_children():
 		if c is GeometryInstance3D and c.material_override is ShaderMaterial:
 			var n: String = c.material_override.shader.code
-			for k in [["land :", "chao"], ["push_a", "capim"], ["to_sun", "ar"], ["far_tex", "fundo"], ["crop", "portal"], ["Copa", "copas"]]:
+			for k in [["uniform sampler2D c_tex", "chao"], ["b_c :", "chao"], ["tex_l", "capim"], ["far_tex", "fundo"], ["root", "portal"], ["blend_add", "ar"]]:
 				if n.contains(k[0]):
 					g[k[1]].append(c)
 					break

@@ -9,7 +9,8 @@ const R := "res://assets/real/"
 const SUN_U := 0.6064 ## onde o sol esta' na foto do ceu
 const AZ := -30.0 ## para onde queremos o sol, em graus a partir do fundo (negativo = esquerda)
 const EL_SKY := 9.5 ## altura do disco no ceu
-const EL := 19.0 ## altura da luz: um pouco acima do disco, para a sombra caber na tela
+const EL := 19.0 ## altura da luz (as fotos do capim e do chao usam a mesma; luz.gdshaderinc tambem)
+const SUN_COLOR := Color(1.0, 0.735, 0.485) ## linear
 const RECT := [-1.12, 1.12, 0.32, -0.38] ## o que a foto do fundo cobre: tangentes da camera de referencia
 const HW := 384 ## tamanho do mapa de altura
 const HH := 288
@@ -21,6 +22,7 @@ var ground: ShaderMaterial
 var soil: Marks
 var leaves: Leaves
 var wind := 0.0
+var push := [Vector3(0, 9, 0), Vector3(0, 9, 0)]
 static var _h := PackedFloat32Array()
 static var _seen := {}
 
@@ -38,12 +40,13 @@ func build(_id: String) -> void:
 	_back()
 	_ground_()
 	_field(q)
-	if q.trees:
-		_canopy()
-	_air()
+	if q.air:
+		_air()
 	leaves = Leaves.new()
 	add_child(leaves)
 	leaves.fill(q.leaves, RM.make("leaf"))
+	RenderingServer.global_shader_parameter_set("real_wind", 40.0)
+	wind = 40.0
 	_fall({"n": 40, "color_a": "8e3018", "color_b": "5e2412", "size": 0.075, "slim": 0.85, "fall": 0.55, "gale": Vector2(0.75, 0.10), "sway": 0.6, "box": Vector3(18, 5, 8), "mid": Vector3(0, 0, -2.0)})
 
 
@@ -73,28 +76,20 @@ func _sky(q: Dictionary) -> void:
 	sky.sky_material = pm
 	sky.radiance_size = Sky.RADIANCE_SIZE_64
 	sky.process_mode = Sky.PROCESS_MODE_QUALITY
-	env.background_mode = Environment.BG_SKY
+	# o fundo pintado cobre a tela toda: o ceu so' serve de reflexo no metal
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("8f979f")
 	env.sky = sky
 	env.sky_rotation = Vector3(0, deg_to_rad((SUN_U - 0.5) * 360.0 - AZ), 0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.62
+	env.ambient_light_energy = 0.55
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	# exposicao fixa: a luz do lugar nao muda, entao nada pisca nem 'respira'
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.0
-	env.tonemap_agx_contrast = 1.45
-	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_light_color = Color("a98a6c")
-	env.fog_density = 0.0085
-	env.fog_sun_scatter = 0.45
-	env.fog_sky_affect = 0.0
-	if q.glow:
-		env.glow_enabled = true
-		env.glow_intensity = 0.45
-		env.glow_strength = 0.9
-		env.glow_bloom = 0.0
-		env.glow_hdr_threshold = 1.1
-		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	env.tonemap_agx_contrast = 1.25
+	# REGRA: sem glow, sem ajuste de cor e sem nevoa do motor. Tudo cabe num passo so' de video, e o Godot 4.7.2 no Android
+	# refaz um buffer por quadro quando MSAA encontra glow ou escala (godot#126228).
 	we.environment = env
 	add_child(we)
 
@@ -102,25 +97,17 @@ func _sky(q: Dictionary) -> void:
 func _suns(q: Dictionary) -> void:
 	add_child(sun)
 	sun.look_at_from_position(_dir(EL) * 10.0, Vector3.ZERO)
-	sun.light_color = Color("ffb877")
-	sun.light_energy = 5.4
+	sun.light_color = SUN_COLOR.linear_to_srgb()
+	sun.light_energy = 4.6
 	sun.shadow_enabled = true
+	# so' os lutadores fazem sombra ao vivo; copas, capim e pedrinhas ja' vem calculados
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 14.0
-	sun.directional_shadow_fade_start = 0.85
+	sun.directional_shadow_max_distance = 12.5
+	sun.directional_shadow_fade_start = 0.95
 	sun.shadow_bias = 0.03
 	sun.shadow_normal_bias = 1.0
-	sun.shadow_blur = 1.3 if q.soft > 1 else 1.0
-	# as duas luzes de apoio so' tocam os lutadores: o campo inteiro paga uma luz so'
-	for l in [[Vector3(5, 4, 8), Color("94a6c0"), 0.95], [Vector3(-7.0, 3.6, -3.2), Color("ffb070"), 3.0]]:
-		var d := DirectionalLight3D.new()
-		add_child(d)
-		d.look_at_from_position(l[0], Vector3.ZERO)
-		d.light_color = l[1]
-		d.light_energy = l[2]
-		d.light_specular = 0.6
-		d.light_cull_mask = 2
-		d.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	sun.shadow_blur = 1.2 if q.soft > 1 else 1.0
+	sun.light_angular_distance = 1.1 if q.penumbra else 0.0 # sombra firme no pe', macia longe dele
 
 
 func _quad(size: Vector2, at: Vector3, mat: Material, order := 0) -> MeshInstance3D:
@@ -142,96 +129,108 @@ func _back() -> void:
 	var z := -34.0
 	var k := CAM.z - z
 	_quad(Vector2((RECT[1] - RECT[0]) * k, (RECT[2] - RECT[3]) * k), Vector3(0, CAM.y + (RECT[2] + RECT[3]) * 0.5 * k, z),
-		RM.make("backdrop", {"far_tex": load(R + "scene/fundo.webp"), "tex": load(R + "scene/mata.webp"), "ref_cam": CAM, "sun": Vector2(s.x, s.y) / -s.z}))
+		RM.make("backdrop", {"far_tex": load(R + "scene/fundo.webp"), "tex": load(R + "scene/mata.webp"), "band": Vector2(0.04, 0.62), "ref_cam": CAM, "sun": Vector2(s.x, s.y) / -s.z}))
 	z = -9.0
 	k = CAM.z - z
-	for c in [[546, 0, 1274, 503, Vector3(0.80, 0.76, 0.74)], [1536, 0, 2006, 503, Vector3(0.62, 0.62, 0.66)]]:
-		var u := Rect2(c[0] / 2560.0, c[1] / 799.0, (c[2] - c[0]) / 2560.0, (c[3] - c[1]) / 799.0)
+	# portal e arvores: cada um no seu arquivo, sem margem vazia
+	for c in [["portal", 546, 0, 1274, 503, Vector2(-1, 0.31)], ["arvore", 1536, 0, 2006, 503, Vector2(-1, 2)]]:
+		var u := Rect2(c[1] / 2560.0, c[2] / 799.0, (c[3] - c[1]) / 2560.0, (c[4] - c[2]) / 799.0)
 		var w: float = (RECT[1] - RECT[0]) * k
 		var h: float = (RECT[2] - RECT[3]) * k
 		_quad(Vector2(u.size.x * w, u.size.y * h), Vector3(RECT[0] * k + (u.position.x + u.size.x * 0.5) * w, CAM.y + RECT[2] * k - (u.position.y + u.size.y * 0.5) * h, z),
-			RM.make("layer", {"tex": load(R + "scene/perto.webp"), "crop": Vector4(u.position.x, u.position.y, u.end.x, u.end.y), "grade": c[4]}), -5)
+			RM.make("layer", {"tex": load(R + "scene/%s.webp" % c[0]), "tree": c[5], "root": 0.88}), -5)
 
 
+## Teia em volta do sol: 96 raios, aneis juntos no centro.
 func _air() -> void:
-	_quad(Vector2(30, 9), Vector3(0, 3.4, -2.2), RM.make("air", {"to_sun": _dir(EL_SKY)}), 2)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rs := [0.0, 0.006, 0.012, 0.02, 0.032, 0.05, 0.08, 0.13, 0.20, 0.30, 0.44, 0.62, 0.86, 1.2, 1.7]
+	var n := 96
+	for r: float in rs:
+		for i in n + 1:
+			st.add_vertex(Vector3(TAU * i / n, r, 0))
+	for j in rs.size() - 1:
+		for i in n:
+			var o := j * (n + 1) + i
+			for v in [o, o + 1, o + n + 1, o + 1, o + n + 2, o + n + 1]:
+				st.add_index(v)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.custom_aabb = AABB(Vector3(-50, -10, -50), Vector3(100, 40, 70))
+	mi.material_override = RM.make("air", {"to_sun": _dir(EL_SKY)})
+	mi.material_override.render_priority = 2
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 
-## Malha com relevo: fina perto da luta, larga longe.
+## Duas malhas com relevo: a clareira, com chao unico, e o campo em volta, mais barato.
 func _ground_() -> void:
 	var xs := []
 	var zs := []
+	for i in 129:
+		xs.append(-8.0 + i * 0.125)
+	for i in 65:
+		zs.append(3.2 - i * 0.1)
+	ground = RM.make("ground", {"marks": soil.tex, "c_tex": load(R + "tex/chao_c.png"), "n_tex": load(R + "tex/chao_n.png")})
+	_relief(xs, zs, ground, false)
+	xs = []
+	zs = []
 	var x := -24.0
 	while x <= 24.0:
 		xs.append(x)
-		x += 0.25 if absf(x) < 9.0 else 0.75
-	var z := 5.0
-	while z > -30.0:
+		x += 0.5
+	for z: float in [6.0, 5.4, 4.8, 4.2, 3.7, 3.2, 2.8, 2.0, 1.0, 0.0, -1.0, -2.0, -2.8, -3.2]:
 		zs.append(z)
-		z -= 0.16 if z > -3.5 else lerpf(0.3, 1.6, clampf((-3.5 - z) / 20.0, 0, 1))
+	var z := -3.2
+	while z > -30.0:
+		z -= lerpf(0.35, 1.8, clampf((-3.5 - z) / 20.0, 0, 1))
+		zs.append(z)
+	_relief(xs, zs, RM.make("campo", {"b_c": load(R + "tex/dry.jpg")}), true)
+
+
+func _relief(xs: Array, zs: Array, mat: Material, hole: bool) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for b: float in zs:
 		for a: float in xs:
 			var e := 0.12
+			var under := 0.04 if hole and absf(a) < 7.9 and absf(b) < 3.15 else 0.0
 			st.set_normal(Vector3(height(a - e, b) - height(a + e, b), 2.0 * e, height(a, b - e) - height(a, b + e)).normalized())
-			st.set_tangent(Plane(1, 0, 0, 1))
-			st.add_vertex(Vector3(a, height(a, b), b))
+			st.add_vertex(Vector3(a, height(a, b) - under, b))
 	var w := xs.size()
 	for j in zs.size() - 1:
 		for i in w - 1:
+			if hole and xs[i] >= -7.5 and xs[i + 1] <= 7.5 and zs[j] <= 2.8 and zs[j + 1] >= -2.8:
+				continue # a clareira cobre este pedaco
 			var o := j * w + i
 			for v in [o, o + w, o + 1, o + 1, o + w, o + w + 1]:
 				st.add_index(v)
 	var g := MeshInstance3D.new()
 	g.mesh = st.commit()
-	ground = RM.make("ground", {"land": load(R + "tex/terreno.png"), "marks": soil.tex, "a_c": load(R + "tex/mud.jpg"), "b_c": load(R + "tex/dry.jpg"), "nn": load(R + "tex/chao_nn.png")})
-	g.material_override = ground
+	g.material_override = mat
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(g)
 
 
-## Tufos: os que o nivel pede, da frente para tras, para o video descartar o que esta' tapado.
+## Plantas ja' distribuidas por tools/real/field.py, da frente para tras (o video descarta o que esta' tapado).
+## Tres grupos: na frente (recebem sombra dos lutadores), perto (abrem caminho) e longe (so' vento).
 func _field(q: Dictionary) -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = 9
-	var n := FastNoiseLite.new()
-	n.seed = 5
-	n.frequency = 0.16
-	var tall := []
-	var low := []
-	var put := func(to: Array, x: float, z: float, h: float, short: bool) -> void:
-		var pick := r.randf()
-		var b := Basis(Vector3.UP, r.randf_range(-0.55, 0.55)).scaled(Vector3(h * r.randf_range(0.42, 0.62) * (1.5 if short else 1.0) * (1.0 if r.randf() < 0.5 else -1.0), h, 1.0))
-		var c := Color(r.randf(), r.randf(), 1.0 if short else 0.0, 0)
-		if pick < q.grass:
-			to.append([Transform3D(b, Vector3(x, height(x, z) - 0.08, z)), c])
-	for i in 2500:
-		var z := lerpf(-2.3, -27.0, pow(r.randf(), 1.35))
-		var half := 1.12 * (8.6 - z) + 1.0
-		var x := r.randf_range(-half, half)
-		var path := -2.9 + ((-10.5 - z) * 0.12 if z < -10.5 else (z + 10.5) * 0.20 + 0.35 * sin((z + 10.5) * 0.55))
-		var gap := absf(x - path)
-		var m := n.get_noise_2d(x, z) # touceiras altas e clareiras baixas em vez de um muro reto
-		if gap < 0.75 or z > -2.9 + m * 1.6:
-			continue
-		var h := (r.randf_range(0.95, 1.45) + m * 0.9) * smoothstep(-1.6, -4.8, z) * smoothstep(0.5, 1.6, gap) + 0.34
-		put.call(tall, x, z, h, h < 0.62)
-	for i in 460:
-		var x := r.randf_range(-9.5, 9.5)
-		var m := n.get_noise_2d(x * 2.0, 7.0)
-		put.call(low, x, r.randf_range(-3.3, -1.75) - m * 0.7, r.randf_range(0.20, 0.55) * (1.0 + m), true)
-	for i in 60:
-		var x := r.randf_range(-6.5, 6.5)
-		put.call(low, x, r.randf_range(2.0, 3.3), r.randf_range(0.16, 0.46) * (0.7 + 0.5 * absf(x) / 6.5), true)
-	for s in [[tall, false], [low, q.blades]]:
-		_tufts(s[0], s[1])
+	var f := FileAccess.get_file_as_bytes(R + "capim.bin").to_float32_array()
+	var g := [[], [], []]
+	for i in f.size() / 10:
+		if f[i * 10 + 9] < q.grass:
+			var z := f[i * 10 + 2]
+			g[0 if z > 0.0 else (1 if z > -5.0 else 2)].append(i * 10)
+	_tufts(f, g[0], ["NEAR", "LIT"])
+	_tufts(f, g[1], ["NEAR"])
+	_tufts(f, g[2], [])
 
 
-func _tufts(l: Array, cast: bool) -> void:
-	l.sort_custom(func(a: Array, b: Array) -> bool: return a[0].origin.z > b[0].origin.z)
+func _tufts(f: PackedFloat32Array, l: Array, defs: Array) -> void:
 	var q := QuadMesh.new()
 	q.center_offset = Vector3(0, 0.5, 0)
+	q.subdivide_width = 0 if Quality.now().lite else 1
 	q.subdivide_depth = 1 if Quality.now().lite else 3
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -239,28 +238,18 @@ func _tufts(l: Array, cast: bool) -> void:
 	mm.mesh = q
 	mm.instance_count = l.size()
 	for i in l.size():
-		mm.set_instance_transform(i, l[i][0])
-		mm.set_instance_custom_data(i, l[i][1])
-	var mat := RM.make("susuki", {"tex": load(R + "tex/susuki.png"), "marks": soil.tex})
-	reeds.append(mat)
+		var o: int = l[i]
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, f[o + 3]) * Basis.from_scale(Vector3(f[o + 4], f[o + 5], 1.0)), Vector3(f[o], f[o + 1], f[o + 2])))
+		mm.set_instance_custom_data(i, Color(f[o + 6] / 32.0, f[o + 7], f[o + 8], 0))
+	var mat := RM.make("planta", {"tex": load(R + "tex/planta.png"), "tex_l": load(R + "tex/planta_l.png"), "marks": soil.tex}, defs)
+	if "NEAR" in defs:
+		reeds.append(mat)
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.material_override = mat
 	mi.custom_aabb = AABB(Vector3(-45, -1, -30), Vector3(90, 5, 36))
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
-
-
-## Copas entre o sol e a clareira, fora da tela: a luz chega ao chao em manchas que se mexem.
-func _canopy() -> void:
-	var s := _dir(EL)
-	var side := Vector3.UP.cross(s).normalized()
-	for c in [[-4.6, 0.2, 3.4, 0.0], [-0.9, -1.0, 2.5, 1.7], [2.3, 0.8, 3.1, 3.1], [5.6, -0.6, 3.6, 4.4]]: # ponto do chao (x, z), tamanho
-		var mi := _quad(Vector2(c[2], c[2]), Vector3.ZERO, RM.make("caster", {"tex": load(R + "tex/copa.png"), "seed": c[3]}))
-		mi.look_at_from_position(Vector3(c[0], 0, c[1]) + s * 9.0, Vector3(c[0], 0, c[1]) + s * 20.0)
-		mi.rotate_object_local(Vector3.BACK, c[3])
-		mi.position += side * 0.2
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 
 func reflect(_rig: Node3D) -> void:
@@ -273,11 +262,12 @@ func contact(rigs: Array) -> void:
 	for i in 2:
 		var r: Node3D = rigs[i]
 		var h: Vector3 = r.hips_world()
+		push[i] = h if push[i].distance_to(h) > 1.5 else push[i].lerp(h, 0.10) # a planta demora a voltar
 		for m in reeds:
-			m.set_shader_parameter("push_a" if i == 0 else "push_b", h)
+			m.set_shader_parameter("push_a" if i == 0 else "push_b", push[i])
 		hp.append(Vector4(h.x, h.z, clampf(1.0 - h.y / 0.8, 0.0, 1.0), 0))
 		for j in 2:
-			f.append(Vector4(r.foot[j].x, r.foot[j].z, r.foot_lift[j], 0))
+			f.append(Vector4(r.foot[j].x, r.foot[j].z, r.foot_lift[j], r.rotation.y))
 		_drag(i, r)
 	ground.set_shader_parameter("feet", f)
 	ground.set_shader_parameter("hips", hp)
@@ -310,7 +300,7 @@ func thud(p: Vector3, big: bool, yaw: float) -> void:
 
 
 func _process(d: float) -> void:
-	wind += d
+	wind += d * (0.92 + 0.22 * sin(wind * 0.19) + 0.14 * sin(wind * 0.071 + 2.0)) # o proprio vento acelera e acalma
 	RenderingServer.global_shader_parameter_set("real_wind", wind)
 	leaves.step(minf(d, 0.05))
 	soil.flush()

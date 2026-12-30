@@ -1,5 +1,9 @@
 shader_type spatial;
-render_mode cull_disabled;
+#ifdef SHINE
+render_mode cull_disabled, fog_disabled;
+#else
+render_mode cull_disabled, fog_disabled, ambient_light_disabled;
+#endif
 // Pano, couro, laca e ferro com luz de verdade. UV em metros; UV2 e COLOR.b guardam a posicao em repouso (para os cortes).
 uniform sampler2D brush : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D tex_n : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -20,6 +24,10 @@ uniform float hem_h = 0.35;
 uniform float stripe = 0.0;
 uniform float through = 0.0; // luz que atravessa
 #include "res://shaders/wounds.gdshaderinc"
+#include "res://real/shaders/corpo.gdshaderinc"
+varying float v_fz;
+
+void vertex() { v_leaf = body_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz); }
 
 void fragment() {
 	vec3 p = vec3(UV2, COLOR.b - 0.5);
@@ -65,12 +73,35 @@ void fragment() {
 	METALLIC = mt * (1.0 - wet);
 	SPECULAR = mix(sp, 0.5, wet);
 #ifndef LITE
-	NORMAL_MAP = texture(tex_n, uv).rgb;
-	NORMAL_MAP_DEPTH = bump;
+	NORMAL = bumped(NORMAL, TANGENT, BINORMAL, texture(tex_n, uv).rgb, bump * 1.15);
 #endif
-	AO = COLOR.r * mix(1.0, m.b, 0.7);
-	AO_LIGHT_AFFECT = 0.35;
-	RIM = fz * (1.0 - wet);
-	RIM_TINT = 0.7;
-	BACKLIGHT = c * through;
+	float ao = COLOR.r * mix(1.0, m.b, 0.7);
+	v_fz = fz * (1.0 - wet);
+#ifdef SHINE
+	AO = ao;
+#else
+	vec3 amb = body_ambient(NORMAL, INV_VIEW_MATRIX, ao);
+	// felpa: o contorno do pano pega a luz do ceu
+	float rim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	EMISSION = amb * (ALBEDO + (ALBEDO * 0.7 + 0.010) * v_fz * rim * rim);
+#endif
+}
+
+void light() {
+	float nl = dot(NORMAL, LIGHT);
+	float a = ATTENUATION * v_leaf.x;
+	float d = max(nl, 0.0) * (1.0 - METALLIC);
+	d += through * clamp(-nl, 0.0, 1.0) * 0.8;
+	DIFFUSE_LIGHT += d * a * LIGHT_COLOR / PI;
+	vec3 h = normalize(LIGHT + VIEW);
+	float nv = max(dot(NORMAL, VIEW), 0.0);
+	float r2 = max(ROUGHNESS * ROUGHNESS, 0.02);
+	float nh = max(dot(NORMAL, h), 0.0);
+	float q = nh * nh * (r2 * r2 - 1.0) + 1.0;
+	float g = r2 * r2 / (q * q) * 0.25 / max(mix(r2, 1.0, max(nl, 0.0) * 0.5 + nv * 0.5), 0.05);
+	vec3 f0 = mix(vec3(0.08 * SPECULAR_AMOUNT), ALBEDO, METALLIC);
+	vec3 f = f0 + (1.0 - f0) * pow(1.0 - max(dot(LIGHT, h), 0.0), 5.0) * (1.0 - ROUGHNESS * 0.6);
+	SPECULAR_LIGHT += min(g, 30.0) * f * max(nl, 0.0) * a * LIGHT_COLOR / PI;
+	// felpa do pano acesa pelo sol de tras
+	SPECULAR_LIGHT += v_fz * ALBEDO * pow(1.0 - nv, 3.0) * smoothstep(-0.3, 0.5, nl) * a * LIGHT_COLOR * 0.9;
 }

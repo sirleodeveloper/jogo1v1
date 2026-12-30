@@ -13,6 +13,7 @@ var data := PackedByteArray()
 var img: Image
 var tex: ImageTexture
 var dirty := false
+var rest := 0
 var queue := []
 
 
@@ -20,8 +21,8 @@ func _init(width := 1024) -> void:
 	w = width
 	h = int(width * WZ / WX)
 	k = w / WX
-	data.resize(w * h * 3)
-	img = Image.create_from_data(w, h, false, Image.FORMAT_RGB8, data)
+	data.resize(w * h * 4)
+	img = Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data)
 	tex = ImageTexture.create_from_image(img)
 
 
@@ -67,7 +68,7 @@ func _row(j: Array) -> void:
 		d = sqrt(d)
 		if rough > 0.0: # borda irregular, em torroes
 			d += (sin(x * 0.31 + y * 0.17) + sin(x * 0.13 - y * 0.37) + sin(x * 0.71 + y * 0.53) * 0.6) * rough
-		var o := (y * w + x) * 3
+		var o := (y * w + x) * 4
 		var g := smoothstep(1.0, 0.72, d)
 		if press > 0.0:
 			var rim: float = j[9] * smoothstep(0.85, 1.05, d) * smoothstep(1.35, 1.1, d)
@@ -104,7 +105,9 @@ func flush() -> void:
 		j[13] += 1
 		if j[13] > j[14]:
 			queue.pop_front()
-	if dirty:
+	rest -= 1
+	if dirty and rest <= 0: # no maximo um envio a cada 3 quadros
+		rest = 3
 		dirty = false
-		img.set_data(w, h, false, Image.FORMAT_RGB8, data)
+		img.set_data(w, h, false, Image.FORMAT_RGBA8, data)
 		tex.update(img)

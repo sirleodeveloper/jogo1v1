@@ -1,14 +1,16 @@
 extends RefCounted
 ## Niveis de imagem. Cada degrau liga coisas que se veem, nao so' nitidez.
-## px: altura maxima desenhada | lod: pixels de erro aceitos na malha | trees: sombra das copas | air: raios de sol
+## px: altura maxima desenhada | penumbra: sombra que amacia com a distancia | lod: pixels de erro aceitos na malha | air: raios de sol
+## REGRA: msaa so' vale com escala 1.0 (ver game/pace.gd): com escala menor o Godot 4.7.2 refaz um buffer por quadro no Android.
 
 const LEVELS := [
-	{"name": "Leve", "px": 600, "msaa": 0, "shadow": 1024, "soft": 0, "lod": 7.0, "grass": 0.42, "lite": true, "trees": false, "blades": false, "air": false, "glow": false, "marks": 512, "leaves": 30},
-	{"name": "Média", "px": 760, "msaa": 0, "shadow": 1536, "soft": 1, "lod": 4.0, "grass": 0.65, "lite": false, "trees": true, "blades": false, "air": true, "glow": false, "marks": 1024, "leaves": 60},
-	{"name": "Alta", "px": 900, "msaa": 1, "shadow": 2048, "soft": 2, "lod": 3.0, "grass": 0.85, "lite": false, "trees": true, "blades": true, "air": true, "glow": false, "marks": 1024, "leaves": 90},
-	{"name": "Máxima", "px": 1080, "msaa": 1, "shadow": 3072, "soft": 2, "lod": 1.5, "grass": 1.0, "lite": false, "trees": true, "blades": true, "air": true, "glow": true, "marks": 1024, "leaves": 120},
+	{"name": "Leve", "px": 640, "msaa": 0, "shadow": 1024, "soft": 1, "penumbra": false, "lod": 5.0, "grass": 0.45, "lite": true, "air": false, "marks": 512, "leaves": 30},
+	{"name": "Média", "px": 800, "msaa": 0, "shadow": 1536, "soft": 2, "penumbra": false, "lod": 3.0, "grass": 0.70, "lite": false, "air": true, "marks": 1024, "leaves": 60},
+	{"name": "Alta", "px": 960, "msaa": 0, "shadow": 2048, "soft": 2, "penumbra": false, "lod": 2.6, "grass": 0.88, "lite": false, "air": true, "marks": 1024, "leaves": 90},
+	{"name": "Máxima", "px": 1080, "msaa": 1, "shadow": 2048, "soft": 3, "penumbra": true, "lod": 2.2, "grass": 1.0, "lite": false, "air": true, "marks": 1024, "leaves": 120},
 ]
 static var level := 2
+static var res := 1.0 ## quanto da nitidez do nivel o aparelho aguenta (game regula sozinho)
 static var _wind := false
 
 
@@ -31,8 +33,12 @@ static func apply(tree: SceneTree, lv: int) -> void:
 	var v := tree.root
 	var s := DisplayServer.window_get_size()
 	v.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	v.scaling_3d_scale = clampf(float(q.px) / maxf(1.0, mini(s.x, s.y)), 0.4, 1.0)
-	v.msaa_3d = q.msaa as Viewport.MSAA
+	var k := clampf(float(q.px) / maxf(1.0, mini(s.x, s.y)), 0.4, 1.0) * res
+	# desliga antes de mexer na escala, para as duas nunca valerem juntas
+	v.msaa_3d = Viewport.MSAA_DISABLED
+	v.scaling_3d_scale = 1.0 if k > 0.97 else k
+	if k > 0.97:
+		v.msaa_3d = q.msaa as Viewport.MSAA
 	v.mesh_lod_threshold = q.lod
 	RenderingServer.directional_shadow_atlas_set_size(q.shadow, true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(q.soft)

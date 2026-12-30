@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dhv11mtphgrk"
-path.bptc="res://.godot/imported/susuki.png-ee03e3a6f1422094e321000b2a9f3214.bptc.ctex"
-path.astc="res://.godot/imported/susuki.png-ee03e3a6f1422094e321000b2a9f3214.astc.ctex"
+uid="uid://bk10urrd8ssgx"
+path.bptc="res://.godot/imported/planta.png-66a0468db7ed0a9444577ff596134c41.bptc.ctex"
+path.astc="res://.godot/imported/planta.png-66a0468db7ed0a9444577ff596134c41.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/real/tex/susuki.png"
-dest_files=["res://.godot/imported/susuki.png-ee03e3a6f1422094e321000b2a9f3214.bptc.ctex", "res://.godot/imported/susuki.png-ee03e3a6f1422094e321000b2a9f3214.astc.ctex"]
+source_file="res://assets/real/tex/planta.png"
+dest_files=["res://.godot/imported/planta.png-66a0468db7ed0a9444577ff596134c41.bptc.ctex", "res://.godot/imported/planta.png-66a0468db7ed0a9444577ff596134c41.astc.ctex"]
 
 [params]
 

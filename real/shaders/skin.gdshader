@@ -1,10 +1,14 @@
 shader_type spatial;
+render_mode ambient_light_disabled, fog_disabled;
 // Pele: foto, poros, brilho em duas camadas e luz que espalha avermelhada na virada da sombra.
 uniform sampler2D brush : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D tex_n : hint_normal, filter_linear_mipmap_anisotropic;
 uniform vec3 grime : source_color = vec3(0.16, 0.10, 0.07);
 #include "res://shaders/wounds.gdshaderinc"
+#include "res://real/shaders/corpo.gdshaderinc"
+
+void vertex() { v_leaf = body_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz); }
 
 void fragment() {
 	vec3 p = vec3(UV2, COLOR.b - 0.5);
@@ -17,17 +21,15 @@ void fragment() {
 	ALBEDO = w * mix(0.55, 1.0, COLOR.r);
 	ROUGHNESS = mix(0.50 + 0.18 * b2.g, 0.28, wet);
 	SPECULAR = 0.42;
-	NORMAL_MAP = texture(tex_n, UV).rgb;
-	NORMAL_MAP_DEPTH = 0.55;
-	AO = COLOR.r;
-	AO_LIGHT_AFFECT = 0.4;
+	NORMAL = bumped(NORMAL, TANGENT, BINORMAL, texture(tex_n, UV).rgb, 0.55);
+	EMISSION = ALBEDO * body_ambient(NORMAL, INV_VIEW_MATRIX, COLOR.r);
 }
 
 void light() {
 	float nl = dot(NORMAL, LIGHT);
 	vec3 wrap = vec3(0.42, 0.16, 0.10);
 	vec3 d = clamp((vec3(nl) + wrap) / ((1.0 + wrap) * (1.0 + wrap)), 0.0, 1.0);
-	float a = ATTENUATION;
+	float a = ATTENUATION * v_leaf.x;
 	DIFFUSE_LIGHT += d * LIGHT_COLOR * mix(vec3(a), vec3(sqrt(a), a, a), 0.5) / PI;
 	vec3 h = normalize(LIGHT + VIEW);
 	float nh = max(dot(NORMAL, h), 0.0);

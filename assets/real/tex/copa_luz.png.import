@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dj5gav05igerj"
-path.bptc="res://.godot/imported/copa.png-7029a46165caeb2e2b7b3be74147d0c6.bptc.ctex"
-path.astc="res://.godot/imported/copa.png-7029a46165caeb2e2b7b3be74147d0c6.astc.ctex"
+uid="uid://b6txyp6lxrqh"
+path.bptc="res://.godot/imported/copa_luz.png-6b37f3e6c972e2a328e0042a25562a19.bptc.ctex"
+path.astc="res://.godot/imported/copa_luz.png-6b37f3e6c972e2a328e0042a25562a19.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/real/tex/copa.png"
-dest_files=["res://.godot/imported/copa.png-7029a46165caeb2e2b7b3be74147d0c6.bptc.ctex", "res://.godot/imported/copa.png-7029a46165caeb2e2b7b3be74147d0c6.astc.ctex"]
+source_file="res://assets/real/tex/copa_luz.png"
+dest_files=["res://.godot/imported/copa_luz.png-6b37f3e6c972e2a328e0042a25562a19.bptc.ctex", "res://.godot/imported/copa_luz.png-6b37f3e6c972e2a328e0042a25562a19.astc.ctex"]
 
 [params]
 

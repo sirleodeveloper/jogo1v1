@@ -18,10 +18,14 @@ var duel: Node3D
 var fade := ColorRect.new()
 var fps := Label.new()
 var pausebox: Control
-var cfg := {"level": 2, "auto": true, "side": 0}
+var cfg := {"level": 3, "auto": true, "side": 0, "res": 1.0}
 var t := 0.0
 var n := 0
 var low := 0
+var gpu := 0.0
+var cpu := 0.0
+var goal := 60.0
+var pending := false
 var home := true
 var spin := 0.0
 
@@ -33,8 +37,8 @@ func _ready() -> void:
 		var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(CFG))
 		if v is Dictionary:
 			cfg.merge(v, true)
-	if int(cfg.get("v", 0)) < 2: # niveis refeitos: volta a escolher sozinho
-		cfg.merge({"level": 2, "auto": true, "v": 2}, true)
+	if int(cfg.get("v", 0)) < 3: # niveis refeitos: comeca na Maxima e regula sozinho
+		cfg.merge({"level": 3, "auto": true, "v": 3, "res": 1.0, "calm": false}, true)
 	cfg.level = clampi(int(cfg.level), 0, 3)
 	cfg.side = clampi(int(cfg.side), 0, 1)
 	audio = Audio.new()
@@ -56,7 +60,8 @@ func _ready() -> void:
 	fps.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	fps.add_theme_constant_override("outline_size", 5)
 	top.add_child(fps)
-	Engine.max_fps = 60
+	_beat()
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	apply()
 	menu()
 	var f := FileAccess.open("user://update_ok", FileAccess.WRITE) # a abertura deu certo
@@ -65,6 +70,7 @@ func _ready() -> void:
 
 
 func apply() -> void:
+	Quality.res = clampf(cfg.res, 0.6, 1.0)
 	Quality.apply(get_tree(), cfg.level)
 
 
@@ -87,6 +93,7 @@ func _cut(cb: Callable) -> void:
 	get_tree().paused = false
 	var tw := create_tween()
 	tw.tween_property(fade, "color:a", 1.0, 0.20)
+	tw.tween_callback(_settle)
 	tw.tween_callback(cb)
 	tw.tween_interval(0.10)
 	tw.tween_property(fade, "color:a", 0.0, 0.45)
@@ -144,8 +151,11 @@ func menu() -> void:
 		q.pressed.connect(func() -> void:
 			cfg.level = (cfg.level + 1) % 4
 			cfg.auto = false
+			cfg.res = 1.0
+			cfg.calm = false
+			_beat()
 			_store()
-			apply()
+			pending = true # troca com a tela escura
 			menu())
 		v.add_child(q))
 
@@ -233,18 +243,63 @@ func _process(d: float) -> void:
 		c.position = Vector3(0.15 + sin(spin * 0.15) * 0.25, 1.25, 4.6)
 		c.look_at(Vector3(-0.15, 1.10, 0))
 		duel.arena.contact(duel.rigs)
+	_govern(d)
+
+
+## Quadros que dividem certo a taxa da tela: 60 em 60 e 120 Hz, 72 em 144. Pedir 60 numa tela de 144 Hz pode virar 48.
+func _beat() -> void:
+	var hz := DisplayServer.screen_get_refresh_rate()
+	goal = 60.0
+	if hz > 61.0 and not cfg.get("calm", false):
+		goal = hz / floorf(hz / 60.0)
+		if goal > 75.0:
+			goal = 60.0
+	Engine.max_fps = roundi(goal)
+
+
+## Segura os 60: se o video nao acompanha, tira nitidez (nunca efeito), e so' troca com a tela escura.
+func _govern(d: float) -> void:
+	if d > 0.5 or get_tree().paused:
+		return
+	var id := get_viewport().get_viewport_rid()
+	gpu += RenderingServer.viewport_get_measured_render_time_gpu(id)
+	cpu += RenderingServer.viewport_get_measured_render_time_cpu(id) + RenderingServer.get_frame_setup_time_cpu() + Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 	t += d
 	n += 1
 	if t < 1.0:
 		return
 	var f := n / t
-	fps.text = "%d fps  %s" % [roundi(f), Quality.LEVELS[cfg.level].name]
-	# o celular nao acompanha: desce um nivel sozinho
-	low = low + 1 if f < 45.0 and OS.has_feature("mobile") and cfg.auto and fade.color.a < 0.1 else 0
+	var g := gpu / n
+	fps.text = "%d fps  %s %d%%\nvídeo %.1f ms  jogo %.1f ms  tela %d Hz" % [roundi(f), Quality.LEVELS[cfg.level].name, roundi(get_viewport().scaling_3d_scale * 100.0), g, cpu / n, maxi(0, roundi(DisplayServer.screen_get_refresh_rate()))]
 	t = 0.0
 	n = 0
-	if low >= 4 and cfg.level > 0:
-		low = 0
+	gpu = 0.0
+	cpu = 0.0
+	if not OS.has_feature("mobile") or fade.color.a > 0.05:
+		return
+	low = low + 1 if f < goal * 0.95 else maxi(0, low - 1)
+	if low < 4 or pending:
+		return
+	low = 0
+	var res: float = cfg.res
+	if res > 0.62:
+		# o custo do video segue o numero de pontos: ja' desce para onde deve caber
+		var want := res * sqrt(0.85 * 1000.0 / goal / g) if g > 1.0 else res - 0.10
+		cfg.res = maxf(0.60, clampf(want, res - 0.22, res - 0.08))
+		pending = true
+	elif goal > 61.0:
+		cfg.calm = true
+		_beat()
+	elif cfg.auto and cfg.level > 0:
 		cfg.level -= 1
-		_store()
+		cfg.res = 1.0
+		pending = true
+	_store()
+
+
+## Chamado com a tela escura.
+func _settle() -> void:
+	if pending:
+		pending = false
+		low = 0
 		apply()

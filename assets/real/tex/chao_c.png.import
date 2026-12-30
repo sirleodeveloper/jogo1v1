@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dn870oaikf63"
-path.bptc="res://.godot/imported/perto.webp-913fb9f7dfb90bc424d946bef15d37e4.bptc.ctex"
-path.astc="res://.godot/imported/perto.webp-913fb9f7dfb90bc424d946bef15d37e4.astc.ctex"
+uid="uid://c5c6q8im6sl1y"
+path.bptc="res://.godot/imported/chao_c.png-554fca221a4502c20769e9c1426a50e1.bptc.ctex"
+path.astc="res://.godot/imported/chao_c.png-554fca221a4502c20769e9c1426a50e1.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/real/scene/perto.webp"
-dest_files=["res://.godot/imported/perto.webp-913fb9f7dfb90bc424d946bef15d37e4.bptc.ctex", "res://.godot/imported/perto.webp-913fb9f7dfb90bc424d946bef15d37e4.astc.ctex"]
+source_file="res://assets/real/tex/chao_c.png"
+dest_files=["res://.godot/imported/chao_c.png-554fca221a4502c20769e9c1426a50e1.bptc.ctex", "res://.godot/imported/chao_c.png-554fca221a4502c20769e9c1426a50e1.astc.ctex"]
 
 [params]
 

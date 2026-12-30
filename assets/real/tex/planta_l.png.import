@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bdgwuqmmn6ulp"
-path.bptc="res://.godot/imported/chao_nn.png-eb3ad96bf3b18c178a70edd00d69203e.bptc.ctex"
-path.astc="res://.godot/imported/chao_nn.png-eb3ad96bf3b18c178a70edd00d69203e.astc.ctex"
+uid="uid://2c2pjrepaa8l"
+path.bptc="res://.godot/imported/planta_l.png-ad9cf406437d965526dce5448625135f.bptc.ctex"
+path.astc="res://.godot/imported/planta_l.png-ad9cf406437d965526dce5448625135f.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/real/tex/chao_nn.png"
-dest_files=["res://.godot/imported/chao_nn.png-eb3ad96bf3b18c178a70edd00d69203e.bptc.ctex", "res://.godot/imported/chao_nn.png-eb3ad96bf3b18c178a70edd00d69203e.astc.ctex"]
+source_file="res://assets/real/tex/planta_l.png"
+dest_files=["res://.godot/imported/planta_l.png-ad9cf406437d965526dce5448625135f.bptc.ctex", "res://.godot/imported/planta_l.png-ad9cf406437d965526dce5448625135f.astc.ctex"]
 
 [params]
 

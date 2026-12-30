@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://tt8ovbub07th"
-path.bptc="res://.godot/imported/mud.jpg-a4c877252639b0fe9b8a20e1ebbc543f.bptc.ctex"
-path.astc="res://.godot/imported/mud.jpg-a4c877252639b0fe9b8a20e1ebbc543f.astc.ctex"
+uid="uid://o2d7pgrnuv4r"
+path.bptc="res://.godot/imported/arvore.webp-2150147bb65aaa0885ba1921c31fe2f7.bptc.ctex"
+path.astc="res://.godot/imported/arvore.webp-2150147bb65aaa0885ba1921c31fe2f7.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/real/tex/mud.jpg"
-dest_files=["res://.godot/imported/mud.jpg-a4c877252639b0fe9b8a20e1ebbc543f.bptc.ctex", "res://.godot/imported/mud.jpg-a4c877252639b0fe9b8a20e1ebbc543f.astc.ctex"]
+source_file="res://assets/real/scene/arvore.webp"
+dest_files=["res://.godot/imported/arvore.webp-2150147bb65aaa0885ba1921c31fe2f7.bptc.ctex", "res://.godot/imported/arvore.webp-2150147bb65aaa0885ba1921c31fe2f7.astc.ctex"]
 
 [params]
 
