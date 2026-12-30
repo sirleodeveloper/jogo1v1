@@ -58,31 +58,3 @@ im.save(OUT + "/icon/icon.png")
 im.resize((192, 192), Image.LANCZOS).save(OUT + "/icon/icon_192.png")
 Image.new("RGB", (432, 432), (150, 74, 70)).save(OUT + "/icon/bg_432.png")
 bgim = im.resize((432, 432), Image.LANCZOS); bgim.save(OUT + "/icon/fg_432.png")
-
-
-def leaf(n, S=256, tuft=False):
-    """recorte de folhagem: RGB = tom, A = forma"""
-    im = Image.new("LA", (S * 2, S * 2), (128, 0))
-    d = ImageDraw.Draw(im)
-    for i in range(n):
-        v = int(np.clip(70 + 150 * i / n + rng.normal(0, 22), 20, 250))
-        if tuft:
-            x = S + rng.normal(0, S * .22); h = S * rng.uniform(.7, 1.75) * (1 - abs(x - S) / S * .7)
-            lean = (x - S) * rng.uniform(.3, 1.1) + rng.normal(0, 22); w = rng.uniform(5, 11)
-            p = [(x - w, 2 * S), (x + lean * .4 - w * .6, 2 * S - h * .55), (x + lean, 2 * S - h), (x + lean * .4 + w * .6, 2 * S - h * .55), (x + w, 2 * S)]
-        else:
-            r = S * .86 * math.sqrt(rng.random()); a = rng.random() * 6.28
-            x, y = S + r * math.cos(a), S + r * math.sin(a) * .86
-            l, w, t = rng.uniform(20, 46), rng.uniform(9, 19), rng.random() * 6.28
-            c, s = math.cos(t), math.sin(t)
-            p = [(x + px * c - py * s, y + px * s + py * c) for px, py in ((-l / 2, 0), (-l * .1, -w / 2), (l / 2, 0), (-l * .1, w / 2))]
-        d.polygon(p, fill=(v, 255))
-    im = im.resize((S, S), Image.LANCZOS)
-    L, A = im.split()
-    # tom medio sob o transparente para nao criar borda escura
-    L = Image.composite(L, Image.new("L", L.size, 128), A.point(lambda q: 255 if q > 8 else 0))
-    return Image.merge("RGBA", (L, L, L, A))
-
-
-leaf(330).save(OUT + "/textures/leaves.png")
-leaf(46, tuft=True).save(OUT + "/textures/tuft.png")

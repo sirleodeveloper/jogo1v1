@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gera os personagens (.glb + mascara de rosto + json de pegada) sem usar Blender.
 
-Uso: python3 -I tools/build_character.py <pasta makehuman/data> <pasta de saida>
+Uso (ambiente com bpy, scipy e fast-simplification): python -I tools/build_character.py <pasta makehuman/data> <pasta de saida>
 Base: malha, morphs e pesos do MakeHuman (arquivos de dados CC0).
 Todos os ossos sao gravados sem rotacao de repouso: a pose global de um osso
 e' so a rotacao em relacao ao repouso.
@@ -9,6 +9,11 @@ e' so a rotacao em relacao ao repouso.
 import sys, json, struct, os
 import numpy as np
 from PIL import Image, ImageFilter
+import fast_simplification
+from scipy.spatial import cKDTree
+import bpy  # noqa: abre o caminho de mathutils
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 DATA, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(OUT, exist_ok=True)
@@ -123,6 +128,68 @@ def sstep(a, b, x):
     return t * t * (3 - 2 * t)
 
 
+# quanto da malha fica depois de talhada. Rosto e olhos nao perdem nada.
+KEEP = {"skin": 1, "skin_hands": .5, "eyes": 1, "lashes": 1, "beard": 1, "hair": .5, "hair_buzz": 1, "cape": .9, "mantle": .9, "collar": .6, "scarf": .8,
+        "headband": .6, "pauldrons": 1, "kneecaps": 1, "helm": 1, "kettle": 1, "kasa": 1, "coif": 1, "hood_up": 1, "belt_over": 1}
+# pano que faz dobra (altura do vinco em metros); a malha e' dividida antes para a dobra ter onde existir
+FOLD = {"top_long": .013, "top_short": .012, "top_vest": .007, "pants": .014, "pants_slim": .007, "hakama": .006, "tunic": .009, "tunic_short": .007, "tabard": .009, "coat": .008,
+        "mail_skirt": .004, "boots": .005, "wraps": .004, "belt": 0, "shoes": 0, "faulds": 0, "cuirass": 0, "greaves": 0, "bracers": 0, "hood": 0}
+JOINTS = []
+
+
+def split(P, F, *att):
+    e = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1)
+    u, inv = np.unique(e, axis=0, return_inverse=True)
+    m = inv.reshape(3, -1).T + len(P)
+    a, b, c = F.T
+    F = np.concatenate([np.stack(t, 1) for t in ((a, m[:, 0], m[:, 2]), (b, m[:, 1], m[:, 0]), (c, m[:, 2], m[:, 1]), (m[:, 0], m[:, 1], m[:, 2]))])
+    return [F] + [np.concatenate([x, (x[u[:, 0]] + x[u[:, 1]]) / 2]) for x in (P,) + att]
+
+
+def facet(P, N, UV, C, WW, F, keep):
+    """poucos triangulos grandes: o corpo ganha planos, como talhado, e o celular desenha menos"""
+    used, inv = np.unique(F, return_inverse=True)
+    P, N, UV, C, WW, F = P[used], N[used], UV[used], C[used], WW[used], inv.reshape(-1, 3)
+    p, f = fast_simplification.simplify(P.astype(np.float32), F.astype(np.uint32), 1 - keep, agg=4)[:2]
+    p, f = np.asarray(p, float), np.asarray(f)
+    d, i = cKDTree(P).query(p, k=4)
+    w = 1 / (d + 1e-5) ** 2
+    w /= w.sum(1, keepdims=True)
+    mix = lambda a: (a[i] * w[..., None]).sum(1)
+    n = normals(p, f)
+    return p, n, p[:, :2] if np.allclose(UV, P[:, :2]) else mix(UV), mix(C), mix(WW), f
+
+
+_ray = np.random.default_rng(5).normal(size=(40, 3))
+_ray /= np.linalg.norm(_ray, axis=1, keepdims=True)
+
+
+def occlusion(P, N, F):
+    """sombra que mora nas dobras, axilas e virilha, guardada em cada ponto"""
+    t = BVHTree.FromPolygons([Vector(p) for p in P], [tuple(int(k) for k in f) for f in F])
+    o = np.zeros(len(P))
+    for i, (p, n) in enumerate(zip(P, N)):
+        a = Vector(p + n * .004)
+        d = _ray + n * 1.02
+        d /= np.linalg.norm(d, axis=1, keepdims=True)
+        s = 0.
+        for q in d:
+            h = t.ray_cast(a, Vector(q), .30)[3]
+            if h is not None:
+                s += 1 - h / .30
+        o[i] = 1 - s / len(d)
+    return np.clip(o, 0, 1) ** 1.5
+
+
+def folds(P, joints, amp):
+    """dobras de pano: vincos diagonais que nascem nas juntas"""
+    x, y, z = P.T
+    r = np.sin(y * 62 + x * 23 + 2.1 * np.sin(z * 17 + y * 9)) + .6 * np.sin(y * 105 - x * 41 + 3 * np.sin(x * 19))
+    r = 1 - np.abs(r / 1.6)
+    k = sum(np.exp(-(np.linalg.norm(P - j, axis=1) / s) ** 2) for j, s in joints)
+    return amp * (r - .45) * np.clip(.22 + k, 0, 1)
+
+
 class Glb:
     def __init__(self):
         self.bin = b""
@@ -162,12 +229,20 @@ class Glb:
 
     def mesh(self, name, P, N, UV, C, WW, F, UV2=None):
         """F: triangulos; descarta vertices sem uso."""
+        k = KEEP.get(name, KEEP.get(name.split("_")[0], .30))
+        if name in FOLD:
+            F, P, N, UV, C, WW = split(P, F, N, UV, C, WW)
+            if FOLD[name]:
+                P = P + unit(N) * np.maximum(folds(P, JOINTS, FOLD[name]), -.004)[:, None]
+                UV = P[:, :2]
+        if k < 1:
+            P, N, UV, C, WW, F = facet(P, N, UV, C, WW, F, k)
         used, inv = np.unique(F, return_inverse=True)
         F = inv.reshape(-1, 3)
         P, N, UV, C, WW = P[used], N[used], UV[used], C[used], WW[used]
         # posicao em repouso (x, y em UV e z em UV2): a trama do tecido nao escorrega quando o corpo dobra
         rest = P if UV2 is None else UV2
-        UV2 = np.stack([rest[:, 2], rest[:, 0] * 0], 1)
+        UV2 = np.stack([rest[:, 2], occlusion(P, unit(N), F)], 1)
         o = np.argsort(-WW, 1)[:, :4]
         w = np.take_along_axis(WW, o, 1)
         w /= np.maximum(w.sum(1, keepdims=True), 1e-9)
@@ -270,6 +345,7 @@ def build(sex):
     J = {k: conv(v) for k, v in J.items()}
     pos = np.array([hd(b[2]) for b in BONES])
     g = Glb()
+    JOINTS[:] = [(pos[BI[a + b]], k) for a, k in (("LoArm", .10), ("UpArm", .11), ("LoLeg", .13), ("UpLeg", .14)) for b in "LR"] + [(pos[BI["Spine"]], .17)]
     g.skeleton(pos)
     H = pos[BI["Head"]]
     chinY = V[np.array([i for i, _ in WR["jaw"]], int)][:, 1].min()
@@ -656,6 +732,14 @@ def build(sex):
     rows = [[[np.sin(b) * (hx + .018 + e), top_c[1] + .016 - e * .55, top_c[2] + np.cos(b) * (hz_ + .022 + e)] for b in np.linspace(0, 2 * np.pi, 26, False)] for e in (0, .02, .045, .066)]
     ke.append(grid("", rows, whd, True, [[[0, 0, 1. if i in (0, 3) else 0, 1]] * 26 for i in range(4)]))
     join("kettle", ke)
+
+    # kasa: chapeu largo de palha, em cone baixo, com a fita que prende no queixo
+    kc = np.array([0, chinY + hh * .90, top_c[2]])
+    rows, cc = [], []
+    for i, (rr, yy) in enumerate(((.004, .088), (.07, .062), (.14, .030), (.21, -.006), (.262, -.036), (.270, -.050), (.255, -.040), (.10, .020))):
+        rows.append([kc + np.array([np.sin(b) * rr, yy + .010 * np.cos(b * 2) * rr, np.cos(b) * rr * .97]) for b in np.linspace(0, 2 * np.pi, 30, False)])
+        cc.append([[0, 0, 1. if i in (4, 5) else 0, 1]] * 30)
+    join("kasa", [grid("", rows, whd, True, cc)])
 
     # aneis: gola, cachecol, capuz, faixa de cabeca
     def ring(name, cen, rad, prof, nseg=36, nr=10, wfun=None, tilt=0.0, cmask=0.0):

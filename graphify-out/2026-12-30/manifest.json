@@ -1,20 +1,20 @@
 {
   "tools/build_audio.py": {
-    "mtime": 1798641101.1224444,
-    "seen": 1798641786.9622154,
-    "ast_hash": "2716b751e767c31d7d6e68259cf1d75d",
+    "mtime": 1798645001.2038643,
+    "seen": 1798645894.4076207,
+    "ast_hash": "da7adc4ef2b23211c9a6907445d2d70e",
     "semantic_hash": ""
   },
   "tools/build_character.py": {
-    "mtime": 1798640566.9657917,
-    "seen": 1798641786.96222,
-    "ast_hash": "2f8966ff4bce50dd6b08d444e41b97c3",
+    "mtime": 1798644345.2052615,
+    "seen": 1798645894.4076245,
+    "ast_hash": "efa2e0bfbb648c106768f29b5d311e63",
     "semantic_hash": ""
   },
   "tools/build_textures.py": {
-    "mtime": 1798632687.1950226,
-    "seen": 1798633447.7522378,
-    "ast_hash": "5324a0f40cf0168bca023b12290ec912",
+    "mtime": 1798645330.3583975,
+    "seen": 1798645894.4076288,
+    "ast_hash": "7eca1487d24aff47dfda354c27b633e4",
     "semantic_hash": ""
   },
   "tools/dev/sheet.py": {
@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "tools/dev/snap.sh": {
-    "mtime": 1798633101.1620772,
-    "seen": 1798633447.7522418,
-    "ast_hash": "09badc960d8153e3545a306c8e1dd815",
+    "mtime": 1798644684.7637188,
+    "seen": 1798645894.4076333,
+    "ast_hash": "5abab007b7ecf0da8c29c7e1bf24932e",
     "semantic_hash": ""
   },
   "tools/dev/t.sh": {
@@ -48,21 +48,21 @@
     "semantic_hash": ""
   },
   "version.json": {
-    "mtime": 1798637467.801145,
-    "seen": 1798641786.9622421,
-    "ast_hash": "273d52a1ff044fb734283848d15eccca",
+    "mtime": 1798641807.7918477,
+    "seen": 1798645894.407645,
+    "ast_hash": "8b68fbc84cc0af4ca4d3e2d95c2f3875",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798641475.6023755,
-    "seen": 1798641786.9622455,
-    "ast_hash": "3b2eb01a8893749f644b5ba73b8c451e",
+    "mtime": 1798645330.3623984,
+    "seen": 1798645894.4076474,
+    "ast_hash": "bdee6da1e68bcf0577ed961f7600c78d",
     "semantic_hash": ""
   },
   "design/brief.md": {
-    "mtime": 1798641475.6061444,
-    "seen": 1798641786.9622467,
-    "ast_hash": "e7a8297e4cb4d16120df61e146f59b7a",
+    "mtime": 1798645330.366382,
+    "seen": 1798645894.4076488,
+    "ast_hash": "82ad87ab5250e20529a960e76da34dd0",
     "semantic_hash": ""
   },
   ".claude/settings.json": {
@@ -78,27 +78,39 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1798641475.6068497,
-    "seen": 1798641786.9622438,
-    "ast_hash": "8d0faecef37b09204404e106065e54fe",
-    "semantic_hash": ""
-  },
-  "tools/build_light.py": {
-    "mtime": 1798640868.7859533,
-    "seen": 1798641786.9622226,
-    "ast_hash": "7fae689ec9bea68e2305075c41fd32a1",
+    "mtime": 1798645330.368595,
+    "seen": 1798645894.4076462,
+    "ast_hash": "0cb13d74f387a7ae5cd89c68f7889bb6",
     "semantic_hash": ""
   },
   "updates/version.json": {
-    "mtime": 1798637481.5752454,
-    "seen": 1798641786.9622405,
-    "ast_hash": "de8a3566cdf67be2413edf1cd73d3feb",
+    "mtime": 1798641824.733351,
+    "seen": 1798645894.4076436,
+    "ast_hash": "a9a13773ca85685bffc606bde0381bc3",
     "semantic_hash": ""
   },
   "tools/dev/shots.sh": {
-    "mtime": 1798640944.8666687,
-    "seen": 1798641786.9622295,
-    "ast_hash": "08c5785454a149ac1bf561e532f948e7",
+    "mtime": 1798644518.7215123,
+    "seen": 1798645894.407632,
+    "ast_hash": "31f96663048392202ef2ae615b5f761f",
+    "semantic_hash": ""
+  },
+  "tools/build_scene.py": {
+    "mtime": 1798643882.2898912,
+    "seen": 1798645894.4076269,
+    "ast_hash": "915b4001e0599dda9b0e7b88c44317b6",
+    "semantic_hash": ""
+  },
+  "tools/pack_scenes.py": {
+    "mtime": 1798645754.5193918,
+    "seen": 1798645894.4076395,
+    "ast_hash": "348c77f37c5b93afdcae6734f39cfd76",
+    "semantic_hash": ""
+  },
+  "tools/scenes.py": {
+    "mtime": 1798644228.1021786,
+    "seen": 1798645894.4076421,
+    "ast_hash": "70fab60bdb873d0e24239a7319681092",
     "semantic_hash": ""
   }
 }

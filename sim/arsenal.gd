@@ -67,15 +67,15 @@ const METALS := ["c9ced2", "a3a9b0", "6b6f76", "b9b2a0", "94806c", "87949c"]
 const FITTINGS := ["a07a3c", "85888e", "3a3638", "8a4f36", "5b6a62", "c0b08a"]
 const WRAPS := ["2e2a30", "7a2f2a", "2f4a5c", "5b4630", "3f5a40", "c9b790", "6a4470"]
 
-const SKIN_TONES := ["f1cdb0", "e2b08c", "c98d66", "a86f4a", "7d4e34", "56352a"]
+const SKIN_TONES := ["d9b69c", "c79b7c", "b0805e", "946345", "6f4631", "4c3027"]
 const HAIR_COLORS := ["1c1618", "3a2419", "6a3d22", "a5632f", "d3a560", "8d8a88", "7c2f2a", "2f4f63"]
-const CLOTH_COLORS := ["8c3f30", "b07f3c", "5f6b43", "3f5f68", "34405a", "5f4358", "54402f", "2f2c2e", "cdbf9f", "857f76", "6e5236", "9a4a2a"]
+const CLOTH_COLORS := ["6e221d", "836338", "474f38", "2e4546", "2a3143", "45323f", "43352b", "201f22", "b3a78c", "68645e", "56432f", "743d26"]
 const HAIRS := [["short", "Curto"], ["buzz", "Raspado"], ["medium", "Médio"], ["long", "Longo"], ["ponytail", "Rabo de cavalo"], ["topknot", "Coque"]]
 const BEARDS := [["none", "Sem barba"], ["stubble", "Por fazer"], ["full", "Cheia"]]
 const TOPS := [["tunic", "Túnica de lã"], ["gambeson", "Gambesão"], ["leather", "Colete de couro"], ["mail", "Cota de malha"], ["surcoat", "Tabardo sobre malha"], ["plate", "Couraça de aço"], ["doublet", "Gibão"], ["kosode", "Quimono"]]
 const BOTTOMS := [["pants", "Calça de lã"], ["slim", "Calça justa"], ["wraps", "Calça com faixas"], ["hakama", "Hakama"]]
 const SHOES := [["shoes", "Sapato de couro"], ["boots", "Botas"], ["greaves", "Botas com grevas"]]
-const HEADS := [["none", "Nada"], ["headband", "Faixa"], ["hood", "Capuz"], ["coif", "Coifa de malha"], ["helm", "Elmo nasal"], ["kettle", "Chapéu de ferro"]]
+const HEADS := [["none", "Nada"], ["headband", "Faixa"], ["hood", "Capuz"], ["coif", "Coifa de malha"], ["helm", "Elmo nasal"], ["kettle", "Chapéu de ferro"], ["kasa", "Chapéu de palha"]]
 const CAPES := [["none", "Nada"], ["cape", "Capa longa"], ["mantle", "Manta de ombro"]]
 const ARMS := [["none", "Nada"], ["gloves", "Luvas"], ["bracers", "Braçadeiras"], ["shoulders", "Ombreiras"], ["full", "Ombreiras e braçadeiras"]]
 const EXTRAS := [["none", "Nada"], ["scarf", "Lenço"]]
@@ -88,8 +88,8 @@ static func default_sword() -> Dictionary:
 
 
 static func default_look() -> Dictionary:
-	return {"sex": "male", "skin": 1, "hair": "medium", "hair_color": 1, "beard": "stubble", "top": "gambeson", "top_color": 0, "inner_color": 6, "bottom": "slim", "bottom_color": 7, "shoes": "boots", "shoes_color": 6,
-		"head": "none", "cape": "cape", "cape_color": 2, "arms": "bracers", "extra": "none", "extra_color": 1}
+	return {"sex": "male", "skin": 1, "hair": "medium", "hair_color": 1, "beard": "stubble", "top": "kosode", "top_color": 7, "inner_color": 0, "bottom": "hakama", "bottom_color": 7, "shoes": "shoes", "shoes_color": 7,
+		"head": "kasa", "cape": "mantle", "cape_color": 7, "arms": "bracers", "extra": "none", "extra_color": 1}
 
 
 ## Completa um dicionário salvo por uma versão antiga e descarta valores inválidos.

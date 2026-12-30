@@ -9,7 +9,7 @@
 
 **Regras**
 - Sem barra de vida. Cada golpe tem uma gravidade: força da espada x tipo de golpe x momento. De 100% para cima é fatal.
-- Abaixo disso fere braço (ataque mais lento) ou perna (passo mais lento). O segundo ferimento sempre decide.
+- Abaixo disso corta o braço (ataque mais lento e mais fraco, bloqueio custa mais) ou a perna (manca, esquiva e investe menos). Quem sangra perde fôlego máximo até 55. O segundo ferimento sempre decide.
 - Contra-ataque e abertura aumentam a gravidade. Aos 40 s começa a morte súbita.
 - Sem especiais, poderes ou habilidades. Estilos só mudam postura e números.
 
@@ -17,25 +17,27 @@
 
 | Lugar | Rivais | Objetivo | Dificuldade |
 |---|---|---|---|
-| Vilarejo, fim de tarde | Tainá | distância | aprendiz |
-| Floresta, manhã de outono | Bento | não bloquear tudo | duelista |
-| Castelo, noite no pátio | Ícaro | passo lateral contra estocada | duelista |
-| Ruínas à beira do lago, luar | Akemi | fintas e cortes baixos | veterana |
-| Campo aberto ao pé da serra | Mestre Aurora | paciência | mestre |
+| Campo de lírios, sol baixo | Tainá | distância | aprendiz |
+| Colina do vento | Bento | não bloquear tudo | duelista |
+| Portal na água, céu frio | Ícaro | passo lateral contra estocada | duelista |
+| Capim branco, céu de cinza | Akemi | fintas e cortes baixos | veterana |
+| Ruínas na névoa | Mestre Aurora | paciência | mestre |
 
 **Na tela do duelo:** nomes, assaltos ganhos, fôlego, ferimentos, tempo, direcional e três botões.
 
-**Músicas:** menu (violão calmo, 84 bpm), duelo A (tenso com tambor, 116 bpm), duelo B (104 bpm). Som ambiente para cada lugar. Falas: uma antes e uma depois de cada duelo da Jornada, só em texto (`game/rivals.gd`).
+**Som:** música só no menu (nota grave, koto esparso, sopro, tambor). Na luta, nenhuma: só vento, passos, aço, golpe e corpo, de gravações reais. Falas: uma antes e uma depois de cada duelo da Jornada, só em texto (`game/rivals.gd`).
 
 **Depois:** partida online (a lógica já é determinística e separada da tela), versão PC.
 
-## Luz e ambiente
+## Estética
 
-Mundo medieval, natural e construído: matas, serras, castelos, ruínas, vilarejos. A luz vem do céu, do sol ou da lua, e do fogo: tochas, braseiros, lanternas, janelas. Nada industrial ou moderno.
+Séria, apagada, silenciosa. Cor forte só onde importa: lírio, sol, sangue. Nada brilha.
 
-- **Luz refletida e oclusão:** calculadas antes, por radiosidade com 4 rebatidas, e lidas de um volume 3D.
-- **Ao vivo:** sol ou lua com sombra e até 4 fogos por cenário, com queda pela distância.
-- **Leve:** opção com sombra mais simples, sem facho no ar nem ajuste de cor. O celular que ficar abaixo de 40 quadros por segundo passa sozinho para ela.
+- **Lugares:** pintados em camadas, com névoa entre elas. Um motivo grande e parado por cenário (sol, portal, árvore morta).
+- **Personagens:** adultos, proporção real, rosto em planos simples, roupa pesada e gasta de cor escura.
+- **Luz:** a mesma do cenário, mas a pele guarda a própria cor. Sem luz de motor, sem sombra calculada, sem pós-processo: é o que mantém o jogo leve.
+- **Letras:** Shippori Mincho nos títulos, Alegreya Sans no texto. Preto, osso e vermelho de sangue seco.
+- **Alvo:** 60 quadros; até 90 desenhos e 60 mil triângulos por quadro no duelo.
 
 ## Fôlego
 
@@ -56,8 +58,12 @@ O golpe nasce no pé e no quadril, passa pelo peito e chega por último na lâmi
 
 ## Efeitos
 
-Contidos: arco fino e apagado só na ponta, conforme a velocidade real da lâmina; poucas fagulhas pequenas no ponto em que os aços se tocam; pouco sangue. Sem rastro luminoso, clarão ou explosão de partículas.
+Contidos: arco fino e apagado só na ponta, conforme a velocidade real da lâmina; poucas fagulhas pequenas no ponto em que os aços se tocam. O sangue sai no sentido do corte, encharca o pano, mancha a lâmina e fica no chão até o fim do assalto. Sem rastro luminoso, clarão ou explosão de partículas.
 
 ## Roupas
 
-De épocas diferentes: túnica, gambesão, couro, malha, tabardo, couraça, gibão, quimono; capuz, coifa, elmo nasal, chapéu de ferro; capa, manta, braçadeiras, ombreiras, grevas. Cores de tingimento natural.
+De épocas diferentes: túnica, gambesão, couro, malha, tabardo, couraça, gibão, quimono; capuz, coifa, elmo nasal, chapéu de ferro, chapéu de palha; capa, manta, braçadeiras, ombreiras, grevas. Cores de tingimento natural.
+
+## Morte
+
+Cada golpe derruba de um jeito (`DEATH` em `view/poses.gd`): de cima, ajoelha e tomba; de lado, dobra e deita; estocada, senta e cai de costas; nas pernas, desaba sobre as mãos. A espada solta, quica e para; o chapéu cai. Joelho, corpo e aço soam no quadro em que tocam o chão.

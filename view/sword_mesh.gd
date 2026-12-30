@@ -16,7 +16,9 @@ static func build(sw: Dictionary) -> Node3D:
 	var metal := Color(Arsenal.METALS[sw.metal])
 	var fit := Mats.flat(Color(Arsenal.FITTINGS[sw.fitting]), {"spec_amount": 0.5, "brush_scale": 9.0})
 	var wrap := Mats.flat(Color(Arsenal.WRAPS[sw.wrap]), {"pattern": 2.0, "color_c": Color(Arsenal.WRAPS[sw.wrap]).darkened(0.45), "brush_scale": 9.0})
-	_mi(root, _blade(b, l, fat), Mats.make("blade", {"color_a": metal}), Vector3(0, gy, 0))
+	var steel := Mats.make("blade", {"color_a": metal})
+	_mi(root, _blade(b, l, fat), steel, Vector3(0, gy, 0))
+	root.set_meta("steel", steel)
 	# cabo
 	var c := CylinderMesh.new()
 	c.top_radius = 0.0145
@@ -110,10 +112,11 @@ static func build(sw: Dictionary) -> Node3D:
 	if b.get("lugs", false):
 		# ganchos acima da pegada longa, para prender a lâmina rival
 		for s in [-1.0, 1.0]:
-			_mi(root, _tube([Vector3(0.012 * s, gy + 0.150, 0), Vector3(0.045 * s, gy + 0.172, 0)], 0.0065), Mats.make("blade", {"color_a": metal}), Vector3.ZERO)
+			_mi(root, _tube([Vector3(0.012 * s, gy + 0.150, 0), Vector3(0.045 * s, gy + 0.172, 0)], 0.0065), steel, Vector3.ZERO)
 	root.set_meta("tip", gy + l)
 	root.set_meta("base", gy + 0.05)
 	root.set_meta("off_hand", -minf(hilt.len - 0.055, 0.115))
+	_merge(root)
 	return root
 
 
@@ -140,6 +143,7 @@ static func scabbard(sw: Dictionary) -> Node3D:
 	if l > 1.0:
 		return null
 	var root := Node3D.new()
+	root.set_meta("len", l)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rings := []
@@ -162,6 +166,7 @@ static func scabbard(sw: Dictionary) -> Node3D:
 	var fit := Mats.flat(Color(Arsenal.FITTINGS[sw.fitting]), {"spec_amount": 0.4, "brush_scale": 9.0})
 	_mi(root, _box(Vector3(b.width + 0.022, 0.030, 0.028)), fit, Vector3(0, -0.012, 0))
 	_mi(root, _box(Vector3(b.width + 0.010, 0.050, 0.024)), fit, Vector3(-b.curve * l * 1.2, -l + 0.03, 0))
+	_merge(root)
 	return root
 
 
@@ -266,3 +271,25 @@ static func _crescent(gy: float) -> Mesh:
 		var t := i / 12.0 * 2.0 - 1.0
 		pts.append(Vector3(t * 0.085, gy + 0.045 * t * t, 0))
 	return _tube(pts, 0.008)
+
+
+## Uma malha só por material: a espada inteira sai em três desenhos.
+static func _merge(root: Node3D) -> void:
+	var by := {}
+	for n in root.get_children():
+		if not by.has(n.material_override):
+			by[n.material_override] = []
+		by[n.material_override].append(n)
+	for m in by:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for n in by[m]:
+			for i in n.mesh.get_surface_count():
+				var one := SurfaceTool.new()
+				one.create_from(n.mesh, i)
+				one.deindex()
+				st.append_from(one.commit(), 0, n.transform)
+			root.remove_child(n)
+			n.free()
+		_mi(root, st.commit(), m, Vector3.ZERO)
+		root.get_child(-1).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

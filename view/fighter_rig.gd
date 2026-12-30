@@ -14,12 +14,16 @@ const PARENTS := {"Spine": "Hips", "Chest": "Spine", "Neck": "Chest", "Head": "N
 ## panos que balançam: altura onde começa, comprimento, quanto
 const SWAY := {"cape": [1.30, 1.0, 1.0], "mantle": [1.36, 0.3, 0.12], "tunic": [0.95, 0.5, 0.35], "tunic_short": [0.95, 0.4, 0.2], "tabard": [0.95, 0.5, 0.45], "hakama": [0.90, 0.8, 0.35]}
 
+## peça de fora sempre na frente da de dentro
+const LAYER := {"boots": 1, "tunic": 1, "tunic_short": 1, "mail_skirt": 1, "faulds": 2, "top_vest": 2, "tabard": 2, "cuirass": 2, "hakama": 2, "belt": 3, "belt_over": 4, "wraps": 1, "greaves": 2, "kneecaps": 3,
+	"bracers": 2, "pauldrons": 4, "mantle": 8, "collar": 2, "scarf": 9, "helm": 2, "kettle": 2, "hood_up": 1, "headband": 1}
 const CHANNELS := ["hip", "hr", "ch", "h", "o", "two", "yl", "yr"]
 ## rapidez com que cada estado assume o corpo (maior = mais seco)
 const SETTLE := {Sim.St.IDLE: 13.0, Sim.St.BLOCK: 30.0, Sim.St.ATTACK: 22.0, Sim.St.STAGGER: 24.0, Sim.St.HURT: 26.0, Sim.St.DODGE: 22.0, Sim.St.WIN: 6.0, Sim.St.DEAD: 14.0}
 
 static var _meta := {}
 
+var voice := 1.0 ## altura da voz
 var build := {}
 var sword: Node3D
 var skel: Skeleton3D
@@ -62,7 +66,22 @@ var bones := {} ## bases globais do quadro
 var pos := {}
 var sword_drop := -1.0
 var drop_from := Transform3D.IDENTITY
-var wounds: Array[Node3D] = []
+var drop_v := Vector3.ZERO
+var dead := {} ## queda em andamento
+var dead_feet := [Vector3.ZERO, Vector3.ZERO]
+var fall_turn := 0.0 ## quanto o corpo cai em diagonal (a tela soma ao giro)
+var cuts := [] ## cortes no corpo: ponto em repouso, direção, tamanho, encharcado agora e no fim, osso
+var skins := [] ## materiais de pano e pele que recebem o sangue
+var steel: ShaderMaterial
+var sheath: Node3D
+var sheath_xf := Transform3D.IDENTITY
+var limp := 0.0
+var hat: MeshInstance3D ## chapéu de palha na cabeça
+var hat_free: MeshInstance3D ## o mesmo chapéu, solto no chão
+var hat_from := Transform3D.IDENTITY
+var hat_t := -1.0
+var gore := 0.0 ## sangue do rival na lâmina
+var clutch := 0.0
 var calm := false ## menus: pose relaxada
 var tip_world := Vector3.ZERO
 var base_world := Vector3.ZERO
@@ -73,11 +92,16 @@ func setup(b: Dictionary) -> void:
 	build = b
 	for c in get_children():
 		c.queue_free()
-	wounds.clear()
+	cuts.clear()
+	skins.clear()
+	hat = null
+	hat_t = -1.0
+	gore = 0.0
 	var look: Dictionary = b.look
 	if _meta.is_empty():
 		_meta = JSON.parse_string(FileAccess.get_file_as_string("res://assets/characters/characters.json"))
 	var m: Dictionary = _meta[look.sex]
+	voice = 1.24 if look.sex == "female" else 0.98
 	k_size = m.height / 1.745
 	for n in m.bones:
 		rest[n] = Vector3(m.bones[n][0], m.bones[n][1], m.bones[n][2])
@@ -93,10 +117,12 @@ func setup(b: Dictionary) -> void:
 	_dress(body, look)
 	sword = SwordMesh.build(b.sword)
 	add_child(sword)
+	steel = sword.get_meta("steel")
+	steel.set_shader_parameter("tip", float(sword.get_meta("tip")))
 	var info := Arsenal.stats(b.sword, b.style)
 	cls = info.class
 	two_hands = info.two_hands
-	var sheath := SwordMesh.scabbard(b.sword)
+	sheath = SwordMesh.scabbard(b.sword)
 	if sheath:
 		var at := BoneAttachment3D.new()
 		at.bone_name = "Hips"
@@ -104,6 +130,7 @@ func setup(b: Dictionary) -> void:
 		sheath.position = Vector3(0.185, 0.03, 0.03) * k_size
 		sheath.rotation = Vector3(0.62, 0.0, 0.10)
 		at.add_child(sheath)
+		sheath_xf = sheath.transform
 	moved_ok = false
 	feet_ready = false
 	key = ""
@@ -125,7 +152,7 @@ func _dress(body: Node3D, look: Dictionary) -> void:
 	var cloth := {}
 	var wool := func(c: Color, trim: Color, x := {}) -> Dictionary: return _with({"color_a": c, "color_b": c, "color_c": trim, "pattern": 7.0}, x)
 	var steel := func(x := {}) -> Dictionary: return _with({"color_a": Color("73787d"), "color_b": Color("73787d"), "color_c": Color("5a564e"), "pattern": 6.0, "spec_amount": 0.40, "brush_scale": 5.0}, x)
-	var mail := func() -> Dictionary: return {"color_a": Color("74787c"), "color_b": Color("74787c"), "color_c": Color("5d5a50"), "pattern": 3.0, "spec_amount": 0.18}
+	var mail := func() -> Dictionary: return {"color_a": Color("45484b"), "color_b": Color("45484b"), "color_c": Color("4a4840"), "pattern": 3.0, "spec_amount": 0.18}
 	var leather := func(c: Color) -> Dictionary: return {"color_a": c, "color_b": c, "color_c": c.darkened(0.35), "pattern": 5.0, "spec_amount": 0.10}
 	var skirts := true
 	match look.top:
@@ -209,14 +236,20 @@ func _dress(body: Node3D, look: Dictionary) -> void:
 			cloth["helm"] = steel.call({"color_c": Color("8a7142")})
 			covered = true
 		"kettle":
-			cloth["coif"] = wool.call(Color("b3a88e"), Color("8f8671"), {"pattern": 4.0})
+			cloth["coif"] = wool.call(Color("5a5040"), Color("4a4236"))
 			cloth["kettle"] = steel.call()
 			covered = true
+		"kasa":
+			cloth["kasa"] = wool.call(Color("8a7450"), Color("3a2c20"), {"pattern": 9.0, "brush_scale": 5.0})
+	if cloth.has("coif"):
+		cloth.erase("collar")
 	if look.extra == "scarf":
 		cloth["scarf"] = wool.call(ext, ext)
 		cloth.erase("collar")
-	if look.beard == "full" and look.sex == "male":
+	if look.beard == "full" and look.sex == "male" and not look.head in ["coif", "helm", "kettle"]:
 		show["beard"] = 1
+	if look.head == "kasa" and look.hair == "topknot":
+		look = look.merged({"hair": "short"}, true)
 	if not covered or look.head == "hood": # sob malha ou elmo o cabelo não aparece
 		show["hair_" + ("buzz" if covered else look.hair)] = 1
 	var glove: bool = look.arms in ["gloves", "full"]
@@ -227,9 +260,17 @@ func _dress(body: Node3D, look: Dictionary) -> void:
 		if cloth.has(n):
 			var d: Dictionary = cloth[n]
 			d["rest_uv"] = 1.0
+			d["layer"] = float(LAYER.get(n, 0))
 			if skirts and n in ["top_long", "top_vest", "cuirass"]:
 				d["cut_y"] = rest.Hips.y + 0.07
 			mi.material_override = Mats.make("cloth", d)
+			if n == "kasa":
+				hat = mi
+				hat_free = MeshInstance3D.new()
+				hat_free.mesh = mi.mesh
+				hat_free.material_override = mi.material_override
+				hat_free.visible = false
+				add_child(hat_free)
 			if SWAY.has(n):
 				var v: Array = SWAY[n]
 				mi.material_override.set_shader_parameter("sway_top", v[0] * k_size)
@@ -244,15 +285,13 @@ func _dress(body: Node3D, look: Dictionary) -> void:
 				mi.material_override = Mats.make("eye")
 			elif n == "lashes":
 				mi.material_override = Mats.make("hair", {"color_a": Color("150d0d")})
-				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			else:
 				mi.material_override = Mats.make("hair", {"color_a": hair})
 		else:
 			mi.queue_free()
-		if mi.material_override is ShaderMaterial:
-			mi.material_override.set_shader_parameter("fill", 2.0)
-			mi.material_override.set_shader_parameter("gain", 1.25)
-			mi.material_override.set_shader_parameter("rim_amount", 0.5)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if mi.material_override and (cloth.has(n) or n.begins_with("skin")):
+			skins.append(mi.material_override)
 
 
 static func _with(d: Dictionary, x: Dictionary) -> Dictionary:
@@ -270,6 +309,10 @@ func reset() -> void:
 	rebound = 0.0
 	sink = 0.0
 	meet = Vector3.ZERO
+	dead = {}
+	fall_turn = 0.0
+	sword_drop = -1.0
+	clutch = 0.0
 	for s in [lean, jolt_h, jolt_c, jolt_b, drape]:
 		s[0] = Vector3.ZERO
 		s[1] = Vector3.ZERO
@@ -383,20 +426,34 @@ func animate(o: Sim.Fighter, intro: float, delta: float, frac := 0.0) -> void:
 		Sim.St.WIN:
 			target = Poses.mix(st, Poses.over(st, Poses.VICTORY), ease_io(t / 50.0))
 		Sim.St.DEAD:
-			var dk: Array = Poses.DEATH_BACK if o.death == "side" or o.death == "thrust" else Poses.DEATH_FWD
-			var rp := Poses.over(st, {"two": 0.0})
-			var d0 := Poses.over(rp, dk[0])
-			var d1 := Poses.over(rp, dk[1])
-			target = Poses.mix(rp, d0, ease_out(t / 24.0)) if t < 24.0 else Poses.mix(d0, d1, pow(clampf((t - 24.0) / 26.0, 0, 1), 2.0))
+			target = Poses.over(st, Poses.death(o.death if Poses.DEATH.has(o.death) else "side", t))
+			target.two = 0.0
+			fall_turn = -o.facing * float(Poses.DEATH[o.death if Poses.DEATH.has(o.death) else "side"].turn) * ease_io(t / 60.0)
+			dead = target
 	_carry(target, changed, delta, float(SETTLE.get(o.state, 16.0)) * float(r.settle))
 	var live: bool = o.state != Sim.St.DEAD
+	if live:
+		dead = {}
+		fall_turn = move_toward(fall_turn, 0.0, delta * 2.0)
 	var p := pose.duplicate()
 	if live:
 		_life(o, p, r, tired, delta)
+	else:
+		# o golpe ainda empurra o corpo no começo da queda
+		_spring(jolt_h, Vector3.ZERO, 20.0, 0.55, delta)
+		_spring(jolt_c, Vector3.ZERO, 14.0, 0.50, delta)
+		var g := clampf(1.0 - t / 40.0, 0.0, 1.0)
+		p.ch += jolt_c[0] * g
+		p.hip += Vector3(jolt_h[0].x, 0, jolt_h[0].z) * 0.35 * g
 	_feet(o, p, fstep, delta, live)
 	_solve(p, live, delta)
+	if not live:
+		_ground(p, delta)
 	_place_sword(o, p, t, delta)
+	if hat:
+		_place_hat(o, t, delta)
 	_cloth(delta, live)
+	_soak(delta)
 
 
 ## Transição sem corte: a diferença entre a pose atual e a nova some em curva, levando junto a velocidade que o corpo tinha.
@@ -494,11 +551,7 @@ func _life(o: Sim.Fighter, p: Dictionary, r: Dictionary, tired: float, delta: fl
 			p.hip += Vector3(side * 0.022 * lift, 0.012 * lift - 0.006, 0)
 			p.hr += Vector3(0, -side * 0.07 * lift, side * 0.025 * lift)
 			p.ch += Vector3(0, side * 0.05 * lift, 0)
-	if o.arm_wound and o.state == Sim.St.IDLE:
-		p.h += Vector3(0, -0.07, -0.03)
-	if o.leg_wound:
-		p.hip += Vector3(0.02, -0.04, 0)
-		p.ch += Vector3(0.05, 0, 0.06)
+	_hurt_body(o, p, delta)
 	# solavanco de impacto
 	_spring(jolt_h, Vector3.ZERO, 24.0, 0.42, delta)
 	_spring(jolt_c, Vector3.ZERO, 17.0, 0.45, delta)
@@ -508,6 +561,40 @@ func _life(o: Sim.Fighter, p: Dictionary, r: Dictionary, tired: float, delta: fl
 	p.hip += Vector3(jolt_h[0].x, 0.0, jolt_h[0].z) * 0.35
 	p.ch += jolt_c[0]
 	p.b = (p.b + jolt_b[0]).normalized()
+
+
+## Quem está ferido luta ferido: o braço cortado perde a pegada, a perna cortada manca.
+func _hurt_body(o: Sim.Fighter, p: Dictionary, delta: float) -> void:
+	var easy: bool = o.state in [Sim.St.IDLE, Sim.St.BLOCK, Sim.St.DODGE, Sim.St.STAGGER, Sim.St.WIN]
+	clutch = move_toward(clutch, 1.0 if o.wounds > 0 and easy and not calm else 0.0, delta * (2.2 if easy else 7.0))
+	if o.wounds == 0 or calm:
+		return
+	var k := ease_io(clutch)
+	var right := _side(o) == "R"
+	var pain := sin(time * 5.3) * 0.5 + sin(time * 8.9 + 1.0) * 0.5
+	if o.arm_wound:
+		p.ch += Vector3(0.13, 0.0, 0.10 if right else -0.10) * (0.4 + 0.6 * k)
+		p.h += Vector3(0.0, -0.13, -0.05) * k + Vector3(pain, -pain * 0.7, 0) * 0.007 * k
+		p.b = (p.b + Vector3(0.10 + pain * 0.03, -0.35, 0) * k).normalized()
+		if right: # a outra mão aperta o corte
+			p.two = lerpf(p.two, 0.0, k)
+			p.o = (p.o as Vector3).lerp(p.h * 0.45 + Vector3(-0.23, 1.36, 0.02) * 0.55 + Vector3(0.03, -0.03, 0.08), k)
+		else: # o braço cortado pende
+			p.two = lerpf(p.two, 0.0, k)
+			p.o = (p.o as Vector3).lerp(Vector3(0.26, 0.88 + pain * 0.006, 0.10), k)
+	if o.leg_wound:
+		var s := -1.0 if right else 1.0
+		var step := pow(sin(PI * foot_t[1 if right else 0]), 2.0) if foot_t[1 if right else 0] < 1.0 else 0.0
+		p.hip += Vector3(-s * 0.05, -0.075 - 0.05 * step, 0)
+		p.hr += Vector3(0.05, 0, s * 0.10)
+		p.ch += Vector3(0.17 + 0.10 * step, 0, -s * 0.07)
+		if p.two < 0.5 or easy:
+			p.two = lerpf(p.two, 0.0, k * (0.0 if two_hands and o.state == Sim.St.BLOCK else 1.0))
+			p.o = (p.o as Vector3).lerp(Vector3(s * 0.12 + 0.05, 0.84, 0.22), k * 0.9)
+
+
+static func _side(o: Sim.Fighter) -> String:
+	return "R" if o.facing > 0 else "L" # o lado que a câmera vê
 
 
 ## Pancada recebida. dir no espaço do personagem (para onde a força empurra).
@@ -524,8 +611,6 @@ func touch(v: Vector3) -> void:
 
 
 func _cloth(delta: float, live: bool) -> void:
-	if swaying.is_empty():
-		return
 	var l: Vector3 = lean[0] if live else Vector3.ZERO
 	var twist: float = pose_v.get("ch", Vector3.ZERO).y if live else 0.0
 	var wind := Vector3(sin(time * 1.1) * 0.02, 0, -0.025 - 0.02 * sin(time * 1.7 + 1.0)) if live else Vector3.ZERO
@@ -534,6 +619,27 @@ func _cloth(delta: float, live: bool) -> void:
 	_spring(drape, want.limit_length(0.34), 7.0, 0.34, minf(delta, 0.05))
 	for m in swaying:
 		m[0].set_shader_parameter("sway", drape[0] * m[1])
+	var lm := 0.0 if live else clampf(1.5 - pos.Chest.y * 1.3, 0.0, 1.0)
+	if lm != limp:
+		limp = lm
+		for m: ShaderMaterial in skins:
+			m.set_shader_parameter("limp", limp)
+	if sheath and (not live or sheath.transform != sheath_xf):
+		# a bainha também encosta no chão em vez de furar
+		var xf := sheath_xf
+		if not live:
+			var a: Vector3 = pos.Hips + bones.Hips * xf.origin
+			var d: Vector3 = bones.Hips * (xf.basis * Vector3.DOWN)
+			var sl: float = sheath.get_meta("len")
+			var ey := maxf(lerpf(d.y, minf(d.y, 0.0), limp), (0.03 - a.y) / sl)
+			ey = clampf(ey, -0.98, 0.98)
+			var flat := Vector3(d.x, 0, d.z)
+			flat = flat.normalized() if flat.length() > 0.2 else (flat + Vector3(0.25, 0, -0.3)).normalized()
+			var e := flat * sqrt(1.0 - ey * ey) + Vector3(0, ey, 0)
+			xf.basis = bones.Hips.transposed() * Basis(Quaternion(d.normalized(), e)) * bones.Hips * xf.basis
+			if a.y < 0.03:
+				xf.origin += bones.Hips.transposed() * Vector3(0, 0.03 - a.y, 0)
+		sheath.transform = xf
 
 
 func _feet(o: Sim.Fighter, p: Dictionary, fstep: float, delta: float, live: bool) -> void:
@@ -548,9 +654,15 @@ func _feet(o: Sim.Fighter, p: Dictionary, fstep: float, delta: float, live: bool
 		feet_ready = true
 	stepped = 0
 	if not live:
+		if o.t <= 1:
+			for i in 2:
+				dead_feet[i] = inv * foot[i]
+		var q := ease_io(float(o.t) / 12.0)
 		for i in 2:
-			foot[i] = foot[i].lerp(global_transform * home[i], 1.0 - exp(-10.0 * delta))
-			foot_lift[i] = 0.0
+			var a: Vector3 = home[i]
+			foot_lift[i] = a.y + sin(PI * q) * 0.03
+			a.y = 0.0
+			foot[i] = global_transform * (dead_feet[i] * Vector3(1, 0, 1)).lerp(a, q)
 			foot_t[i] = 1.0
 		return
 	# velocidade medida do corpo: vale também para a investida e a esquiva
@@ -665,7 +777,7 @@ func _solve(p: Dictionary, live: bool, delta: float) -> void:
 	pos.Spine = _child("Spine")
 	bones.Chest = chb
 	pos.Chest = _child("Chest")
-	var lookb := _euler(Vector3(0.06 + p.ch.x * 0.25, p.ch.y * 0.15, 0)) if live else chb
+	var lookb := _euler(Vector3(0.06 + p.ch.x * 0.25, p.ch.y * 0.15, 0)) if live else chb * _euler(p.get("head", Vector3.ZERO))
 	bones.Neck = Basis(chb.get_rotation_quaternion().slerp(lookb.get_rotation_quaternion(), 0.45))
 	pos.Neck = _child("Neck")
 	bones.Head = lookb
@@ -674,9 +786,12 @@ func _solve(p: Dictionary, live: bool, delta: float) -> void:
 		var s: String = ["L", "R"][i]
 		var yaw: float = p.yl if i == 0 else p.yr
 		var fdir := Basis(Vector3.UP, yaw) * Vector3(0, 0, 1)
-		_limb("UpLeg" + s, "LoLeg" + s, "Foot" + s, ft[i], (fdir + Vector3(0.10 if i == 0 else -0.10, 0.1, 0)) if live else Vector3(0.3 if i == 0 else -0.3, 1, 0.4))
+		_limb("UpLeg" + s, "LoLeg" + s, "Foot" + s, ft[i], (fdir + Vector3(0.10 if i == 0 else -0.10, 0.1, 0)) if live else (p.kl if i == 0 else p.kr) as Vector3)
 		var rest_yaw: float = 0.22 if i == 0 else -0.22
-		bones["Foot" + s] = Basis(Vector3.UP, yaw - rest_yaw) * Basis(Vector3.RIGHT, foot_lift[i] * 6.0) if live else bones["LoLeg" + s]
+		bones["Foot" + s] = Basis(Vector3.UP, yaw - rest_yaw) * Basis(Vector3.RIGHT, foot_lift[i] * 6.0)
+		if not live:
+			var flat: Quaternion = bones["Foot" + s].get_rotation_quaternion()
+			bones["Foot" + s] = Basis(flat.slerp((bones["LoLeg" + s] * Basis(Vector3.RIGHT, 0.95)).get_rotation_quaternion(), p.toe))
 	# braços
 	var h: Vector3 = p.h * Vector3(1, k_size, k_size)
 	var b: Vector3 = p.b.normalized()
@@ -712,6 +827,8 @@ func _arm(s: String, g: Vector3, axis: Vector3) -> void:
 	var rel: Vector3 = gr.pos - rest[hd]
 	var rest_f := _frame(gr.axis, rel).transposed()
 	var pole: Vector3 = bones.Chest * Vector3(side * 0.75, -1.0, -0.25)
+	if not dead.is_empty(): # deitado, o cotovelo fica de lado e para cima, nunca dentro do chão
+		pole = pole.lerp(bones.Chest * Vector3(side, 0, 0) * Vector3(1, 0, 1) + Vector3(0, 0.12, 0), clampf(1.6 - pos.Chest.y * 1.6, 0.0, 1.0))
 	pos[up] = _child(up)
 	var fore: Vector3 = (g - pos[up]).normalized()
 	for it in 2:
@@ -740,16 +857,46 @@ func _sword_xf(p: Dictionary) -> Transform3D:
 	return Transform3D(Basis(x, y, x.cross(y)), pos.hold)
 
 
+## Nada atravessa o chão: se algum osso passou, o corpo inteiro sobe o que falta.
+const FLESH := {"Hips": 0.115, "Spine": 0.11, "Chest": 0.12, "Neck": 0.08, "Head": 0.10, "LoLegL": 0.06, "LoLegR": 0.06, "LoArmL": 0.045, "LoArmR": 0.045, "UpArmL": 0.07, "UpArmR": 0.07}
+
+func _ground(p: Dictionary, delta: float) -> void:
+	for it in 2:
+		var up := 0.0
+		for n in FLESH:
+			up = maxf(up, FLESH[n] * k_size - pos[n].y)
+		var skull: Vector3 = pos.Head + bones.Head * Vector3(0, 0.13, 0.02)
+		up = maxf(up, 0.10 - skull.y)
+		if up < 0.002:
+			return
+		p.hip.y += up / k_size
+		_solve(p, false, 0.0)
+
+
 func _place_sword(o: Sim.Fighter, p: Dictionary, t: float, delta: float) -> void:
-	if o.state == Sim.St.DEAD and t > 9.0:
+	if o.state == Sim.St.DEAD and t > float(Poses.DEATH[o.death if Poses.DEATH.has(o.death) else "side"].drop):
 		if sword_drop < 0.0:
 			sword_drop = 0.0
 			drop_from = sword.transform
 		sword_drop += delta
-		var q := clampf(sword_drop / 0.42, 0.0, 1.0)
-		var land := Transform3D(Basis(Vector3(-0.94, 0, -0.342), Vector3(-0.342, 0.0, 0.94), Vector3.UP).orthonormalized(), Vector3(-0.62, 0.02, 0.30))
-		var xf := drop_from.interpolate_with(land, q)
-		xf.origin.y = lerpf(drop_from.origin.y, 0.02, q * q)
+		# cai deitando: a lâmina guarda o rumo que tinha, bate, quica pouco e assenta
+		var h := maxf(0.02, drop_from.origin.y - 0.03)
+		var fall := sqrt(h / 4.9)
+		var q := clampf(sword_drop / fall, 0.0, 1.0)
+		var y := drop_from.basis.y
+		y = Vector3(y.x, 0, y.z)
+		y = y.normalized() if y.length() > 0.15 else Vector3(-0.5, 0, 0.86)
+		var land := Transform3D(Basis(y.cross(Vector3.UP), y, Vector3.UP).orthonormalized(), drop_from.origin + Vector3(-0.05, 0, 0.08))
+		var xf := drop_from.interpolate_with(land, minf(1.0, q * 1.02))
+		xf.origin.y = lerpf(drop_from.origin.y, 0.03, q * q)
+		var tip: float = sword.get_meta("tip")
+		if xf.origin.y + xf.basis.y.y * tip < 0.02: # a ponta chega primeiro e escora
+			xf.origin.y = 0.02 - xf.basis.y.y * tip
+		if q >= 1.0:
+			var s := sword_drop - fall
+			var b := exp(-9.0 * s) * absf(sin(s * 17.0))
+			xf.origin.y += 0.045 * b
+			xf.basis = Basis(land.basis.x, 0.10 * b) * xf.basis
 		sword.transform = xf
 	else:
 		sword_drop = -1.0
@@ -758,28 +905,124 @@ func _place_sword(o: Sim.Fighter, p: Dictionary, t: float, delta: float) -> void
 	base_world = sword.global_transform * Vector3(0, sword.get_meta("base"), 0)
 
 
-## Marca de corte na roupa.
-func add_wound(limb: String) -> void:
-	var a := BoneAttachment3D.new()
-	a.bone_name = "UpArmR" if limb == "arm" else ("UpLegR" if limb == "leg" else "Chest")
-	skel.add_child(a)
-	var m := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(0.15, 0.05)
-	m.mesh = q
-	m.material_override = Mats.make("slash")
-	var n := {"arm": "UpArmR", "leg": "UpLegR", "body": "Chest"}[limb] as String
-	var c: Vector3 = {"arm": Vector3(-0.07, -0.10, 0.075), "leg": Vector3(-0.02, -0.14, 0.105), "body": Vector3(-0.02, 0.10, 0.155)}[limb]
-	if n == "":
+## O chapéu solta quando a cabeça desce, rola de lado e para no chão.
+func _place_hat(o: Sim.Fighter, t: float, delta: float) -> void:
+	var off := o.state == Sim.St.DEAD and t > float(Poses.DEATH[o.death if Poses.DEATH.has(o.death) else "side"].drop) + 26.0
+	hat.visible = not off
+	hat_free.visible = off
+	if not off:
+		hat_t = -1.0
 		return
-	m.position = c
-	m.rotation = Vector3(-0.1, -0.5 if limb != "body" else 0.0, 0.7)
-	a.add_child(m)
-	wounds.append(a)
+	if hat_t < 0.0:
+		hat_t = 0.0
+		hat_from = Transform3D(bones.Head, pos.Head)
+	hat_t += delta
+	var fall := sqrt(maxf(0.05, hat_from.origin.y) / 4.9)
+	var q := clampf(hat_t / fall, 0.0, 1.0)
+	var rock := exp(-4.0 * maxf(0.0, hat_t - fall)) * sin(maxf(0.0, hat_t - fall) * 15.0) * 0.16
+	var brim: float = 0.075 * k_size # da junta da cabeça até a aba
+	var back := -1.0 if o.death == "thrust" else 1.0
+	var land := Transform3D(Basis(Vector3.UP, 0.7) * Basis(Vector3.RIGHT, 0.05 + rock), Vector3(hat_from.origin.x + 0.34, -brim + 0.03, hat_from.origin.z + 0.40 * back))
+	var xf := hat_from.interpolate_with(land, q)
+	xf.origin.y = lerpf(hat_from.origin.y, land.origin.y, q * q) + 0.05 * absf(rock)
+	hat_free.transform = xf * Transform3D(Basis(), -rest.Head)
+
+
+func hips_world() -> Vector3:
+	var q: Vector3 = global_transform * pos.Hips
+	return Vector3(q.x, 0.0, q.z)
+
+
+# ---------------------------------------------------------------- ferimento
+
+## Abre um corte no corpo, onde o golpe pegou. O pano encharca aos poucos e fica assim até o fim do assalto.
+func add_wound(limb: String, attack: String, o: Sim.Fighter, fatal := false) -> void:
+	var s := _side(o)
+	var x := -1.0 if s == "R" else 1.0
+	var c := {}
+	if limb == "arm":
+		var a: Vector3 = rest["UpArm" + s].lerp(rest["LoArm" + s], 0.52)
+		c = {"p": a + Vector3(x * 0.035, 0.02, 0.03), "d": Vector3(x * 0.25, -0.75, 0.6), "l": 0.075, "r": 0.03, "to": 0.135, "bone": "UpArm" + s}
+	elif limb == "leg":
+		var a: Vector3 = rest["UpLeg" + s].lerp(rest["LoLeg" + s], 0.62)
+		c = {"p": a + Vector3(x * 0.045, 0, 0.055), "d": Vector3(x * 0.6, 0.35, -0.7), "l": 0.085, "r": 0.03, "to": 0.175, "bone": "UpLeg" + s}
+	else:
+		var y: float = lerpf(rest.Spine.y, rest.Neck.y, 0.36)
+		match attack:
+			"over":
+				c = {"p": Vector3(x * 0.04, y + 0.12, 0.135), "d": Vector3(-x * 0.62, -0.78, 0.0), "l": 0.20, "r": 0.05, "to": 0.24, "bone": "Chest"}
+			"thrust":
+				c = {"p": Vector3(x * 0.03, y - 0.05, 0.125), "d": Vector3(0.2, 1, 0), "l": 0.032, "r": 0.03, "to": 0.22, "bone": "Chest"}
+			"low":
+				c = {"p": rest["UpLeg" + s].lerp(rest["LoLeg" + s], 0.55) + Vector3(x * 0.03, 0, 0.07), "d": Vector3(x * 0.9, 0.2, -0.3), "l": 0.11, "r": 0.05, "to": 0.24, "bone": "UpLeg" + s}
+			_:
+				c = {"p": Vector3(x * 0.07, y - 0.04, 0.115), "d": Vector3(x * 0.9, 0.12, -0.45), "l": 0.17, "r": 0.05, "to": 0.23, "bone": "Chest"}
+	if fatal:
+		c.r += 0.02
+	cuts.append(c)
+	if cuts.size() > 4:
+		cuts.pop_front()
+	_paint_cuts()
+
+
+func _paint_cuts() -> void:
+	var a := []
+	var b := []
+	for i in 4:
+		if i < cuts.size():
+			var c: Dictionary = cuts[i]
+			var d: Vector3 = c.d.normalized()
+			a.append(Vector4(c.p.x, c.p.y, c.p.z, c.r))
+			b.append(Vector4(d.x, d.y, d.z, c.l))
+		else:
+			a.append(Vector4.ZERO)
+			b.append(Vector4(1, 0, 0, 1))
+	for m: ShaderMaterial in skins:
+		m.set_shader_parameter("cut_p", a)
+		m.set_shader_parameter("cut_d", b)
+		m.set_shader_parameter("cuts", cuts.size())
+
+
+func _soak(delta: float) -> void:
+	var grow := false
+	for c in cuts:
+		if c.to - c.r > 0.0005:
+			c.r = lerpf(c.r, c.to, 1.0 - exp(-0.8 * delta))
+			grow = true
+	if grow:
+		_paint_cuts()
+
+
+## O ferro que cortou volta sujo, e quem cortou leva respingo.
+func bloody(k: float) -> void:
+	gore = clampf(gore + k, 0.0, 1.0)
+	steel.set_shader_parameter("blood", gore)
+	for m: ShaderMaterial in skins:
+		m.set_shader_parameter("splash", gore * 0.45)
+		m.set_shader_parameter("blood", gore * 0.40)
+
+
+func wound_world() -> Vector3:
+	if cuts.is_empty():
+		return global_position
+	var c: Dictionary = cuts[-1]
+	return global_transform * (pos[c.bone] + bones[c.bone] * (c.p - rest[c.bone]))
 
 
 func clear_wounds() -> void:
-	for w in wounds:
-		if is_instance_valid(w):
-			w.queue_free()
-	wounds.clear()
+	cuts.clear()
+	_paint_cuts()
+
+
+## Ossos que fazem sombra: começo, fim e grossura em cada ponta.
+func shadow_bones() -> Array:
+	var g := global_transform
+	var o := []
+	for s in ["L", "R"]:
+		o.append([g * pos["LoLeg" + s], g * pos["Foot" + s], 0.07, 0.085])
+		o.append([g * pos["UpLeg" + s], g * pos["LoLeg" + s], 0.11, 0.07])
+	o.append([g * pos.Hips, g * pos.Neck, 0.17, 0.15])
+	o.append([g * pos.Neck, g * (pos.Head + bones.Head * Vector3(0, 0.12, 0)), 0.09, 0.11])
+	o.append([g * pos.UpArmR, g * pos.HandR, 0.06, 0.05])
+	o.append([base_world, tip_world, 0.022, 0.012])
+	return o

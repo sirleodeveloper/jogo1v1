@@ -23,6 +23,8 @@ const SLOW_FROM := 85.0 ## acima disso ainda está inteiro
 const SLOW_WALK := 0.52 ## andar com o fôlego zerado
 const SLOW_DODGE := 0.72
 const SLOW_ATTACK := 1.16 ## tempo do golpe com o fôlego zerado
+const BLEED := 0.045 ## fôlego máximo perdido por quadro com ferida aberta
+const BLEED_MIN := 55.0
 const ROUND_LIMIT := 40 * 60 ## depois disso todo golpe limpo é fatal
 const WINS_NEEDED := 2
 
@@ -56,6 +58,7 @@ class Fighter:
 	var dodge_dir := Vector2.ZERO
 	var dodge_k := 1.0
 	var stamina := 100.0
+	var max_stamina := 100.0 ## cai devagar enquanto sangra
 	var regen_wait := 0
 	var exhausted := false
 	var arm_wound := false
@@ -295,7 +298,7 @@ func _walk(o: Fighter, now: int, k: float) -> void:
 	if d != o.facing:
 		sp *= 0.80
 	if o.leg_wound:
-		sp *= 0.72
+		sp *= 0.62
 	if o.exhausted:
 		sp *= 0.85
 	o.want = d * sp
@@ -338,7 +341,7 @@ func _start_attack(i: int, atk: String) -> void:
 	var fresh := _spend(o, a.cost * o.stats.cost)
 	var k: float = o.stats.time * slow
 	if o.arm_wound:
-		k *= 1.16
+		k *= 1.18
 	if not fresh:
 		k *= 1.22
 	var kw := k * (0.86 if chained else 1.0)
@@ -350,7 +353,7 @@ func _start_attack(i: int, atk: String) -> void:
 	o.act = a.act
 	o.rec = roundi(a.rec * k)
 	o.dur = o.wind + o.act + o.rec
-	o.power = a.power * (o.stats.thrust if a.kind == "thrust" else o.stats.cut) * (1.0 if fresh else 0.74)
+	o.power = a.power * (o.stats.thrust if a.kind == "thrust" else o.stats.cut) * (1.0 if fresh else 0.74) * (0.86 if o.arm_wound else 1.0)
 	o.tired = not fresh
 	o.hit_done = false
 	o.buf = ""
@@ -368,7 +371,7 @@ func _update_attack(i: int, now: int) -> void:
 	var l0 := o.wind * 0.6
 	var l1 := float(o.wind + o.act * 0.5)
 	if o.t > l0 and o.t <= l1 and distance() > BODY_GAP + 0.12:
-		var lunge: float = a.lunge * o.stats.lunge * (0.75 if o.leg_wound else 1.0)
+		var lunge: float = a.lunge * o.stats.lunge * (0.68 if o.leg_wound else 1.0)
 		o.x += o.facing * lunge / (l1 - l0)
 	if o.t == int(o.wind * 0.84):
 		events.append({"type": "whoosh", "who": i, "attack": o.attack})
@@ -401,7 +404,7 @@ func _start_dodge(i: int, bits: int) -> void:
 
 func _update_dodge(o: Fighter) -> void:
 	var p := float(o.t) / o.dur
-	var k: float = (0.82 if o.leg_wound else 1.0) * lerpf(1.0, o.stats.move, 0.5) * o.dodge_k
+	var k: float = (0.72 if o.leg_wound else 1.0) * lerpf(1.0, o.stats.move, 0.5) * o.dodge_k
 	var bell := sin(PI * minf(1.0, p * 1.25))
 	if o.dodge_dir.y != 0.0:
 		o.lane = o.dodge_dir.y * 0.62 * sin(PI * minf(1.0, p * 1.05)) * k
@@ -424,6 +427,9 @@ func evades(o: Fighter, atk: String) -> bool:
 
 
 func _regen(o: Fighter, now: int) -> void:
+	if o.wounds > 0 and not training:
+		o.max_stamina = maxf(BLEED_MIN, o.max_stamina - BLEED)
+		o.stamina = minf(o.stamina, o.max_stamina)
 	if o.regen_wait > 0:
 		o.regen_wait -= 1
 		return
@@ -437,7 +443,7 @@ func _regen(o: Fighter, now: int) -> void:
 			r = 0.20
 	if o.exhausted:
 		r *= 0.8
-	o.stamina = minf(MAX_STAMINA, o.stamina + r)
+	o.stamina = minf(o.max_stamina, o.stamina + r)
 	if o.exhausted and o.stamina >= 32.0:
 		o.exhausted = false
 
@@ -513,11 +519,11 @@ func _land(i: int) -> void:
 			events.append({"type": "parry", "who": 1 - i, "attack": o.attack})
 			_enter(o, St.STAGGER, roundi(clampf(38.0 * lerpf(1.0, o.stats.time, 0.5), 32.0, 50.0)))
 			o.push = -o.facing * 0.03
-			e.stamina = minf(MAX_STAMINA, e.stamina + 14.0)
+			e.stamina = minf(e.max_stamina, e.stamina + 14.0)
 			e.exhausted = false if e.stamina >= 32.0 else e.exhausted
 			e.stun = 0
 			return
-		var cost: float = 24.0 * o.power * lerpf(1.0, o.stats.mass, 0.45) / e.stats.block
+		var cost: float = 24.0 * o.power * lerpf(1.0, o.stats.mass, 0.45) / e.stats.block * (1.22 if e.arm_wound else 1.0)
 		e.regen_wait = 34
 		e.stamina -= cost
 		e.push = -e.facing * clampf(0.028 * o.power * o.stats.mass / e.stats.block, 0.015, 0.09)
@@ -574,7 +580,7 @@ func _land(i: int) -> void:
 			e.leg_wound = true
 		else:
 			e.arm_wound = true
-		_enter(e, St.HURT, 32)
+		_enter(e, St.HURT, 36)
 		e.push = -e.facing * 0.07
 		events.append({"type": "hit", "who": i, "attack": o.attack, "sev": sev, "fatal": false, "why": why, "limb": limb})
 

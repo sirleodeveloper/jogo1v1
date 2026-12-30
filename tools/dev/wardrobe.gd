@@ -8,14 +8,14 @@ func _ready():
 	var pg: int = int(args[1]) if args.size() > 1 else 0
 	var e := WorldEnvironment.new(); e.environment = Environment.new(); e.environment.background_mode = 1; e.environment.background_color = Color("8d8a84")
 	add_child(e)
-	var l := DirectionalLight3D.new(); l.rotation_degrees = Vector3(-35, 30, 0); l.light_color = Color("ffe0b8"); l.light_energy = 0.75; l.shadow_enabled = true; add_child(l)
+	load("res://view/arena.gd").light("capim")
 	var c := Camera3D.new(); add_child(c); c.current = true; c.fov = 26; c.position = Vector3(0, 1.0, 5.2 + 0.9)
 	for i in 4:
 		var r := Rig.new(); add_child(r); r.position = Vector3(-1.95 + i * 1.3, 0, 0)
 		var k := (pg * 4 + i)
 		var L := A.default_look()
 		L.sex = "female" if (k % 3 == 1) else "male"; L.top = A.TOPS[k % 8][0]; L.bottom = A.BOTTOMS[k % 3][0] if L.top != "kosode" else "hakama"; L.shoes = A.SHOES[k % 3][0]
-		L.head = A.HEADS[k % 6][0]; L.cape = A.CAPES[(k / 2) % 3][0]; L.arms = A.ARMS[k % 5][0]; L.beard = A.BEARDS[k % 3][0]; L.top_color = (k * 3 + 4) % 12; L.cape_color = (k * 5) % 12; L.hair_color = k % 6; L.hair = A.HAIRS[k % 6][0]
+		L.head = A.HEADS[(k + 6) % 7][0]; L.cape = A.CAPES[(k / 2) % 3][0]; L.arms = A.ARMS[k % 5][0]; L.beard = A.BEARDS[k % 3][0]; L.top_color = (k * 3 + 4) % 12; L.cape_color = (k * 5) % 12; L.hair_color = k % 6; L.hair = A.HAIRS[k % 6][0]
 		var sw := A.default_sword(); sw.blade = A.BLADE_ORDER[(k + pg) % 12]; sw.guard = k % 7; sw.pommel = k % 6
 		r.setup({"sword": sw, "look": L, "style": A.STYLES.keys()[k % 4]}); r.calm = pg % 2 == 0
 		r.rotation.y = [0.35, -0.5, 0.5, 2.7][i]

@@ -6,7 +6,8 @@ const Bot = preload("res://sim/bot.gd")
 const Rig = preload("res://view/fighter_rig.gd")
 const Arena = preload("res://view/arena.gd")
 const Trail = preload("res://view/trail.gd")
-const Mats = preload("res://view/mats.gd")
+const Poses = preload("res://view/poses.gd")
+const Fx = preload("res://view/fx.gd")
 const Save = preload("res://game/save.gd")
 
 signal finished(winner: int)
@@ -32,8 +33,10 @@ var last_step := [0, 0]
 var training_mode := 0
 var train_t := 0
 var player_input := Callable()
-var watch_t := 0.0
-var watch_n := 0
+var fx := Fx.new()
+var notes := [] ## avisos que flutuam, criados uma vez só
+var bleed_t := [0.0, 0.0]
+var falls := [-1.0, -1.0] ## quadros já caídos, para soar no instante em que o corpo bate
 var demo: Bot ## outro robô no lugar do jogador (testes e demonstração)
 
 
@@ -53,30 +56,16 @@ func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training:
 		var t := Trail.new()
 		add_child(t)
 		trails.append(t)
+	add_child(fx)
+	for i in 3:
+		notes.append(_note())
 	add_child(cam)
 	cam.fov = 32.0
 	cam.current = true
 	_sync(0.0, 0.0)
 
 
-## Celular que não segura a luz completa passa sozinho para a leve.
-func _watch(delta: float) -> void:
-	if not Mats.full or not OS.has_feature("mobile") or sim.phase != Sim.Ph.FIGHT:
-		return
-	watch_t += delta
-	watch_n += 1
-	if watch_t > 5.0:
-		if watch_n / watch_t < 40.0:
-			Mats.full = false
-			Save.data.light = 0
-			Save.store()
-			arena.set_full(false)
-		watch_t = 0.0
-		watch_n = 0
-
-
 func _process(delta: float) -> void:
-	_watch(delta)
 	delta = minf(delta, 0.05)
 	var dt := delta
 	if stop > 0.0:
@@ -90,6 +79,9 @@ func _process(delta: float) -> void:
 		acc -= 1.0 / 60.0
 		_tick()
 	_sync(dt, acc * 60.0)
+	_bleed(dt)
+	_falls(dt)
+	fx.step(dt)
 	_camera(delta)
 	if end_t >= 0.0:
 		end_t -= delta
@@ -132,14 +124,14 @@ func _sync(dt: float, frac: float) -> void:
 		var r: Rig = rigs[i]
 		var x := o.x + o.vel * frac
 		r.position = Vector3(x, 0, o.lane)
-		var ry := PI / 2 * o.facing
+		var ry: float = PI / 2 * o.facing + r.fall_turn
 		r.rotation.y = lerp_angle(r.rotation.y, ry, 1.0 - exp(-16.0 * dt)) if dt > 0.0 else ry
 		var intro := clampf(sim.phase_t / 60.0, 0, 1) if sim.phase == Sim.Ph.INTRO else 1.0
 		var e := sim.f[1 - i]
 		r.incoming = e.attack if e.state == Sim.St.ATTACK and e.t < e.wind + e.act + 6 else ""
 		r.animate(o, intro, dt, frac)
 		if r.stepped and sim.phase == Sim.Ph.FIGHT:
-			_snd("step", 0.35, 1.0, 3)
+			_snd("step", 0.32 * (0.75 + 0.25 * o.stats.mass))
 		var on: bool = o.state == Sim.St.ATTACK and o.t >= o.wind * 0.55 and o.t < o.wind + o.act + o.rec * 0.4
 		trails[i].push(r.base_world, r.tip_world, on, dt)
 	arena.contact(rigs)
@@ -168,9 +160,9 @@ func _camera(delta: float) -> void:
 	cam.look_at(Vector3(cam_x, 1.12 - 0.16 * fz, 0))
 
 
-func _snd(id: String, vol := 1.0, pitch := 1.0, variants := 0) -> void:
+func _snd(id: String, vol := 1.0, pitch := 1.0, who := -1) -> void:
 	if audio:
-		audio.play(id, vol, pitch, variants)
+		audio.play(id, vol, pitch * (rigs[who].voice if who >= 0 else 1.0))
 
 
 func _buzz(ms: int, who := 0) -> void:
@@ -192,7 +184,7 @@ func _event(e: Dictionary) -> void:
 			for i in 2:
 				last_step[i] = 0
 			_say("Treino" if sim.training else ("Último assalto" if sim.f[0].wins == 1 and sim.f[1].wins == 1 else "Assalto %d" % e.n), "", 0.5)
-			_snd("draw", 0.7)
+			_snd("draw", 0.55)
 		"fight":
 			_say("Lutem!", "", 0.35)
 			_snd("drum")
@@ -203,17 +195,19 @@ func _event(e: Dictionary) -> void:
 			pass
 		"whoosh":
 			var m: float = sim.f[e.who].stats.time
-			_snd("whoosh_%d" % (0 if m < 0.92 else (1 if m < 1.15 else 2)), 0.8)
+			_snd("whoosh_%d" % (0 if m < 0.92 else (1 if m < 1.15 else 2)), 0.9, 0.93 if e.attack == "over" else (1.12 if e.attack == "thrust" else 1.0))
+			if e.attack == "over" or m > 1.15:
+				_snd("effort", 0.30, 1.0, e.who)
 		"dodge":
 			_snd("dodge", 0.7)
 			_dust(rigs[e.who].global_position, 5)
 		"feint":
 			_snd("dodge", 0.35, 1.4)
 		"exhausted":
-			_snd("tired", 0.9)
+			_snd("tired", 0.8, 1.0, e.who)
 		"clash":
 			_steel(0, 1, 7)
-			_snd("clang", 1.0, 1.0, 3)
+			_snd("clang", 1.0)
 			stop = 0.07
 			shake = maxf(shake, 0.40)
 			for i in 2:
@@ -222,8 +216,9 @@ func _event(e: Dictionary) -> void:
 			_buzz(35)
 		"block":
 			_steel(e.who, 1 - e.who, 4 + int(2.0 * e.power))
-			_snd("block", 0.9)
-			_snd("clang", 0.35, 1.1, 3)
+			_snd("block", 0.95, clampf(1.12 - 0.12 * e.power, 0.85, 1.1))
+			_snd("clang", 0.40)
+			_snd("effort", 0.18, 1.0, e.who)
 			rigs[e.who].impact(e.power, _force(e.attack))
 			rigs[1 - e.who].rebound = 1.0
 			rigs[1 - e.who].impact(0.55, Vector3(0, 0.3, -0.7))
@@ -238,7 +233,7 @@ func _event(e: Dictionary) -> void:
 			stop = 0.10
 			slow = 0.16
 			shake = maxf(shake, 0.32)
-			_float(rigs[e.who].global_position, "Aparou!", Color("ffe2a0"))
+			_float(rigs[e.who].global_position, "Aparou!", Color("d8cfbc"))
 			_buzz(45)
 		"guard_break":
 			_steel(e.who, 1 - e.who, 7)
@@ -246,45 +241,74 @@ func _event(e: Dictionary) -> void:
 			_snd("guard_break")
 			stop = 0.10
 			shake = maxf(shake, 0.5)
-			_float(rigs[e.who].global_position, "Guarda quebrada", Color("ffb199"))
+			_float(rigs[e.who].global_position, "Guarda quebrada", Color("c46a5c"))
 			_buzz(60)
 		"hit":
 			var v: int = 1 - e.who
 			var low: bool = e.attack == "low"
 			var p := Vector3(sim.f[v].x, 0.75 if low else 1.25, 0.18)
-			_blood(p, 9 if e.fatal else 4, sim.f[e.who].facing)
-			rigs[v].impact(1.4 if e.fatal else 1.0, _force(e.attack), true)
+			rigs[v].impact(1.6 if e.fatal else 1.3, _force(e.attack), true)
 			if not sim.training:
-				rigs[v].add_wound(e.limb)
+				rigs[v].add_wound(e.limb, e.attack, sim.f[v], e.fatal)
+				rigs[e.who].bloody(0.55 if e.fatal else 0.35)
+				p = rigs[v].wound_world()
+			# o sangue segue o caminho da lâmina
+			var fd := float(sim.f[e.who].facing)
+			var way: Vector3 = {"over": Vector3(fd * 0.5, -0.5, 0.5), "side": Vector3(fd * 0.4, 0.25, 1.0), "thrust": Vector3(-fd, 0.2, 0.3), "low": Vector3(fd * 0.6, 0.1, 0.8)}[e.attack]
+			_blood(p, 20 if e.fatal else 11, way)
 			if e.fatal and not sim.training:
 				_snd("fatal")
-				get_tree().create_timer(0.75).timeout.connect(func() -> void: _snd("fall", 0.8))
+				_snd("death", 0.62, 1.0, v)
+				falls[v] = 1.0
 				stop = 0.16
 				slow = 0.8
 				shake = 0.6
 				_buzz(120)
-				if audio:
-					audio.duck(0.35)
 			else:
 				_snd("hit")
+				if not sim.training:
+					_snd("hurt", 0.70, 1.0, v)
 				stop = 0.08
 				shake = maxf(shake, 0.36)
 				_buzz(60)
 			var words := {"limpo": "", "contra-ataque": "Contra-ataque", "abertura": "Abertura", "guarda errada": "Guarda errada"}
 			if sim.training:
-				_float(p, "%s  %d%%" % ["Fatal" if e.fatal else "Fere", roundi(e.sev * 100)], Color("ff9a80") if e.fatal else Color("ffe2a0"))
+				_float(p, "%s  %d%%" % ["Fatal" if e.fatal else "Fere", roundi(e.sev * 100)], Color("c46a5c") if e.fatal else Color("d8cfbc"))
 			elif words.get(e.why, "") != "":
-				_float(p, words[e.why], Color("ffe2a0"))
+				_float(p, words[e.why], Color("d8cfbc"))
 		"round_end", "match_end":
 			var me: bool = e.winner == 0
 			get_tree().create_timer(1.25).timeout.connect(func() -> void:
 				if is_inside_tree():
 					_say("Ponto seu" if me else "Ponto do rival", "", 1.0) if e.type == "round_end" else _say("Vitória" if me else "Derrota", "", 1.6)
-					if audio:
-						audio.duck(1.0))
+					)
 			if e.type == "match_end":
 				end_t = 3.6
 				get_tree().create_timer(1.3).timeout.connect(func() -> void: _snd("win" if me else "lose"))
+
+
+## Joelho, corpo e espada soam quando encostam no chão, junto com a animação.
+func _falls(dt: float) -> void:
+	for i in 2:
+		if falls[i] < 0.0:
+			continue
+		var o := sim.f[i]
+		if o.state != Sim.St.DEAD:
+			falls[i] = -1.0
+			continue
+		var was: float = falls[i]
+		falls[i] = was + dt * 60.0
+		var d: Dictionary = Poses.DEATH.get(o.death, Poses.DEATH.side)
+		var n := 0
+		for k in d.keys:
+			if k.has("fall"):
+				if was < k.t and falls[i] >= k.t:
+					_snd("body" if n > 0 or o.death == "thrust" else "knee", 0.85)
+					_dust(rigs[i].hips_world(), 10 if n > 0 else 5)
+				n += 1
+		var land: float = d.drop + 22.0
+		if was < land and falls[i] >= land:
+			_snd("sword_drop", 0.55, clampf(1.25 - 0.2 * o.stats.mass, 0.8, 1.15))
 
 
 ## Para onde o golpe empurra, visto por quem recebe (+X = esquerda dele, -Z = para trás).
@@ -310,75 +334,66 @@ func _steel(i: int, j: int, n: int) -> void:
 	_sparks((c[0] + c[1]) * 0.5 + Vector3(0, 0, 0.03), n, Vector3(b.global_basis.z.x * 0.5, 0.35, 0.25))
 
 
-func _burst(p: Vector3, n: int, c: Color, c2: Color, sz: Vector2, speed: float, life: float, grav: float, dir := Vector3.UP, spread := 180.0, mesh: Mesh = null) -> void:
-	var q := CPUParticles3D.new()
-	q.one_shot = true
-	q.explosiveness = 0.95
-	q.amount = n
-	q.lifetime = life
-	if mesh == null:
-		var m := QuadMesh.new()
-		m.size = sz
-		mesh = m
-	q.mesh = mesh
-	q.direction = dir
-	q.spread = spread
-	q.initial_velocity_min = speed * 0.3
-	q.initial_velocity_max = speed
-	q.gravity = Vector3(0, -grav, 0)
-	q.damping_min = 1.0
-	q.damping_max = 2.5
-	q.angle_max = 360.0
-	q.scale_amount_min = 0.5
-	q.scale_amount_max = 1.3
-	var cv := Curve.new()
-	cv.add_point(Vector2(0, 1))
-	cv.add_point(Vector2(1, 0))
-	q.scale_amount_curve = cv
-	var g := Gradient.new()
-	g.colors = PackedColorArray([c, c2])
-	q.color_initial_ramp = g
-	var mt := StandardMaterial3D.new()
-	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mt.vertex_color_use_as_albedo = true
-	mt.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	mt.billboard_keep_scale = true
-	q.material_override = mt
-	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	q.position = p
-	add_child(q)
-	q.emitting = true
-	get_tree().create_timer(life + 1.2).timeout.connect(q.queue_free)
-
-
 func _sparks(p: Vector3, n: int, dir: Vector3) -> void:
-	arena.spark(p, n * 0.05)
-	_burst(p, n, Color("ffe9bd"), Color("d98a45"), Vector2(0.034, 0.006), 3.2, 0.24, 9.8, dir, 55.0)
+	fx.burst(Fx.K.SPARK, p, n, dir, 0.75, 4.2, 0.011, 0.26, Color("ffd49a"))
 
 
-func _blood(p: Vector3, n: int, dir: int) -> void:
-	_burst(p, n, Color("6e1a1c"), Color("47100f"), Vector2(0.026, 0.014), 2.4, 0.5, 9.8, Vector3(dir, 0.25, 0.2), 24.0)
+func _blood(p: Vector3, n: int, dir: Vector3) -> void:
+	fx.burst(Fx.K.BLOOD, p, n, dir, 0.42, 3.4, 0.020, 1.4, Color("5e0d0e"))
+	fx.burst(Fx.K.BLOOD, p, n / 2, dir, 0.7, 1.6, 0.034, 1.4, Color("470a0b"))
 
 
 func _dust(p: Vector3, n: int) -> void:
-	_burst(p + Vector3(0, 0.08, 0.1), n, Color(arena.theme.ground[0]).darkened(0.35), Color(arena.theme.fog).lightened(0.12), Vector2(0.14, 0.09), 1.1, 0.5, -0.4)
+	fx.burst(Fx.K.DUST, p + Vector3(0, 0.05, 0.05), n, Vector3(0, 0.3, 0), 1.0, 0.9, 0.09, 0.7, Color(arena.theme.dust))
 
 
-func _float(p: Vector3, t: String, c: Color) -> void:
+## Ferimento aberto pinga enquanto a pessoa luta; caída, a poça se abre debaixo do corpo.
+func _bleed(dt: float) -> void:
+	for i in 2:
+		var o := sim.f[i]
+		if o.wounds == 0 or sim.training:
+			continue
+		bleed_t[i] -= dt
+		if bleed_t[i] > 0.0:
+			continue
+		var p: Vector3 = rigs[i].wound_world()
+		if o.state == Sim.St.DEAD:
+			bleed_t[i] = 0.9
+			if o.t > 70 and o.t < 330:
+				fx.stain(p + Vector3(randf_range(-0.12, 0.12), 0, randf_range(-0.05, 0.12)), randf_range(0.16, 0.30))
+		else:
+			bleed_t[i] = randf_range(0.35, 0.9)
+			fx.burst(Fx.K.BLOOD, p, 1, Vector3.DOWN, 0.2, 0.3, 0.016, 1.4, Color("540c0d"))
+
+
+func _note() -> Label3D:
 	var l := Label3D.new()
-	l.text = t
+	l.text = "ãç" # prepara a letra antes da luta
 	l.font = load("res://assets/fonts/title.woff2")
-	l.font_size = 64
-	l.outline_size = 18
-	l.outline_modulate = Color(0.12, 0.08, 0.1, 0.8)
-	l.modulate = c
+	l.font_size = 52
+	l.outline_size = 14
+	l.outline_modulate = Color(0.04, 0.04, 0.05, 0.0)
+	l.modulate = Color(1, 1, 1, 0.0)
 	l.pixel_size = 0.0034
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
-	l.position = Vector3(p.x, 2.05, 0.3)
+	l.render_priority = 9
+	l.outline_render_priority = 8
 	add_child(l)
+	return l
+
+
+func _float(p: Vector3, t: String, c: Color) -> void:
+	var l: Label3D = notes.pop_front()
+	notes.append(l)
+	l.text = t
+	l.modulate = c
+	l.outline_modulate = Color(0.04, 0.04, 0.05, 0.75)
+	l.position = Vector3(p.x, 2.02, 0.3)
+	if l.has_meta("tw"):
+		l.get_meta("tw").kill()
 	var tw := l.create_tween()
-	tw.tween_property(l, "position:y", 2.35, 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	l.set_meta("tw", tw)
+	tw.tween_property(l, "position:y", 2.20, 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.3).set_delay(0.65)
 	tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.3).set_delay(0.65)
-	tw.tween_callback(l.queue_free)

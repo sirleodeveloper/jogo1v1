@@ -21,11 +21,11 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	title_font = load("res://assets/fonts/title.woff2")
 	body_font = load("res://assets/fonts/body.woff2")
-	title = Kit.label("", 92, Kit.CREAM, true)
+	title = Kit.label("", 58, Kit.CREAM, true)
 	title.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
 	title.offset_left = -500
 	title.offset_right = 500
-	title.offset_top = 118
+	title.offset_top = 92
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.pivot_offset = Vector2(500, 60)
 	title.modulate.a = 0
@@ -47,12 +47,12 @@ func say(t: String, sub := "", hold := 0.9) -> void:
 		tw.kill()
 	title.text = t
 	note.text = sub
-	title.scale = Vector2.ONE * 1.25
+	title.scale = Vector2.ONE * 1.05
 	title.modulate.a = 0
 	note.modulate.a = 0
 	tw = create_tween()
-	tw.tween_property(title, "scale", Vector2.ONE, 0.18).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tw.parallel().tween_property(title, "modulate:a", 1.0, 0.10)
+	tw.tween_property(title, "scale", Vector2.ONE, 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.parallel().tween_property(title, "modulate:a", 1.0, 0.18)
 	tw.parallel().tween_property(note, "modulate:a", 1.0, 0.2)
 	tw.tween_interval(hold)
 	tw.tween_property(title, "modulate:a", 0.0, 0.3)
@@ -79,50 +79,54 @@ func _draw() -> void:
 		var x0 := 34.0 + inset if i == 0 else size.x - 34.0 - inset
 		var y := 62.0
 		var tx := x0 if i == 0 else x0 - 400
-		draw_string_outline(title_font, Vector2(tx, 46), names[i], HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 400, 32, 8, Color(0.1, 0.07, 0.09, 0.55))
-		draw_string(title_font, Vector2(tx, 46), names[i], HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 400, 32, Kit.CREAM)
-		_bar(x0, y, w, s, 1.0, Color(0.1, 0.07, 0.09, 0.55))
+		draw_string_outline(title_font, Vector2(tx, 46), names[i], HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 400, 27, 8, Color(0.04, 0.04, 0.05, 0.55))
+		draw_string(title_font, Vector2(tx, 46), names[i], HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 400, 27, Kit.CREAM)
+		_bar(x0, y, w, s, 1.0, Color(0.04, 0.04, 0.05, 0.55))
 		_bar(x0, y, w, s, ghost[i], Color(Kit.CREAM, 0.45))
-		var c := Color("8fc0b4")
+		if o.max_stamina < 100.0:
+			var q := o.max_stamina / 100.0
+			draw_rect(Rect2(minf(x0 + s * w * q, x0 + s * w), y, w * (1.0 - q), 7), Color("4a1512"))
+		var c := Color("a9aca2")
 		if o.exhausted:
-			c = Color("d9584a") if int(Time.get_ticks_msec() / 130) % 2 else Color("8c3a36")
+			c = Color("a03228") if int(Time.get_ticks_msec() / 200) % 2 else Color("6a211c")
 		elif not o.can_combine():
-			c = Color("e0a04c")
+			c = Color("a07a44")
 		_bar(x0, y, w, s, shown[i], c)
 		# marca: abaixo dela, uma ação de cada vez
 		var mx := x0 + s * w * Sim.COMBO_STAMINA / Sim.MAX_STAMINA
-		draw_line(Vector2(mx, y - 2), Vector2(mx, y + 17), Color(Kit.CREAM, 0.85), 3.0)
+		draw_line(Vector2(mx, y - 3), Vector2(mx, y + 10), Color(Kit.CREAM, 0.8), 2.0)
 		# assaltos
 		for k in Sim.WINS_NEEDED:
 			var p := Vector2(x0 + s * (w - 14 - k * 34), 34)
+			draw_circle(p, 7.0, Color(0.04, 0.04, 0.05, 0.6))
 			if k < o.wins:
-				draw_line(p + Vector2(-9, 9), p + Vector2(9, -9), Kit.ACCENT, 6, true)
-				draw_line(p + Vector2(-9, 1), p + Vector2(-1, 9), Kit.ACCENT, 5, true)
+				draw_circle(p, 5.5, Color("8e211b"))
 			else:
-				draw_line(p + Vector2(-9, 9), p + Vector2(9, -9), Color(0.1, 0.07, 0.09, 0.5), 6, true)
+				draw_arc(p, 6.0, 0, TAU, 20, Color(Kit.CREAM, 0.5), 1.5, true)
 		var st := []
 		if o.arm_wound:
-			st.append("braço ferido")
+			st.append("braço cortado")
 		if o.leg_wound:
-			st.append("perna ferida")
+			st.append("perna cortada")
 		if o.exhausted:
 			st.append("sem fôlego")
 		elif not o.can_combine():
 			st.append("ofegante")
 		if not st.is_empty():
 			var t := ", ".join(st)
-			draw_string_outline(body_font, Vector2(tx, 104), t, HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 400, 20, 7, Color(0.1, 0.07, 0.09, 0.75))
-			draw_string(body_font, Vector2(tx, 104), t, HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 400, 20, Color("ffb199"))
+			draw_string_outline(body_font, Vector2(tx, 99), t, HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 400, 21, 5, Color(0.04, 0.04, 0.05, 0.85))
+			draw_string(body_font, Vector2(tx, 99), t, HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 400, 21, Color("e0b8a8"))
 	if not sim.training:
 		var left := maxi(0, ceili((Sim.ROUND_LIMIT - sim.clock) / 60.0))
 		var txt := "morte súbita" if sim.sudden else str(left)
-		var fs := 24 if sim.sudden else 38
-		draw_string_outline(title_font, Vector2(size.x * 0.5 - 100, 96), txt, HORIZONTAL_ALIGNMENT_CENTER, 200, fs, 8, Color(0.1, 0.07, 0.09, 0.6))
-		draw_string(title_font, Vector2(size.x * 0.5 - 100, 96), txt, HORIZONTAL_ALIGNMENT_CENTER, 200, fs, Color("ffb199") if sim.sudden else Kit.CREAM)
+		var fs := 24 if sim.sudden else 30
+		draw_string_outline(title_font, Vector2(size.x * 0.5 - 100, 96), txt, HORIZONTAL_ALIGNMENT_CENTER, 200, fs, 8, Color(0.04, 0.04, 0.05, 0.6))
+		draw_string(title_font, Vector2(size.x * 0.5 - 100, 96), txt, HORIZONTAL_ALIGNMENT_CENTER, 200, fs, Kit.BLOOD.lightened(0.25) if sim.sudden else Kit.CREAM)
 
 
 func _bar(x: float, y: float, w: float, s: float, v: float, c: Color) -> void:
 	if v < 0.015:
 		return
 	var l := w * v
-	draw_colored_polygon(PackedVector2Array([Vector2(x, y + 2), Vector2(x + s * l * 0.4, y), Vector2(x + s * l, y + 2), Vector2(x + s * (l - 7), y + 13), Vector2(x + s * l * 0.5, y + 15), Vector2(x + s * 4, y + 13)]), c)
+	draw_rect(Rect2(minf(x, x + s * l) - 1, y - 1, l + 2, 9), Color(0.04, 0.04, 0.05, 0.5))
+	draw_rect(Rect2(minf(x, x + s * l), y, l, 7), c)

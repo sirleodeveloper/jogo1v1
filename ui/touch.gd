@@ -104,22 +104,22 @@ func read() -> int:
 
 
 func _draw() -> void:
-	var ink := Color(Kit.CREAM, 0.80)
+	var ink := Color(Kit.CREAM, 0.72)
 	var c := stick_c
-	draw_circle(c, RADIUS, Color(0.1, 0.07, 0.09, 0.34))
-	draw_arc(c, RADIUS, 0.2, TAU + 0.05, 48, Color(ink, 0.5), 3.0, true)
+	draw_circle(c, RADIUS, Color(0.05, 0.05, 0.06, 0.26))
+	draw_arc(c, RADIUS, 0.2, TAU + 0.05, 48, Color(ink, 0.35), 2.0, true)
 	var dirs := [[Vector2.RIGHT, Sim.RIGHT], [Vector2.LEFT, Sim.LEFT], [Vector2.UP, Sim.UP], [Vector2.DOWN, Sim.DOWN]]
 	for d in dirs:
 		var on: bool = (bits & d[1]) != 0
 		var v: Vector2 = d[0]
 		var n := v.orthogonal()
 		var o := c + v * (RADIUS * 0.66)
-		draw_colored_polygon(PackedVector2Array([o + v * 17, o + n * 15 - v * 7, o - n * 15 - v * 7]), Kit.ACCENT if on else Color(ink, 0.65))
+		draw_colored_polygon(PackedVector2Array([o + v * 17, o + n * 15 - v * 7, o - n * 15 - v * 7]), Kit.BLOOD if on else Color(ink, 0.65))
 	draw_circle(c + stick_v.limit_length(RADIUS * 0.55), 27.0, Color(Kit.CREAM, 0.55 if stick_id >= 0 else 0.25))
 	for b in buttons:
 		var on2: bool = b.id >= 0
-		draw_circle(b.pos, b.r, Color(Kit.ACCENT, 0.75) if on2 else Color(0.1, 0.07, 0.09, 0.42))
-		draw_arc(b.pos, b.r, 0.5, TAU + 0.35, 48, ink, 3.5, true)
+		draw_circle(b.pos, b.r, Color(Kit.ACCENT, 0.75) if on2 else Color(0.05, 0.05, 0.06, 0.34))
+		draw_arc(b.pos, b.r, 0.5, TAU + 0.35, 48, Color(ink, 0.45), 2.0, true)
 		var p: Vector2 = b.pos
 		var r: float = b.r
 		match b.bit:

@@ -1,6 +1,6 @@
 # Um Golpe
 
-Duelos de espada 1v1 em cenários medievais, para Android, feitos em Godot 4.7. Sem barra de vida: um golpe bem colocado decide.
+Duelos de espada 1v1 em cenários sérios e enevoados, para Android, feitos em Godot 4.7. Sem barra de vida: um golpe bem colocado decide.
 
 ![Duelo](production/qa/evidence/10_duelo_hit_fatal.jpg)
 
@@ -18,9 +18,12 @@ Baixe e instale o [um-golpe.apk](https://github.com/sirleodeveloper/jogo1v1/raw/
 - `sim/`: regras do duelo, robô e conta das espadas. Não depende da tela.
 - `view/`: personagens, espada, câmera, cenários. `shaders/`: visual pintado.
 - `view/poses.gd`: guardas, golpes e ritmo de cada categoria de arma. `view/fighter_rig.gd`: transições, inércia, passos e roupas.
-- `view/lights.gd`: céu, sol, lua e fogo de cada cenário. A luz refletida e a oclusão são calculadas por `tools/build_light.py` e ficam em `assets/light/`. **Mexeu nas luzes ou nos objetos do cenário, rode esse script de novo** (cerca de 1 min; precisa de `numpy` e `scipy`).
+- `view/arena.gd`: cenários em camadas pintadas (fundo, meio, campo, chão, frente) e a luz que cai sobre os lutadores. As camadas saem de `tools/build_scene.py` e `tools/scenes.py` (precisa de `bpy`, cerca de 5 min por cenário) e `tools/pack_scenes.py` recorta e grava em `assets/scenes`.
+- `view/fx.gd`: sangue, poeira e fagulhas, criados uma vez só e reaproveitados.
+- `game/pace.gd`: teto de 60 quadros e nitidez que baixa sozinha em celular fraco.
 - `ui/`, `game/`: controles, telas, som, progresso, rivais.
 - `boot.gd`: atualização. É a única parte que só muda com APK novo.
+- `tools/build_audio.py`: corta e mistura as gravações listadas em `assets/audio/CREDITOS.md`.
 - `tools/`: geradores de arte e som, testes e publicação. `design/brief.md`: o projeto em uma página.
 
 ## Testar
@@ -40,4 +43,4 @@ Aumenta a versão, empacota o jogo, envia o pacote para o ramo `downloads` e mud
 APK novo só é preciso ao mudar `boot.gd`, permissões, ícone ou a versão do Godot. Ele tem de ser assinado com a mesma chave (`KEYSTORE` e `KEYSTORE_PASS` em `tools/export.sh apk`). A chave não fica no repositório.
 
 ## Créditos
-Arte, sons, músicas e código produzidos com apoio de IA. Corpos derivados dos dados CC0 do MakeHuman. Fontes Caveat Brush e Nunito Sans (OFL, licenças em `assets/fonts`).
+Arte, música e código produzidos com apoio de IA. Corpos derivados dos dados CC0 do MakeHuman. Sons gravados: OpenGameArt, Kenney e Freesound (CC0), mais um tambor de whatsanickname4u (CC BY 3.0); lista em `assets/audio/CREDITOS.md`. Fontes Shippori Mincho e Alegreya Sans (OFL, licenças em `assets/fonts`).

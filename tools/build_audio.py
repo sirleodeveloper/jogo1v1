@@ -1,194 +1,197 @@
 #!/usr/bin/env python3
-"""Sons e musicas originais, sintetizados aqui (nenhuma amostra externa). Uso: build_audio.py <assets/audio>"""
-import numpy as np, sys, subprocess, os
-from concurrent.futures import ProcessPoolExecutor
-OUT = sys.argv[1]; SR = 44100
-R = np.random.default_rng(11)
-T = lambda d: np.arange(int(d * SR)) / SR
-noise = lambda d: R.standard_normal(int(d * SR))
+"""Monta os sons do jogo a partir de gravações reais (CC0, mais um taiko CC-BY). Fontes e autores em assets/audio/CREDITOS.md.
+Uso: build_audio.py <pasta com as gravações> <assets/audio>. A música do menu é composta e tocada aqui, por código."""
+import glob, os, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np
+SRC, OUT = sys.argv[1], sys.argv[2]; SR = 44100
+R = np.random.default_rng(5)
+C = f"{SRC}/oga/effect/150-combat-sound-effects/150gameeffectsounds/01_combat_melee/"
+M = f"{SRC}/oga/effect-8/medieval-sound-effects-weapon-impacts/medieval_sfx_weapon_on_weapon_"
+A = f"{SRC}/oga/effect-11/fantasy-weapons-and-apparel-sfx-library/weapons-apparel/sfx/"
+B = f"{SRC}/oga/effect-12/swish-bamboo-stick-weapon-swhoshes/swoshes/swosh-"
+V = f"{SRC}/oga/effect-12/15-vocal-male-strainhurtpainjump-sounds/slightscreams/slightscream-"
+F = f"{SRC}/issen/audio/sfx/"
+K = f"{SRC}/kenney"
 
 
-def filt(x, lo, hi, order=2):
-    f = np.fft.rfftfreq(len(x), 1 / SR); X = np.fft.rfft(x)
-    g = np.ones_like(f)
-    if lo: g *= 1 / np.sqrt(1 + (lo / np.maximum(f, 1e-3)) ** (2 * order))
-    if hi: g *= 1 / np.sqrt(1 + (f / hi) ** (2 * order))
-    return np.fft.irfft(X * g, len(x))
+def rd(p, ch=1):
+    g = sorted(glob.glob(p, recursive=True))
+    if not g: raise SystemExit("falta " + p)
+    x = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", g[0], "-ac", str(ch), "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout, "<f4").astype(float)
+    return x.reshape(-1, 2) if ch == 2 else x
 
 
-def norm(x, p=.89): return x / (np.abs(x).max() + 1e-9) * p
+def filt(x, lo=0, hi=0, o=2):
+    f = np.fft.rfftfreq(len(x), 1 / SR); g = np.ones_like(f)
+    if lo: g /= np.sqrt(1 + (lo / np.maximum(f, 1e-3)) ** (2 * o))
+    if hi: g /= np.sqrt(1 + (f / hi) ** (2 * o))
+    return np.fft.irfft(np.fft.rfft(x) * g, len(x))
 
 
-def verb(x, d=1.2, wet=.2, tail=True):
-    n = int(d * SR); ir = R.standard_normal(n) * np.exp(-np.arange(n) / SR * 5.5 / d); ir = filt(ir, 200, 5000)
-    ir /= np.sqrt((ir ** 2).sum()); L = len(x) + n
-    y = np.fft.irfft(np.fft.rfft(x, L) * np.fft.rfft(ir, L), L) * wet; y[:len(x)] += x
-    return y if tail else y[:len(x)]
+def cut(x, a, b, fin=.002, fout=.05):
+    y = x[int(max(0, a) * SR):int(b * SR)].copy(); i, o = int(fin * SR) + 1, min(len(y), int(fout * SR) + 1)
+    y[:i] *= np.linspace(0, 1, i); y[-o:] *= np.linspace(1, 0, o) ** 1.5; return y
 
 
-def save(name, x, q=4):
-    x = np.clip(x, -1, 1); st = x.ndim == 2
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", str(SR), "-ac", "2" if st else "1", "-i", "-", "-c:a", "libvorbis", "-q:a", str(q), f"{OUT}/{name}.ogg"], input=(x * 32767).astype("<i2").tobytes(), check=True)
+def head(x, th=.12):  # tira o silêncio antes do som: o golpe tem que soar no quadro certo
+    i = int(np.argmax(np.abs(x) > th * np.abs(x).max())); return x[max(0, i - 60):]
 
 
-def whoosh(d, f0, f1, g):
-    t = T(d); n = noise(d); out = np.zeros_like(t); env = np.sin(np.pi * np.clip(t / d, 0, 1) ** .7) ** 2.2
-    k = 7
-    for i in range(k):
-        c = f0 * (f1 / f0) ** (i / (k - 1)); w = np.exp(-((t / d - (i + .5) / k) / .16) ** 2)
-        out += filt(n, c * .6, c * 1.7) * w
-    return norm(out * env, g)
+def pitch(x, k): return np.interp(np.arange(0, len(x) - 1, k), np.arange(len(x)), x)
+def norm(x, p=.9): return x / (np.abs(x).max() + 1e-9) * p
 
 
-def metal(d, base, parts, decay, bright=1.):
-    t = T(d); x = np.zeros_like(t)
-    for r, a in parts:
-        f = base * r * (1 + R.normal(0, .002)); x += a * np.sin(2 * np.pi * f * t + R.random() * 6) * np.exp(-t * decay * (.5 + r * .22))
-    hit = filt(noise(d), 1800, 12000) * np.exp(-t * 70) * bright
-    return x * np.minimum(1, t * 900) + hit * 1.6
+def mix(*l):  # (som, volume, atraso)
+    n = max(int(d * SR) + len(x) for x, _, d in l); y = np.zeros(n)
+    for x, v, d in l: i = int(d * SR); y[i:i + len(x)] += x * v
+    return y
 
 
-P = [(1, .5), (1.41, .8), (2.09, 1.), (2.56, .7), (3.43, .8), (4.21, .5), (5.37, .45), (6.8, .3), (8.3, .2)]
+def air(x, wet=.10, d=.9, hi=3200):  # ar livre: pouca volta, sem brilho de salão
+    n = int(d * SR); ir = filt(R.standard_normal(n) * np.exp(-np.arange(n) / SR * 6.5 / d), 250, hi); ir /= np.sqrt((ir ** 2).sum())
+    L = len(x) + n; y = np.fft.irfft(np.fft.rfft(x, L) * np.fft.rfft(ir, L), L) * wet; y[:len(x)] += x; return y
 
 
-def boom(d, f, k=9, sweep=1.6):
-    t = T(d); return np.sin(2 * np.pi * (f * t + f * sweep / 30 * (1 - np.exp(-t * 30)))) * np.exp(-t * k)
+def soft(x, k=1.6): return np.tanh(x * k) / np.tanh(k)  # segura o pico sem estalar
 
 
-def pad(x, n): return np.pad(x, (0, max(0, n - len(x))))[:max(n, len(x))]
+def save(n, x, q=4, p=.9):
+    x = norm(x, p); st = x.ndim == 2
+    o = min(len(x), 800); w = np.linspace(1, 0, o)
+    if not n.startswith(("amb_", "music_")): x[-o:] *= w[:, None] if st else w
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", str(SR), "-ac", "2" if st else "1", "-i", "-", "-c:a", "libvorbis", "-q:a", str(q), f"{OUT}/{n}.ogg"], input=(x * 32767).astype("<i2").tobytes(), check=True)
 
 
-def sfx():
-    for i, (d, a, b, g) in enumerate([(.24, 1500, 3800, .55), (.32, 900, 2400, .65), (.46, 420, 1300, .8)]): save(f"whoosh_{i}", whoosh(d, a, b, g))
-    for i, b in enumerate([720, 610, 830]): save(f"clang_{i}", norm(verb(metal(.9, b, P, 9), .9, .14), .8))
-    save("parry", norm(verb(metal(1.6, 1180, P, 4.2, 1.4), 1.6, .25), .85))
-    x = metal(.5, 430, P, 20, .8); x += boom(.5, 95, 14) * 1.4; save("block", norm(x, .8))
-    x = metal(.9, 300, P, 12, 1.5) + boom(.9, 60, 7) * 2 + filt(noise(.9), 200, 2500) * np.exp(-T(.9) * 14); save("guard_break", norm(verb(x, 1., .2), .9))
-    t = T(.35); save("hit", norm(filt(noise(.35), 700, 6500) * np.exp(-t * 26) + boom(.35, 120, 18) * 1.2, .8))
-    t = T(1.6); x = filt(noise(1.6), 500, 7000) * np.exp(-t * 17) * 1.1 + boom(1.6, 48, 3.2, 3.) * 1.5 + pad(whoosh(.3, 3000, 700, .5), len(t)); save("fatal", norm(verb(x, 1.8, .22), .95))
+def rustle(d, k=9): t = np.arange(int(d * SR)) / SR; return filt(R.standard_normal(len(t)), 900, 5200) * np.exp(-t * k) * (0.5 + .5 * np.abs(filt(R.standard_normal(len(t)), 0, 40)) * 12)
+def loop(x, f=3.0):  # emenda o fim no começo
+    n = int(f * SR); w = np.linspace(0, 1, n); w = w[:, None] if x.ndim == 2 else w
+    y = x[:-n].copy(); y[:n] = y[:n] * np.sqrt(w) + x[-n:] * np.sqrt(1 - w); return y
+
+
+def steel():
+    nk = rd(M + "1*/Norse Sword Katana Blade on Blade.wav"); sk = rd(M + "1*/Sabre Katana Blade on Blade.wav"); sn = rd(M + "1*/Sabre Norse Sword Blade on Blade.wav")
+    body = [norm(filt(head(rd(C + f"impact_punch_medium_00{i}*")), 60, 420)) for i in range(5)]
+    hits = [(nk, 2.86, .95), (sk, 1.82, .8), (nk, 13.86, .95), (sk, 9.49, .78), (sn, 11.48, .95), (nk, 18.13, .7)]
+    for i, (x, a, d) in enumerate(hits):
+        h = norm(filt(cut(x, a - .004, a + d, fout=.35), 220, 11000))
+        save(f"clang_{i}", soft(air(mix((h, 1, 0), (body[i % 5], .40, 0)), .09)))
+    hl = rd(M + "2*/Spear Sabre Blade on Hilt.wav"); ah = rd(M + "1*/Axe Sabre Blade on Hilt.wav")
+    for i, (x, a, d) in enumerate([(hl, 1.38, .5), (ah, 1.08, .5), (hl, 3.03, .5), (ah, 2.08, .5)]):  # guarda: seco, pesado, no cabo
+        h = norm(filt(cut(x, a - .004, a + d, fout=.3), 160, 7500))
+        save(f"block_{i}", soft(air(mix((h, .85, 0), (norm(filt(head(rd(C + f'impact_punch_heavy_00{i}*')), 50, 500)), .75, 0)), .07), 1.9))
+    un = [rd(A + f"seax-unsheathe-0{i}.wav") for i in (1, 3)]; dr = rd(F + "sword_draw__freesound_395364.mp3")
+    for i, (x, a) in enumerate([(sk, 4.25), (sk, 12.28), (sn, 14.23)]):  # aparada: o ferro escorrega e canta
+        h = norm(filt(cut(x, a - .004, a + 1.3, fout=.8), 350, 13000)); s = norm(filt(cut(dr, .2 + .1 * i, .75 + .1 * i, fout=.3), 1200, 12000))
+        save(f"parry_{i}", soft(air(mix((h, 1, 0), (s, .42, .03), (body[i], .25, 0)), .14, 1.3)))
+    h = norm(cut(ah, 2.655, 3.35, fout=.4)); g = norm(cut(sk, 5.735, 6.5, fout=.4))
+    save("guard_break", soft(air(mix((h, 1, 0), (g, .7, .05), (norm(head(rd(C + "impact_punch_heavy_000*"))), .9, 0)), .12), 2))
+    x = rd(F + "sword_draw__freesound_320521.mp3"); save("draw", air(cut(x, .0, 1.4, fout=.6), .1), p=.7)
+    x = rd(A + "seax-sheathe-05.wav"); save("sheathe", air(head(x), .06), p=.7)
+    k = [rd(f"{SRC}/oga/effect-9/metal-impact-sounds/clink{n}.wav") for n in ("1_0", "2", "3")]  # espada na terra: baque, tilinta curto, mato
+    low = lambda i, q: norm(filt(pitch(head(k[i]), q), 300, 6000))
+    save("sword_drop", air(mix((norm(filt(body[2], 60, 300)), .8, 0), (low(2, .62), .7, 0), (low(0, .7), .42, .11), (low(1, .8), .22, .19), (rustle(.3), .25, 0)), .06), p=.75)
+
+
+def wind():
+    t = norm(filt(head(rd(F + "sword_slash__freesound_370204.mp3"), .05), 1500, 9000)); f = [norm(head(rd(F + f"whoosh_fast__freesound_{n}.mp3"), .06)) for n in (394877, 523230)]
+    sets = {0: ([15, 17, 21], 1.12, .30, .24), 1: ([10, 11, 16], 1.0, .24, .32), 2: ([3, 5, 13], .84, .16, .46)}  # leve corta fino; pesada empurra o ar
+    for w, (ids, k, hiss, body) in sets.items():
+        for i, n in enumerate(ids):
+            a = norm(filt(pitch(head(rd(B + f"{n:02d}.flac"), .05), k), 90, 6500)); d = len(a) / SR
+            b = pitch(f[i % 2], k); b = cut(b, 0, min(len(b) / SR, d + .15), fout=.12); u = cut(pitch(t, k), 0, min(.32, d), .02, .1)
+            save(f"whoosh_{w}_{i}", air(mix((a, 1, 0), (b, body, 0), (u, hiss, .02)), .05), p=.85)
     for i in range(3):
-        t = T(.13); save(f"step_{i}", norm(filt(noise(.13), 90, 900 + 250 * i) * np.exp(-t * 42) * np.minimum(1, t * 300), .5))
-    save("dodge", whoosh(.26, 500, 1100, .5))
-    save("fall", norm(boom(.5, 62, 11) * 1.4 + filt(noise(.5), 60, 700) * np.exp(-T(.5) * 13), .85))
-    t = T(.7); save("draw", norm(filt(noise(.7), 2500, 9000) * np.clip(t / .35, 0, 1) ** 2 * np.exp(-np.maximum(0, t - .35) * 16) + pad(metal(.35, 1500, P, 12, .2) * .12, len(t)), .5))
-    t = T(.09); save("ui_tap", norm(np.sin(2 * np.pi * 620 * t) * np.exp(-t * 55) + filt(noise(.09), 800, 4000) * np.exp(-t * 90) * .5, .4))
-    x = pluck(392, .5) + np.r_[np.zeros(int(.08 * SR)), pluck(587, .5)][:int(.5 * SR)]; save("ui_ok", norm(x, .5))
-    x = np.zeros(int(2.2 * SR))
-    for i, f in enumerate([293.7, 440, 587.3, 740]): a = pluck(f, 1.8); s = int(i * .11 * SR); x[s:s + len(a)] += a
-    save("win", norm(verb(x, 1.5, .25), .8))
-    x = np.zeros(int(2.4 * SR))
-    for i, f in enumerate([293.7, 261.6, 220]): a = pluck(f, 1.9); s = int(i * .2 * SR); x[s:s + len(a)] += a
-    save("lose", norm(verb(x, 1.5, .3), .75))
-    x = boom(1.3, 74, 5, 2.) + filt(noise(1.3), 100, 1500) * np.exp(-T(1.3) * 45) * .5; save("drum", norm(verb(x, 1.4, .2), .9))
-    t = T(.5); x = filt(noise(.5), 500, 2600) * (np.sin(np.pi * t / .5) ** 2) * (1 + .3 * np.sin(2 * np.pi * 8 * t)); save("tired", norm(x, .35))
+        c = norm(head(rd(f"{K}/**/cloth_{i + 1}.ogg"))); s = norm(filt(head(rd(A + f"boots-leather-jump-0{i + 1}.wav")), 60, 2500))
+        save(f"dodge_{i}", mix((c, .7, 0), (s, .55, .04), (rustle(.35, 12), .30, .03)), p=.75)
+    for i in range(4):
+        s = norm(filt(cut(head(rd(A + f"boots-leather-step-0{i + 1}.wav")), 0, .35, fout=.15), 50, 3200)); save(f"step_{i}", mix((s, 1, 0), (rustle(.16, 26), .30, .01)), p=.75)
 
 
-def pluck(f, d, bright=.5, damp=.996):
-    n = int(d * SR); N = SR / f; L = int(N); fr = N - L
-    b = R.uniform(-1, 1, L + 2); k = max(1, int((1 - bright) * 6)); b = np.convolve(np.tile(b, 3), np.ones(k) / k, "same")[L + 2:2 * (L + 2)]
-    out = np.zeros(n + L + 2); out[:L + 2] = b; i = L + 2; dm = damp ** (110 / max(f, 80) * 1.0)
-    dm = min(dm, .9995)
-    while i < len(out):
-        m = min(L, len(out) - i); idx = np.arange(i, i + m) - L
-        out[i:i + m] = dm * ((1 - fr) * .5 * (out[idx] + out[idx - 1]) + fr * .5 * (out[idx - 1] + out[idx - 2])); i += m
-    out = out[L + 2:]
-    out *= np.minimum(1, np.arange(n) / 60) * np.minimum(1, (n - np.arange(n)) / 2500)
-    return filt(out, 70, 6500)
+def flesh():
+    kn = [norm(head(rd(C + f"knife_slice{n}*"))) for n in ("_", "2_")]; sl = norm(head(rd(F + "sword_slash__freesound_441666.mp3")))
+    wet = [norm(filt(head(rd(f"{SRC}/oga/effect-8/fleshy-bone-breaksnap-sfx/wet_breaks/Wet Break {i}.wav")), 80, 5200)) for i in range(1, 11)]
+    med = [norm(head(rd(C + f"impact_punch_medium_00{i}*"))) for i in range(5)]; hv = [norm(head(rd(C + f"impact_punch_heavy_00{i}*"))) for i in range(5)]
+    for i in range(3):
+        save(f"hit_{i}", soft(air(mix((kn[i % 2], .55, 0), (med[i], .9, .005), (wet[[2, 4, 8][i]], .40, .02)), .05), 1.8))
+        save(f"fatal_{i}", soft(air(mix((cut(sl, 0, .6, fout=.3), .45, 0), (kn[(i + 1) % 2], .55, .01), (hv[i], 1, .01), (wet[[0, 3, 7][i]], .70, .03), (pitch(wet[[6, 1, 5][i]], .8), .35, .20)), .08), 2))
+        # corpo no chão: joelho, depois o peso todo
+        lk = norm(head(rd(f"{K}/**/drop_leather.ogg")))
+        save(f"knee_{i}", mix((filt(med[i + 1], 40, 700), .9, 0), (filt(lk, 80, 2500), .35, .01), (rustle(.3, 13), .25, 0)), p=.7)
+        save(f"body_{i}", soft(mix((filt(pitch(hv[i + 1], .80), 35, 600), 1, 0), (filt(med[i], 50, 900), .6, .07), (norm(head(rd(f"{K}/**/cloth_{i + 1}.ogg"))), .30, .02), (rustle(.6, 7), .40, 0)), 1.7), p=.85)
 
 
-NOTE = {n: i for i, n in enumerate(["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"])}
-hz = lambda s: 440 * 2 ** ((NOTE[s[:-1]] + 12 * (int(s[-1]) + 1) - 69) / 12)
-_c = {}
+def voice():
+    v = lambda n: norm(filt(head(rd(V + f"{n:02d}.flac")), 90, 6000))
+    for i, n in enumerate([1, 3, 8, 11]): save(f"effort_{i}", pitch(v(n), .94), p=.7)
+    for i, n in enumerate([4, 7, 9, 13]): save(f"hurt_{i}", air(pitch(v(n), .92), .05), p=.85)
+    P = f"{SRC}/oga/effect-9/pain-sounds-by-emopreben/painsounds/Painsounds v2 - Track "
+    for i, n in enumerate([3, 4, 6]): save(f"death_{i}", air(pitch(norm(filt(head(rd(P + f"{n} *")), 80, 5000)), .90), .07), p=.85)
+    b = rd(f"{SRC}/oga/effect-10/breathing-tired/breathing tired.wav"); save("tired", cut(filt(b, 150, 6000), 0, 2.4, .08, .5), p=.6)
 
 
-def track(name, bpm, bars, chords, pick, melody, perc, pad_a, swell=.0):
-    """pick: corda/tempo em colcheias; mistura em laco perfeito (a cauda volta para o inicio)"""
-    beat = 60 / bpm; ln = int(bars * 4 * beat * SR); mix = np.zeros((ln, 2))
-    def put(x, t, g, pan):
-        s = int((t + R.normal(0, .004)) * SR) % ln; i = (np.arange(len(x)) + s) % ln
-        np.add.at(mix[:, 0], i, x * g * np.cos(pan)); np.add.at(mix[:, 1], i, x * g * np.sin(pan))
-    def pl(n, d, b):
-        k = (n, round(d, 2), b)
-        if k not in _c: _c[k] = pluck(hz(n), d, b)
-        return _c[k]
-    for b in range(bars):
-        ch = chords[b % len(chords)]
-        for e, st in enumerate(pick[b % len(pick)]):
-            if st is None: continue
-            for q in (st if isinstance(st, tuple) else (st,)):
-                put(pl(ch[q % len(ch)], 2.4, .45), (b * 4 + e * .5) * beat, .30 if q else .42, .65 + .05 * q)
-        if pad_a:
-            t = T(4.6 * beat); env = np.sin(np.pi * np.clip(t / t[-1], 0, 1)) ** .8; x = np.zeros_like(t)
-            for n in ch[1:4]:
-                f = hz(n)
-                for dt in (-.12, .1): x += np.sin(2 * np.pi * (f + dt * 3) * t + .6 * np.sin(2 * np.pi * f * t)) * .3
-            put(filt(x * env, 120, 1500), b * 4 * beat, pad_a, .9)
-    for (t, n, d) in melody: put(pl(n, min(3., d * beat + 1.2), .7), t * beat, .40, .95)
-    if perc:
-        lowd = boom(.7, 66, 8, 1.8) + filt(noise(.7), 80, 900) * np.exp(-T(.7) * 40) * .4
-        rim = filt(noise(.12), 900, 5000) * np.exp(-T(.12) * 60); shk = filt(noise(.07), 4500, 12000) * np.sin(np.pi * T(.07) / .07)
-        for b in range(bars):
-            for e, c in enumerate(perc[b % len(perc)]):
-                t = (b * 4 + e * .25) * beat
-                if c in "Bb": put(lowd, t, .55 if c == "B" else .32, .785)
-                if c == "r": put(rim, t, .22, .6)
-                if c in "s": put(shk, t, .08, 1.0)
-    w = verb(np.r_[mix.mean(1), mix.mean(1)], 2.2, .18, False)[ln:] - mix.mean(1); mix += w[:, None]
-    save(name, norm(np.tanh(mix * 1.1), .8), 4)
+def misc():
+    tk = rd(F + "taiko__freesound_95624.mp3"); on = [2.56, 4.72, 6.86]
+    h = [norm(filt(cut(tk, a - .01, a + 2.0, fout=1.2), 30, 1800)) for a in on]
+    dr = norm(filt(rd(f"{SRC}/oga/effect-4/droning-sound-effects/drone56.wav")[SR * 20:SR * 28], 30, 700))
+    env = lambda x, a, b: x * np.minimum(1, np.arange(len(x)) / SR / a) * np.minimum(1, (len(x) - np.arange(len(x))) / SR / b)
+    save("drum", air(h[0], .2, 2.2, 1200), p=.8)
+    save("win", mix((air(h[1], .3, 3, 1200), 1, 0), (air(pitch(h[0], .8), .3, 3, 900), .8, .9), (env(dr, 1.5, 3), .25, 0)), p=.8)
+    save("lose", mix((air(pitch(h[2], .66), .4, 3, 700), 1, 0), (env(pitch(dr, .7)[:SR * 6], 1, 3.5), .30, 0)), p=.8)
+    w = norm(filt(rd(f"{SRC}/oga/effect-11/hit-sounds/hits/Hits/Wood Hits 1.wav"), 150, 2600)); save("ui_tap", cut(w, .305, .42, fout=.08), p=.45)
+    save("ui_ok", mix((cut(w, .915, 1.10, fout=.12), .8, 0), (filt(cut(h[0], 0, .5, fout=.35), 40, 600), .5, 0)), p=.6)
 
 
-def music(which):
-    if which == "menu":
-        A = [["D2", "A2", "D3", "F#3", "A3", "E4"], ["B1", "F#2", "B2", "D3", "F#3", "C#4"], ["G2", "D3", "G3", "B3", "D4", "F#4"], ["A2", "E3", "A3", "B3", "E4", "A4"]]
-        pk = [[0, 2, 3, 4, 5, 4, 3, 2], [0, 2, 3, 5, 4, 3, 2, 3], [0, 1, 3, 4, 5, 3, 4, 2], [0, 2, 4, 3, 5, 4, 3, 1]]
-        m = [(16, "F#4", 2), (18, "E4", 1), (19, "D4", 1), (20, "F#4", 3), (24, "B4", 2), (26, "A4", 1), (27, "F#4", 1), (28, "E4", 4), (32, "D4", 1), (33, "E4", 1), (34, "F#4", 2), (36, "A4", 2), (38, "F#4", 2), (40, "G4", 1.5), (41.5, "F#4", .5), (42, "E4", 2), (44, "E4", 4)]
-        track("music_menu", 84, 16, A, pk, m, None, .05)
-    if which == "duel_a":
-        A = [["D2", "A2", "D3", "F3", "A3"], ["D2", "A2", "D3", "E3", "A3"], ["A#1", "F2", "A#2", "D3", "F3"], ["C2", "G2", "C3", "E3", "G3"]]
-        pk = [[(0, 1), None, 2, 0, None, 3, 2, 1], [(0, 1), None, 2, 0, 3, None, 4, 2]]
-        m = [(32, "D4", 1), (33, "F4", 1), (34, "E4", 1), (35, "C4", 1), (36, "D4", 3), (40, "F4", 1), (41, "D4", 1), (42, "A#3", 2), (44, "C4", 1), (45, "E4", 1), (46, "G4", 2), (48, "A4", 2), (50, "G4", 1), (51, "F4", 1), (52, "E4", 2), (54, "D4", 2)]
-        track("music_duel_a", 116, 16, A, pk, m, ["B..sr.s.b.B.r.s.", "B..sr.s.b.bsr.rs"], .05)
-    if which == "duel_b":
-        A = [["E2", "B2", "E3", "G3", "B3"], ["C2", "G2", "E3", "G3", "C4"], ["G2", "D3", "G3", "B3", "D4"], ["D2", "A2", "D3", "F#3", "A3"]]
-        pk = [[0, 2, None, (0, 3), 2, None, 4, 3], [0, None, 2, (0, 3), None, 2, 3, 4]]
-        m = [(16, "B4", 1.5), (17.5, "A4", .5), (18, "G4", 2), (20, "E4", 3), (24, "D4", 1), (25, "G4", 1), (26, "B4", 2), (28, "A4", 3), (40, "E4", 1), (41, "G4", 1), (42, "A4", 1), (43, "B4", 1), (44, "C5", 2), (46, "B4", 2), (48, "G4", 3), (52, "F#4", 2), (54, "D4", 2)]
-        track("music_duel_b", 104, 16, A, pk, m, ["B.s.r.sb..B.r.s.", "B.s.r.sb.bB.r.rr"], .05)
-    if which == "amb":
-        d = 14.; t = T(d); n = int(d * SR); f = 1 / d
-        def loopn(lo, hi): return filt(noise(d), lo, hi)
-        lfo = lambda k, ph: .6 + .4 * np.sin(2 * np.pi * f * k * t + ph)
-        def put(x, s, c, k):
-            a = int(s * SR) % n; m = min(len(c), n - a); x[a:a + m] += c[:m] * k; x[:len(c) - m] += c[m:] * k
-        def birds(x, m, k, lo, hi):
-            for _ in range(m):
-                s = R.uniform(0, d); f0 = R.uniform(lo, hi)
-                for j in range(R.integers(2, 6)):
-                    tt = T(.09); put(x, s + j * .13, np.sin(2 * np.pi * (f0 * tt + 500 * np.sin(tt * 40) / 40 * 3)) * np.sin(np.pi * tt / .09), k)
-        def fire(k):
-            x = loopn(120, 700) * lfo(3, .4) * .22
-            for _ in range(150):
-                q = T(.03); put(x, R.uniform(0, d), filt(noise(.03), 900, 7000) * np.exp(-q * R.uniform(120, 400)), R.uniform(.1, .7) ** 2)
-            return x * k
-        def owl(x, s, k):
-            for j, (a, l) in enumerate(((0, .22), (.42, .16), (.62, .55))):
-                tt = T(l); put(x, s + a, np.sin(2 * np.pi * (395 * tt - 12 * tt ** 2)) * np.sin(np.pi * tt / l) ** 1.3, k)
-        wind = lambda: loopn(150, 900) * lfo(1, 0) * lfo(3, 1)
-        x = wind() * .35 + fire(.8); birds(x, 5, .10, 2200, 3200)
-        for s in (3.1, 3.55, 9.8):  # martelo na bigorna, longe
-            q = T(.5); put(x, s, filt(sum(np.sin(2 * np.pi * h * q) for h in (1240, 2310, 3370)) * np.exp(-q * 11), 600, 3000), .05)
-        save("amb_vila", norm(x, .45), 3)
-        x = wind() * .5 + loopn(2500, 7000) * lfo(2, 2) * .10; birds(x, 14, .25, 2300, 3900); save("amb_floresta", norm(x, .5), 3)
-        x = wind() * .30 + fire(1.); owl(x, 6.5, .06); save("amb_castelo", norm(x, .45), 3)
-        x = loopn(80, 700) * lfo(2, 0) ** 2 * .8 + loopn(800, 4000) * lfo(2, .7) ** 4 * .30 + fire(.5); owl(x, 2.2, .12); owl(x, 9.4, .08); save("amb_ruinas", norm(x, .45), 3)
-        x = wind() * .8 + loopn(1500, 6000) * lfo(1, 1) * lfo(2, 0) * .16; birds(x, 5, .10, 2800, 4300)
-        for _ in range(26):  # grilos na relva
-            s = R.uniform(0, d)
-            for j in range(6): q = T(.03); put(x, s + j * .055, np.sin(2 * np.pi * 4300 * q) * np.sin(np.pi * q / .03), .035)
-        save("amb_campo", norm(x, .5), 3)
+def ambience():
+    wi = [norm(rd(f"{SRC}/oga/effect-12/wind1/wind{i}.wav")) for i in range(1, 6)]; mt = norm(rd(F + "wind_amb__freesound_454092.mp3")); hw = norm(rd(F + "wind_amb__freesound_117611.mp3"))
+    n = 40 * SR; fit = lambda x: np.tile(loop(x, 2.0) if len(x) > 6 * SR else x, n // max(1, len(x) - 2 * SR) + 2)[:n]
+    crow = norm(filt(rd(f"{SRC}/oga/effect-11/crows-singing/Crows.ogg"), 500, 5000)); caw = norm(rd(f"{SRC}/oga/effect-10/crow-caw/crow_caw.wav"))
+    far = lambda x: filt(air(x, .5, 1.8, 2200), 400, 2600)
+    waves = [norm(rd(f"{SRC}/oga/effect-12/water-waves/wave_0{i}*")) for i in range(1, 5)]
+    lap = np.zeros(n + 5 * SR); t = 0.
+    while t < 40: x = waves[R.integers(4)]; i = int(t * SR); lap[i:i + len(x)] += filt(x, 120, 2600) * R.uniform(.4, 1); t += R.uniform(1.3, 2.8)
+    lap = lap[:n]; fire = norm(rd(f"{SRC}/oga/effect-11/fire-crackling/fire-1_0.ogg")); fire = fit(np.tile(fire, 4))
+    r = filt(R.standard_normal(n), 1800, 7000); g = np.abs(filt(R.standard_normal(n), .05, .5)); grass = r * (g / g.max()) ** 1.3  # mato ao vento
+    grass = norm(grass); w = lambda i, lo, hi: filt(fit(wi[i]), lo, hi)
+    def at(x, *ts):
+        y = np.zeros(n)
+        for q in ts: i = int(q * SR); m = min(len(x), n - i); y[i:i + m] += x[:m]
+        return y
+    S = {"lirios": w(0, 60, 1800) + lap * .30 + grass * .10 + at(far(caw), 9, 27) * .10, "colina": fit(mt) * .9 + grass * .28, "torii": lap * .8 + w(2, 60, 900) * .45,
+         "capim": w(3, 50, 2200) + grass * .40 + at(far(crow[:3 * SR]), 6, 30) * .12, "ruinas": fit(hw) * .6 + w(4, 40, 500) * .7 + fire * .12 + at(far(caw), 14, 33) * .08}
+    for k, x in S.items(): save("amb_" + k, loop(x, 3), 2, .7)
+
+
+def music():  # menu: nota grave parada, koto esparso, sopro distante, um tambor de vez em quando
+    D = 84; n = D * SR; t = np.arange(n) / SR; tail = 6 * SR; L = np.zeros(n + tail); W = np.zeros(n + tail)
+    f0 = 73.42; sc = [0, 1, 5, 7, 8]; note = lambda d: f0 * 2 ** ((sc[d % 5] + 12 * (d // 5)) / 12)
+    def koto(f, v, d=4.5):
+        N = int(SR / f); b = filt(R.standard_normal(N * 4), 0, 3800)[:N]; m = int(d * SR); y = np.empty(m); buf = b.copy(); s = .9965
+        for i in range(0, m, N):
+            y[i:i + N] = buf[:len(y[i:i + N])]; buf = s * (.5 * buf + .5 * np.roll(buf, 1))
+        y *= np.minimum(1, np.arange(m) / 40); y[-SR:] *= np.linspace(1, 0, SR); return norm(filt(y, 60, 4200), v)
+    def shaku(f, d, v):
+        q = np.arange(int(d * SR)) / SR; e = np.minimum(1, q / .5) * np.minimum(1, (d - q) / 1.1); vb = 1 + .006 * np.sin(2 * np.pi * 4.6 * q) * np.clip(q - 1, 0, 1) - .03 * np.exp(-q * 7)
+        p = 2 * np.pi * np.cumsum(f * vb) / SR; br = filt(R.standard_normal(len(q)), f * .9, f * 3.2)
+        return (np.sin(p) + .22 * np.sin(2 * p) + .10 * np.sin(3 * p) + br * .16) * e * v
+    def put(b, x, s): i = int(s * SR); b[i:i + len(x)] += x[:len(b) - i]
+    ph = [(1, [(0, 5), (1.1, 8), (2.4, 7), (4.6, 6)]), (11, [(0, 5), (1.4, 7), (3.4, 5)]), (22, [(0, 8), (.9, 10), (2.2, 8), (4.0, 7), (5.6, 5)]), (35, [(0, 6), (1.6, 5)]),
+          (45, [(0, 10), (1.0, 11), (2.6, 10), (4.4, 8)]), (56, [(0, 7), (1.2, 6), (2.8, 5)]), (68, [(0, 5), (1.8, 3), (4.0, 0)])]
+    for s, l in ph:
+        for a, d in l: put(L, koto(note(d) * 1.0, .55 * R.uniform(.75, 1)), s + a + R.uniform(0, .05))
+    for s, d, l, v in [(16, 13, 3.6, .15), (19.4, 12, 4.6, .13), (38, 15, 3.0, .13), (40.8, 13, 5.2, .15), (62, 12, 3.2, .13), (65, 10, 5.5, .15)]: put(W, shaku(note(d), l, v), s)
+    tk = rd(F + "taiko__freesound_95624.mp3"); h = norm(filt(cut(tk, 2.55, 4.5, fout=1.2), 30, 900)); dm = np.zeros(n + tail)
+    for s, v in [(0, .5), (31, .34), (32.1, .5), (53.5, .30), (54.4, .46), (78, .32)]: put(dm, h, s) if v > .45 else put(dm, h * .6, s)
+    dr = rd(f"{SRC}/oga/effect-4/droning-sound-effects/drone56.wav")[:n]; dr = np.pad(norm(filt(dr, 35, 500)), (0, n - len(dr))) if len(dr) < n else norm(filt(dr, 35, 500))
+    ped = sum(a * np.sin(2 * np.pi * f0 / 2 * k * t * (1 + e)) for k, a, e in [(1, 1, 0), (2, .5, .0006), (3, .22, -.0005), (4, .10, .0009)]) * (.7 + .3 * np.sin(2 * np.pi * t / 21))
+    wn = norm(rd(f"{SRC}/oga/effect-12/wind1/wind2.wav")); wn = np.tile(wn, 2)[:n]
+    out = []
+    for c in (0, 1):
+        x = np.zeros(n + tail); x += L * (1, .8)[c]; x += W * (.8, 1)[c]; x += dm * .8; y = air(x, .55, 4.0, 2600)[:n + tail]
+        z = y[:n].copy(); z[:tail] += y[n:]; out.append(z + dr * .10 + ped * .10 + np.roll(filt(wn, 80, 1200), c * 9000) * .05)
+    save("music_menu", np.stack(out, 1), 4, .85)
 
 
 if __name__ == "__main__":
-    os.makedirs(OUT, exist_ok=True)
-    with ProcessPoolExecutor(4) as ex:
-        fs = [ex.submit(sfx)] + [ex.submit(music, w) for w in ("menu", "duel_a", "duel_b", "amb")]
-        [f.result() for f in fs]
+    with ThreadPoolExecutor(4) as ex:
+        for f in [ex.submit(j) for j in (steel, wind, flesh, voice, misc, ambience, music)]: f.result()

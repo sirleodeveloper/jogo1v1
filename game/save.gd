@@ -4,6 +4,10 @@ extends RefCounted
 const Arsenal = preload("res://sim/arsenal.gd")
 const PATH := "user://save.json"
 
+const OLD_DEFAULTS := [{"sex": "male", "skin": 1, "hair": "medium", "hair_color": 1, "beard": "stubble", "top": "gambeson", "top_color": 0, "inner_color": 6, "bottom": "slim", "bottom_color": 7,
+	"shoes": "boots", "shoes_color": 6, "head": "none", "cape": "cape", "cape_color": 2, "arms": "bracers", "extra": "none", "extra_color": 1},
+	{"hair": "short", "hair_color": 1, "skin": 1, "top": "tunic", "top_color": 0, "inner_color": 8, "bottom": "pants", "bottom_color": 4, "shoes": "shoes", "shoes_color": 6, "head": "none", "cape": "cape", "cape_color": 2, "extra": "none"}]
+
 static var data := {}
 
 
@@ -22,12 +26,22 @@ static func load_all() -> void:
 		"arena": clampi(int(raw.get("arena", 0)), 0, 4),
 		"music": clampf(float(raw.get("music", 0.7)), 0, 1),
 		"sfx": clampf(float(raw.get("sfx", 0.9)), 0, 1),
+		"res": clampf(float(raw.get("res", 1.0)), 0.55, 1.0),
 		"light": clampi(int(raw.get("light", 1)), 0, 1),
 		"vibrate": bool(raw.get("vibrate", true)),
 		"seen_help": bool(raw.get("seen_help", false)),
 		"wins": int(raw.get("wins", 0)), "losses": int(raw.get("losses", 0)),
 	}
+	if OLD_DEFAULTS.any(func(o: Dictionary) -> bool: return _same(data.look, o)): # quem nunca mexeu na roupa ganha a nova
+		data.look = Arsenal.default_look()
 	_guard_look()
+
+
+static func _same(a: Dictionary, b: Dictionary) -> bool:
+	for k in b:
+		if str(a.get(k)).trim_suffix(".0") != str(b[k]):
+			return false
+	return true
 
 
 static func _guard_look() -> void:

@@ -12,11 +12,12 @@ const Bars = preload("res://ui/bars.gd")
 const Touch = preload("res://ui/touch.gd")
 const Hud = preload("res://ui/hud.gd")
 const Arena = preload("res://view/arena.gd")
-const Mats = preload("res://view/mats.gd")
+const Pace = preload("res://game/pace.gd")
 const Rig = preload("res://view/fighter_rig.gd")
 const SwordMesh = preload("res://view/sword_mesh.gd")
 const DuelView = preload("res://view/duel_view.gd")
 
+const STAGE := "lirios" ## lugar do menu
 const NAMES := ["Iara", "Caio", "Noa", "Rui", "Lia", "Davi", "Zuri", "Téo", "Maia", "Otto", "Inês", "Kenzo"]
 
 var audio: Node
@@ -32,12 +33,14 @@ var paused := false
 var cam_to := {"pos": Vector3(0, 1.3, 5.2), "look": Vector3(0, 1.0, 0)}
 var cam_look := Vector3(0, 1.0, 0)
 var fade: ColorRect
+var pace: Pace
 
 
 func _ready() -> void:
 	randomize()
 	Save.load_all()
-	Mats.full = Save.data.light == 1
+	pace = Pace.new()
+	add_child(pace)
 	audio = Audio.new()
 	add_child(audio)
 	add_child(layer)
@@ -45,7 +48,7 @@ func _ready() -> void:
 	fl.layer = 10
 	add_child(fl)
 	fade = ColorRect.new()
-	fade.color = Color(0.11, 0.09, 0.10)
+	fade.color = Color(0.045, 0.043, 0.048)
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fl.add_child(fade)
@@ -78,10 +81,13 @@ func _open() -> void:
 
 func _cut(cb: Callable) -> void:
 	var t := create_tween()
-	t.tween_property(fade, "color:a", 1.0, 0.18)
-	t.tween_callback(cb)
-	t.tween_interval(0.05)
-	t.tween_property(fade, "color:a", 0.0, 0.30)
+	t.tween_property(fade, "color:a", 1.0, 0.22)
+	await t.finished
+	cb.call()
+	# espera o lugar novo assentar atrás do escuro: carregar e preparar materiais não vira tranco na luta
+	for i in 8:
+		await get_tree().process_frame
+	_open()
 
 
 func _notification(w: int) -> void:
@@ -118,6 +124,20 @@ func _clear_ui(name: String) -> void:
 	ui.theme = Kit.theme()
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(ui)
+	if name != "duel":
+		var g := GradientTexture2D.new()
+		g.gradient = Gradient.new()
+		g.gradient.colors = PackedColorArray([Color(0.03, 0.03, 0.04, 0.80), Color(0.03, 0.03, 0.04, 0.0)])
+		g.width = 256
+		g.height = 4
+		var veil := TextureRect.new()
+		veil.texture = g
+		veil.anchor_right = 0.72
+		veil.anchor_bottom = 1.0
+		veil.stretch_mode = TextureRect.STRETCH_SCALE
+		veil.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ui.add_child(veil)
 
 
 func _clear_world() -> void:
@@ -145,7 +165,7 @@ func _stage() -> void:
 		add_child(world)
 		var ar := Arena.new()
 		world.add_child(ar)
-		ar.build("vila")
+		ar.build(STAGE)
 		var cam := Camera3D.new()
 		cam.fov = 34
 		cam.position = cam_to.pos
@@ -156,27 +176,12 @@ func _stage() -> void:
 		rig.calm = true
 		var turn := Node3D.new()
 		world.add_child(turn)
-		turn.position = Vector3(20, 1.4, 0)
-		# lâmpada da bancada, para a tela da espada
-		var bench := SpotLight3D.new()
-		bench.position = Vector3(18.7, 3.4, 2.6)
-		bench.spot_range = 9.0
-		bench.spot_angle = 55.0
-		bench.light_color = Color("ffd9ac")
-		bench.light_energy = 4.5
-		world.add_child(bench)
-		bench.look_at(Vector3(20, 1.3, 0))
-		# contraluz: a lâmina gira e nunca fica toda no escuro
-		var back := OmniLight3D.new()
-		back.position = Vector3(20.6, 2.2, 2.4)
-		back.omni_range = 5.0
-		back.light_color = Color("d6e0f0")
-		back.light_energy = 2.4
-		world.add_child(back)
+		turn.position = Vector3(0, 1.4, 2)
+		turn.visible = false
 		stage = {"rig": rig, "cam": cam, "turn": turn, "o": Sim.Fighter.new(), "yaw": 0.25, "auto": true, "arena": ar}
 		_refresh_rig()
 	audio.set_music("music_menu")
-	audio.set_ambience("amb_vila")
+	audio.set_ambience("amb_" + STAGE)
 	audio.refresh()
 
 
@@ -221,13 +226,14 @@ func _show(pos: Vector3, look: Vector3, yaw: float, x := 1.25, calm := true) -> 
 	stage.rig.feet_ready = false
 	stage.rig.calm = calm
 	stage.o.state = Sim.St.IDLE
+	stage.turn.visible = false
 
 
 func _header(title: String, sub := "") -> void:
 	var v := VBoxContainer.new()
 	v.position = Vector2(40 + inset, 22)
 	v.add_theme_constant_override("separation", -4)
-	v.add_child(Kit.label(title, 52, Kit.CREAM, true))
+	v.add_child(Kit.label(title, 44, Kit.CREAM, true))
 	if sub != "":
 		var l := Kit.label(sub, 19, Kit.CREAM)
 		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
@@ -263,7 +269,7 @@ func menu() -> void:
 	v.position = Vector2(56 + inset, 40)
 	v.add_theme_constant_override("separation", 9)
 	ui.add_child(v)
-	var t := Kit.label("Um Golpe", 104, Kit.CREAM, true)
+	var t := Kit.label("Um Golpe", 88, Kit.CREAM, true)
 	v.add_child(t)
 	var s := Kit.label("Sem barra de vida. Quem acerta primeiro decide.", 21)
 	s.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
@@ -312,11 +318,11 @@ func help() -> void:
 		["Esquivar", "Para trás: recuo. Para a frente: avanço. Para cima ou para baixo: passo para o lado, que escapa do corte alto e da estocada, mas não do corte lateral."],
 		["Fintar", "Aperte bloquear logo depois de atacar para desistir do golpe."],
 		["Fôlego", "Cansado, você anda e golpeia mais devagar. Abaixo da marca na barra, só dá para fazer uma ação por vez."],
-		["Ferimento", "Golpe forte ou bem colocado mata na hora. Golpe fraco fere braço ou perna; o segundo sempre decide."],
+		["Ferimento", "Golpe forte ou bem colocado mata na hora. O fraco corta: braço cortado bate mais devagar e mais fraco; perna cortada manca. Quem sangra perde fôlego aos poucos. O segundo golpe sempre decide."],
 	]:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 18)
-		var a := Kit.label(r[0], 25, Kit.ACCENT, true)
+		var a := Kit.label(r[0], 22, Kit.BLOOD, true)
 		a.custom_minimum_size.x = 215
 		a.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		var b := Kit.label(r[1], 20)
@@ -343,13 +349,14 @@ func options() -> void:
 	v.add_child(Kit.stepper("Vibração", func() -> String: return "Ligada" if Save.data.vibrate else "Desligada", func(_d: int) -> void:
 		Save.data.vibrate = not Save.data.vibrate
 		_tap()))
-	v.add_child(Kit.stepper("Luz", func() -> String: return "Completa" if Save.data.light else "Leve", func(_d: int) -> void:
+	v.add_child(Kit.stepper("Imagem", func() -> String: return "Automática" if Save.data.light else "Leve", func(_d: int) -> void:
 		Save.data.light = 1 - Save.data.light
-		Mats.full = Save.data.light == 1
-		stage.arena.set_full(Mats.full)
+		Save.data.res = 1.0
+		pace.auto = 1.0
+		pace.apply()
 		_tap()))
 	v.add_child(Kit.label("Vitórias %d   Derrotas %d" % [Save.data.wins, Save.data.losses], 20, Kit.DIM))
-	var c := Kit.label("Versão %s. Arte, sons e código feitos com apoio de IA. Base dos corpos: MakeHuman (CC0). Letras: Caveat Brush e Nunito Sans (OFL)." % version_name(), 17, Kit.DIM)
+	var c := Kit.label("Versão %s. Arte, sons e código feitos com apoio de IA. Corpos: MakeHuman (CC0). Sons gravados: OpenGameArt, Kenney e Freesound (CC0); tambor de whatsanickname4u (CC BY 3.0). Letras: Shippori Mincho e Alegreya Sans (OFL)." % version_name(), 18, Kit.DIM)
 	c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	c.custom_minimum_size.x = 470
 	v.add_child(c)
@@ -367,8 +374,8 @@ func forge() -> void:
 	_stage()
 	_header("Espada", "Leve corre mais. Pesada mata mais fácil.")
 	_refresh_sword()
-	stage.turn.position = Vector3(20, 1.4, 0)
-	_show(Vector3(19.72, 1.45, 2.35), Vector3(19.72, 1.30, 0), 0.0, 1.25)
+	_show(Vector3(-0.28, 1.45, 4.35), Vector3(-0.28, 1.30, 2), 0.0, 9.0)
+	stage.turn.visible = true
 	var s: Dictionary = Save.data.sword
 	var bars := Bars.new()
 	var desc := Kit.label("", 19)
@@ -432,10 +439,10 @@ func style_screen() -> void:
 	var paint := func() -> void:
 		for i in 4:
 			var on: bool = Arsenal.STYLE_ORDER[i] == Save.data.style
-			btns[i].add_theme_stylebox_override("normal", Kit.box(Kit.ACCENT if on else Color(0.2, 0.15, 0.17, 0.85), 0.0, 12, 8))
-			btns[i].add_theme_stylebox_override("hover", Kit.box(Kit.ACCENT if on else Color(0.26, 0.2, 0.22, 0.9), 0.0, 12, 8))
+			btns[i].add_theme_stylebox_override("normal", Kit.box(Kit.ACCENT if on else Color(0.10, 0.095, 0.105, 0.85), 0.0, 12, 8))
+			btns[i].add_theme_stylebox_override("hover", Kit.box(Kit.ACCENT if on else Color(0.16, 0.15, 0.16, 0.9), 0.0, 12, 8))
 			for l in btns[i].get_child(0).get_children():
-				l.add_theme_color_override("font_color", Color("2a1614") if on else Kit.CREAM)
+				l.add_theme_color_override("font_color", Kit.CREAM)
 		bars.set_rows(Arsenal.bars(Arsenal.stats(Save.data.sword, Save.data.style)))
 	for id in Arsenal.STYLE_ORDER:
 		var st: Dictionary = Arsenal.STYLES[id]
@@ -450,7 +457,7 @@ func style_screen() -> void:
 		c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(c)
-		c.add_child(Kit.label(st.name, 29, Kit.CREAM, true))
+		c.add_child(Kit.label(st.name, 25, Kit.CREAM, true))
 		var d := Kit.label(st.desc, 17)
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		c.add_child(d)
@@ -550,6 +557,8 @@ static func _random_look() -> Dictionary:
 		l.bottom = ["hakama", "pants"].pick_random()
 		l.arms = ["none", "bracers"].pick_random()
 		l.head = ["none", "headband"].pick_random()
+		if randf() < 0.35:
+			l.head = "kasa"
 	elif l.bottom == "hakama":
 		l.bottom = "slim"
 	if l.top == "plate" and l.bottom == "wraps":
@@ -586,7 +595,7 @@ func quick() -> void:
 
 
 func training() -> void:
-	fight({"mode": "training", "rival": random_build(), "name": "Parceiro", "level": 1, "arena": "vila"})
+	fight({"mode": "training", "rival": random_build(), "name": "Parceiro", "level": 1, "arena": "colina"})
 
 
 func journey() -> void:
@@ -652,8 +661,8 @@ func _fight_now(s: Dictionary) -> void:
 	duel.finished.connect(_result)
 	world.add_child(duel)
 	duel.start(Save.build(), s.rival, s.arena, s.level, s.mode == "training", randi())
-	audio.set_music("music_duel_a" if not s.arena in ["castelo", "ruinas"] else "music_duel_b")
-	audio.set_ambience("amb_" + s.arena)
+	audio.set_music("") # na luta só se ouve a luta
+	audio.set_ambience("amb_" + s.arena, 0.55)
 	audio.refresh()
 	var b := _btn("II", func() -> void: _pause(true), false, 64)
 	b.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -682,7 +691,7 @@ func _fight_now(s: Dictionary) -> void:
 		l.offset_right = 500
 		l.offset_top = -96
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_color_override("font_outline_color", Color(0.12, 0.08, 0.1, 0.85))
+		l.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.04, 0.85))
 		l.add_theme_constant_override("outline_size", 9)
 		ui.add_child(l)
 		var tw := l.create_tween()
@@ -711,7 +720,7 @@ func _pause(on: bool) -> void:
 
 func _overlay(title: String, sub := "") -> Control:
 	var c := ColorRect.new()
-	c.color = Color(0.09, 0.06, 0.08, 0.55)
+	c.color = Color(0.02, 0.02, 0.03, 0.62)
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.add_child(c)
 	var m := CenterContainer.new()
@@ -720,7 +729,7 @@ func _overlay(title: String, sub := "") -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
 	m.add_child(v)
-	var l := Kit.label(title, 84, Kit.CREAM, true)
+	var l := Kit.label(title, 66, Kit.CREAM, true)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
 	if sub != "":

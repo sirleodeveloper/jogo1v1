@@ -3,17 +3,25 @@ extends Node
 
 const Save = preload("res://game/save.gd")
 
+const KINDS := {"clang": 6, "block": 4, "parry": 3, "whoosh_0": 3, "whoosh_1": 3, "whoosh_2": 3, "dodge": 3, "step": 4, "hit": 3, "fatal": 3, "knee": 3, "body": 3, "effort": 4, "hurt": 4, "death": 3}
+
+var bank := {} ## tudo carregado na abertura: nada lê o disco no meio da luta
+var last := {}
 var pool: Array[AudioStreamPlayer] = []
 var next := 0
 var music := AudioStreamPlayer.new()
 var amb := AudioStreamPlayer.new()
 var cur_music := ""
 var cur_amb := ""
+var amb_v := 0.30
 
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
-	for i in 12:
+	for f in ResourceLoader.list_directory("res://assets/audio"):
+		if f.ends_with(".ogg") and not f.begins_with("amb_") and not f.begins_with("music_"):
+			bank[f.get_basename()] = load("res://assets/audio/" + f)
+	for i in 16:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		pool.append(p)
@@ -21,16 +29,19 @@ func _ready() -> void:
 	add_child(amb)
 
 
-func play(id: String, vol := 1.0, pitch := 1.0, variants := 0) -> void:
+func play(id: String, vol := 1.0, pitch := 1.0) -> void:
 	if Save.data.sfx <= 0.0:
 		return
-	if variants > 0:
-		id = "%s_%d" % [id, randi() % variants]
+	if KINDS.has(id): # nunca a mesma gravação duas vezes seguidas
+		var n: int = KINDS[id]
+		var k: int = (int(last.get(id, 0)) + 1 + randi() % (n - 1)) % n
+		last[id] = k
+		id = "%s_%d" % [id, k]
 	var p := pool[next]
 	next = (next + 1) % pool.size()
-	p.stream = load("res://assets/audio/%s.ogg" % id)
+	p.stream = bank.get(id)
 	p.volume_db = linear_to_db(vol * Save.data.sfx)
-	p.pitch_scale = pitch * randf_range(0.96, 1.04)
+	p.pitch_scale = pitch * randf_range(0.95, 1.05)
 	p.play()
 
 
@@ -51,16 +62,13 @@ func set_music(id: String) -> void:
 		_loop(music, id, Save.data.music * 0.6)
 
 
-func set_ambience(id: String) -> void:
+func set_ambience(id: String, v := 0.30) -> void:
+	amb_v = v
 	if id != cur_amb:
 		cur_amb = id
-		_loop(amb, id, Save.data.sfx * 0.30)
-
-
-func duck(k: float) -> void:
-	music.volume_db = linear_to_db(maxf(0.0001, Save.data.music * 0.6 * k))
+		_loop(amb, id, Save.data.sfx * amb_v)
 
 
 func refresh() -> void:
-	duck(1.0)
-	amb.volume_db = linear_to_db(maxf(0.0001, Save.data.sfx * 0.30))
+	music.volume_db = linear_to_db(maxf(0.0001, Save.data.music * 0.6))
+	amb.volume_db = linear_to_db(maxf(0.0001, Save.data.sfx * amb_v))

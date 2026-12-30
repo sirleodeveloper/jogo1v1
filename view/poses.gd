@@ -99,7 +99,7 @@ const ATK := {
 const RHYTHM := {
 	"curta": {"start": 0.72, "pow": 1.8, "follow": 0.26, "step": {"over": 0.14, "side": 0.09, "thrust": 0.26, "low": 0.14}, "drag": 0.05, "sway": 0.011, "pace": 2.3, "settle": 1.10},
 	"curva": {"start": 0.64, "pow": 1.9, "follow": 0.42, "step": {"over": 0.15, "side": 0.12, "thrust": 0.28, "low": 0.16}, "drag": 0.08, "sway": 0.015, "pace": 1.9, "settle": 1.0},
-	"ponta": {"start": 0.74, "pow": 1.6, "follow": 0.20, "step": {"over": 0.18, "side": 0.16, "thrust": 0.46, "low": 0.20}, "drag": 0.03, "sway": 0.009, "pace": 2.8, "settle": 1.15},
+	"ponta": {"start": 0.64, "pow": 1.8, "follow": 0.20, "step": {"over": 0.18, "side": 0.16, "thrust": 0.46, "low": 0.20}, "drag": 0.03, "sway": 0.009, "pace": 2.8, "settle": 1.15},
 	"duas": {"start": 0.60, "pow": 2.2, "follow": 0.38, "step": {"over": 0.22, "side": 0.17, "thrust": 0.30, "low": 0.20}, "drag": 0.16, "sway": 0.013, "pace": 1.4, "settle": 0.85},
 }
 
@@ -135,13 +135,62 @@ const DODGE := {
 const VICTORY := {"hip": Vector3(0, -0.01, 0), "hr": Vector3(0, 0.25, 0), "ch": Vector3(0.0, 0.25, 0), "h": Vector3(-0.40, 0.86, 0.16), "b": Vector3(-0.25, -0.76, 0.40), "e": Vector3(0, -0.4, -1), "o": Vector3(0.30, 0.86, 0.06), "two": 0.0}
 const REST := {"hip": Vector3(0, -0.01, 0), "hr": Vector3(0, 0.10, 0), "ch": Vector3(0.0, 0.10, 0), "fl": Vector3(0.12, 0, -0.04), "fr": Vector3(-0.12, 0, 0.06), "yl": 0.35, "yr": -0.25, "h": Vector3(-0.36, 0.84, 0.16), "b": Vector3(-0.16, -0.70, 0.62), "e": Vector3(0, -0.6, -0.8), "o": Vector3(0.33, 0.84, 0.06), "two": 0.0}
 
-## quedas: ajoelha, tomba. fl/fr aqui são relativos ao corpo e valem mesmo com o pé no ar
-const DEATH_FWD := [
-	{"hip": Vector3(0, -0.46, 0.02), "hr": Vector3(0.15, 0.15, 0), "ch": Vector3(0.55, 0.2, 0.1), "fl": Vector3(0.14, 0.02, -0.34), "fr": Vector3(-0.13, 0.02, -0.30), "o": Vector3(0.12, 0.92, 0.28), "h": Vector3(-0.36, 0.55, 0.28)},
-	{"hip": Vector3(0.0, -0.81, 0.10), "hr": Vector3(1.45, 0.10, 0.06), "ch": Vector3(1.52, 0.16, 0.05), "fl": Vector3(0.16, 0.06, -0.74), "fr": Vector3(-0.13, 0.05, -0.70), "o": Vector3(0.34, 0.08, 0.86), "h": Vector3(-0.42, 0.07, 0.62)}]
-const DEATH_BACK := [
-	{"hip": Vector3(0, -0.34, -0.24), "hr": Vector3(-0.30, -0.2, 0), "ch": Vector3(-0.35, -0.3, 0.1), "fl": Vector3(0.14, 0.0, 0.22), "fr": Vector3(-0.14, 0.0, 0.10), "o": Vector3(0.50, 1.05, 0.0), "h": Vector3(-0.52, 1.0, 0.05)},
-	{"hip": Vector3(0.0, -0.82, -0.52), "hr": Vector3(-1.50, -0.12, 0.0), "ch": Vector3(-1.52, -0.2, 0.0), "fl": Vector3(0.20, 0.03, 0.18), "fr": Vector3(-0.18, 0.03, 0.28), "o": Vector3(0.52, 0.07, -0.90), "h": Vector3(-0.50, 0.08, -0.84)}]
+## Quedas, uma por golpe. t: quadro em que a pose chega | fall: chega acelerando, como peso solto
+## fl/fr: tornozelos (y = altura sobre o apoio) | kl/kr: para onde o joelho aponta | toe: 1 = peito do pé no chão
+## head: pescoço (soma ao peito) | drop: quadro em que a mão solta a espada | turn: o corpo cai em diagonal para a câmera
+const DEATH := {
+	# corte de cima: as pernas somem, ajoelha, fica um instante e tomba de cara
+	"over": {"drop": 26, "turn": 0.55, "keys": [
+		{"t": 9, "hip": Vector3(0, -0.12, -0.10), "hr": Vector3(0.10, 0.15, 0), "ch": Vector3(0.62, 0.25, 0.16), "head": Vector3(0.45, 0.2, 0.1), "fl": Vector3(0.14, 0, -0.10), "fr": Vector3(-0.13, 0, 0.12), "kl": Vector3(0.1, 0, 1), "kr": Vector3(-0.1, 0, 1), "toe": 0.0, "h": Vector3(-0.32, 0.80, 0.26), "o": Vector3(-0.06, 1.18, 0.24)},
+		{"t": 30, "fall": 1, "hip": Vector3(0, -0.47, -0.16), "hr": Vector3(0.10, 0.10, 0.03), "ch": Vector3(0.42, 0.16, 0.14), "head": Vector3(0.60, 0.1, 0.15), "fl": Vector3(0.15, 0.0, -0.54), "fr": Vector3(-0.15, 0.0, -0.50), "kl": Vector3(0.12, -0.3, 1), "kr": Vector3(-0.12, -0.3, 1), "toe": 1.0, "h": Vector3(-0.30, 0.50, 0.02), "o": Vector3(-0.02, 0.92, 0.12)},
+		{"t": 56, "hip": Vector3(0.01, -0.49, -0.14), "hr": Vector3(0.14, 0.12, 0.05), "ch": Vector3(0.56, 0.18, 0.18), "head": Vector3(0.62, 0.1, 0.2), "fl": Vector3(0.15, 0.0, -0.54), "fr": Vector3(-0.15, 0.0, -0.50), "kl": Vector3(0.12, -0.3, 1), "kr": Vector3(-0.12, -0.3, 1), "toe": 1.0, "h": Vector3(-0.29, 0.38, 0.08), "o": Vector3(0.12, 0.62, 0.14)},
+		{"t": 80, "fall": 1, "hip": Vector3(0.02, -0.80, 0.16), "hr": Vector3(1.40, 0.14, 0.14), "ch": Vector3(1.50, 0.22, 0.20), "head": Vector3(0.05, 0.75, 0.0), "fl": Vector3(0.17, 0.02, -0.62), "fr": Vector3(-0.15, 0.02, -0.52), "kl": Vector3(0.35, -1, 0.3), "kr": Vector3(-0.35, -1, 0.3), "toe": 1.0, "h": Vector3(-0.60, 0.04, 0.50), "o": Vector3(0.40, 0.05, 1.06)},
+		{"t": 96, "hip": Vector3(0.02, -0.82, 0.17), "hr": Vector3(1.46, 0.14, 0.12), "ch": Vector3(1.55, 0.22, 0.17), "head": Vector3(0.05, 0.80, 0.0), "fl": Vector3(0.19, 0.0, -0.64), "fr": Vector3(-0.17, 0.0, -0.56), "kl": Vector3(0.4, -1, 0.3), "kr": Vector3(-0.4, -1, 0.3), "toe": 1.0, "h": Vector3(-0.66, 0.03, 0.46), "o": Vector3(0.42, 0.03, 1.10)}]},
+	# corte lateral: o tronco é levado, a mão vai à barriga, um joelho, e deita de lado
+	"side": {"drop": 34, "turn": 0.35, "keys": [
+		{"t": 9, "hip": Vector3(0.04, -0.12, -0.16), "hr": Vector3(0.05, -0.35, 0), "ch": Vector3(0.36, -0.75, 0.30), "head": Vector3(0.25, -0.2, 0.15), "fl": Vector3(0.18, 0, -0.24), "fr": Vector3(-0.12, 0, 0.10), "kl": Vector3(0.2, 0, 1), "kr": Vector3(-0.1, 0, 1), "toe": 0.0, "h": Vector3(-0.44, 0.92, 0.10), "o": Vector3(0.00, 1.02, 0.22)},
+		{"t": 32, "fall": 1, "hip": Vector3(0.02, -0.44, -0.20), "hr": Vector3(0.12, -0.10, 0.04), "ch": Vector3(0.66, -0.28, 0.20), "head": Vector3(0.40, 0.0, 0.1), "fl": Vector3(0.17, 0, 0.18), "fr": Vector3(-0.14, 0, -0.58), "kl": Vector3(0.3, 0.2, 1), "kr": Vector3(-0.1, -0.3, 1), "toe": 0.6, "h": Vector3(-0.34, 0.42, 0.22), "o": Vector3(-0.04, 0.76, 0.12)},
+		{"t": 58, "hip": Vector3(0.02, -0.47, -0.20), "hr": Vector3(0.16, -0.12, 0.10), "ch": Vector3(0.84, -0.30, 0.26), "head": Vector3(0.50, 0.0, 0.1), "fl": Vector3(0.19, 0, 0.14), "fr": Vector3(-0.14, 0, -0.58), "kl": Vector3(0.4, 0.2, 1), "kr": Vector3(-0.1, -0.3, 1), "toe": 0.6, "h": Vector3(-0.30, 0.08, 0.30), "o": Vector3(-0.04, 0.68, 0.14)},
+		{"t": 82, "fall": 1, "hip": Vector3(-0.10, -0.79, -0.06), "hr": Vector3(1.10, -0.20, 1.10), "ch": Vector3(1.20, -0.20, 1.05), "head": Vector3(0.30, 0.0, 0.2), "fl": Vector3(-0.12, 0.05, -0.42), "fr": Vector3(-0.16, 0.0, -0.66), "kl": Vector3(-0.5, 0.2, 1), "kr": Vector3(-0.4, -0.2, 1), "toe": 0.9, "h": Vector3(-0.36, 0.04, 0.62), "o": Vector3(-0.12, 0.14, 0.24)},
+		{"t": 100, "hip": Vector3(-0.10, -0.80, -0.06), "hr": Vector3(1.16, -0.22, 1.18), "ch": Vector3(1.28, -0.22, 1.12), "head": Vector3(0.35, 0.0, 0.25), "fl": Vector3(-0.10, 0.04, -0.40), "fr": Vector3(-0.16, 0.0, -0.64), "kl": Vector3(-0.5, 0.1, 1), "kr": Vector3(-0.4, -0.2, 1), "toe": 0.9, "h": Vector3(-0.38, 0.03, 0.60), "o": Vector3(-0.20, 0.05, 0.40)}]},
+	# estocada: dobra em cima do ferro, recua sem chão, senta e se deita de costas
+	"thrust": {"drop": 30, "turn": -0.45, "keys": [
+		{"t": 8, "hip": Vector3(0, -0.10, -0.22), "hr": Vector3(0.12, 0.10, 0), "ch": Vector3(0.74, 0.12, 0.0), "head": Vector3(0.30, 0, 0), "fl": Vector3(0.13, 0, -0.14), "fr": Vector3(-0.13, 0, 0.16), "kl": Vector3(0.1, 0, 1), "kr": Vector3(-0.1, 0, 1), "toe": 0.0, "h": Vector3(-0.22, 0.90, 0.36), "o": Vector3(0.03, 0.98, 0.22)},
+		{"t": 26, "hip": Vector3(0, -0.20, -0.42), "hr": Vector3(0.02, 0.06, 0), "ch": Vector3(0.40, 0.10, 0.05), "head": Vector3(0.45, 0, 0), "fl": Vector3(0.14, 0, -0.52), "fr": Vector3(-0.13, 0, -0.16), "kl": Vector3(0.2, 0, 1), "kr": Vector3(-0.2, 0, 1), "toe": 0.0, "h": Vector3(-0.30, 0.78, -0.14), "o": Vector3(0.03, 0.94, -0.16)},
+		{"t": 46, "fall": 1, "hip": Vector3(0, -0.80, -0.66), "hr": Vector3(-0.35, 0.05, 0), "ch": Vector3(0.05, 0.08, 0.05), "head": Vector3(0.55, 0, 0), "fl": Vector3(0.18, 0, -0.10), "fr": Vector3(-0.17, 0, 0.04), "kl": Vector3(0.35, 1, 0.5), "kr": Vector3(-0.3, 1, 0.5), "toe": 0.0, "h": Vector3(-0.34, 0.05, -0.96), "o": Vector3(0.05, 0.34, -0.50)},
+		{"t": 64, "hip": Vector3(0, -0.81, -0.66), "hr": Vector3(-0.60, 0.05, 0), "ch": Vector3(-0.45, 0.08, 0.08), "head": Vector3(0.60, 0.1, 0), "fl": Vector3(0.18, 0, -0.10), "fr": Vector3(-0.18, 0, 0.08), "kl": Vector3(0.45, 1, 0.5), "kr": Vector3(-0.4, 1, 0.5), "toe": 0.0, "h": Vector3(-0.42, 0.04, -1.04), "o": Vector3(0.04, 0.32, -0.64)},
+		{"t": 84, "fall": 1, "hip": Vector3(0, -0.82, -0.64), "hr": Vector3(-1.45, 0.05, 0), "ch": Vector3(-1.52, 0.08, 0.02), "head": Vector3(0.12, 0.5, 0), "fl": Vector3(0.22, 0, 0.02), "fr": Vector3(-0.18, 0, 0.16), "kl": Vector3(0.8, 0.8, 0.2), "kr": Vector3(-0.3, 1, 0.2), "toe": 0.1, "h": Vector3(-0.52, 0.03, -1.10), "o": Vector3(0.02, 0.27, -0.86)},
+		{"t": 108, "hip": Vector3(0, -0.82, -0.64), "hr": Vector3(-1.48, 0.05, 0), "ch": Vector3(-1.55, 0.08, 0.02), "head": Vector3(0.05, 0.75, 0), "fl": Vector3(0.24, 0, 0.12), "fr": Vector3(-0.20, 0, 0.18), "kl": Vector3(1, 0.35, 0.1), "kr": Vector3(-0.8, 0.6, 0.1), "toe": 0.3, "h": Vector3(-0.54, 0.02, -1.08), "o": Vector3(0.40, 0.03, -0.98)}]},
+	# corte nas pernas: a perna falha, cai sobre a mão, tenta se segurar e desaba
+	"low": {"drop": 20, "turn": 0.60, "keys": [
+		{"t": 8, "hip": Vector3(-0.05, -0.26, -0.04), "hr": Vector3(0.15, 0.20, -0.16), "ch": Vector3(0.62, 0.20, -0.12), "head": Vector3(-0.1, 0, 0), "fl": Vector3(0.15, 0, 0.12), "fr": Vector3(-0.17, 0, -0.30), "kl": Vector3(0.2, 0, 1), "kr": Vector3(-0.1, 0, 1), "toe": 0.0, "h": Vector3(-0.42, 0.72, 0.34), "o": Vector3(0.10, 0.76, 0.34)},
+		{"t": 26, "fall": 1, "hip": Vector3(-0.03, -0.50, -0.12), "hr": Vector3(0.62, 0.12, -0.06), "ch": Vector3(1.02, 0.12, -0.10), "head": Vector3(-0.35, 0, 0), "fl": Vector3(0.16, 0.0, -0.52), "fr": Vector3(-0.17, 0.0, -0.58), "kl": Vector3(0.12, -0.3, 1), "kr": Vector3(-0.12, -0.3, 1), "toe": 1.0, "h": Vector3(-0.28, 0.03, 0.52), "o": Vector3(0.24, 0.03, 0.56)},
+		{"t": 58, "hip": Vector3(-0.02, -0.50, -0.08), "hr": Vector3(0.66, 0.12, -0.04), "ch": Vector3(1.10, 0.16, -0.12), "head": Vector3(0.35, 0, 0), "fl": Vector3(0.16, 0.0, -0.50), "fr": Vector3(-0.17, 0.0, -0.56), "kl": Vector3(0.12, -0.3, 1), "kr": Vector3(-0.12, -0.3, 1), "toe": 1.0, "h": Vector3(-0.28, 0.03, 0.54), "o": Vector3(0.24, 0.03, 0.56)},
+		{"t": 78, "fall": 1, "hip": Vector3(0, -0.80, 0.14), "hr": Vector3(1.42, 0.05, -0.12), "ch": Vector3(1.52, 0.05, -0.16), "head": Vector3(0.05, -0.7, 0), "fl": Vector3(0.16, 0.0, -0.60), "fr": Vector3(-0.20, 0.02, -0.52), "kl": Vector3(0.35, -1, 0.3), "kr": Vector3(-0.45, -1, 0.3), "toe": 1.0, "h": Vector3(-0.48, 0.03, 0.98), "o": Vector3(0.58, 0.03, 0.52)},
+		{"t": 96, "hip": Vector3(0, -0.82, 0.15), "hr": Vector3(1.47, 0.05, -0.10), "ch": Vector3(1.56, 0.05, -0.13), "head": Vector3(0.05, -0.75, 0), "fl": Vector3(0.18, 0.0, -0.62), "fr": Vector3(-0.23, 0.0, -0.54), "kl": Vector3(0.4, -1, 0.3), "kr": Vector3(-0.6, -1, 0.3), "toe": 1.0, "h": Vector3(-0.50, 0.02, 1.00), "o": Vector3(0.62, 0.02, 0.46)}]},
+}
+
+
+## Pose da queda no quadro t. A primeira parte sai da pose em que a pessoa estava.
+static func death(kind: String, t: float) -> Dictionary:
+	var ks: Array = DEATH[kind].keys
+	if t >= ks[-1].t:
+		return ks[-1]
+	var i := 0
+	while t >= ks[i].t:
+		i += 1
+	var b: Dictionary = ks[i]
+	if i == 0:
+		return b
+	var a: Dictionary = ks[i - 1]
+	var q: float = (t - a.t) / (b.t - a.t)
+	q = pow(q, 2.1) if b.has("fall") else q * q * (3.0 - 2.0 * q)
+	var o := {}
+	for k in b:
+		if a.has(k):
+			o[k] = lerp(a[k], b[k], q)
+	return o
+
 
 const SHOULDER := Vector3(-0.10, 1.36, 0.02)
 

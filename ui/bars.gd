@@ -33,8 +33,8 @@ func _draw() -> void:
 		var v: float = shown[x[0]]
 		draw_colored_polygon(_stroke(Vector2(140, y + 8), w), Color(0, 0, 0, 0.35))
 		if v > 0.01:
-			draw_colored_polygon(_stroke(Vector2(140, y + 8), w * v), Kit.ACCENT.lerp(Color("f3cf7a"), v))
+			draw_colored_polygon(_stroke(Vector2(140, y + 8), w * v), Kit.ACCENT.lerp(Kit.CREAM, v * 0.55))
 		y += 34.0
 
 func _stroke(p: Vector2, w: float) -> PackedVector2Array:
-	return PackedVector2Array([p + Vector2(0, 3), p + Vector2(w * 0.3, 0), p + Vector2(w, 2), p + Vector2(w - 4, 14), p + Vector2(w * 0.5, 16), p + Vector2(3, 14)])
+	return PackedVector2Array([p + Vector2(0, 5), p + Vector2(w, 5), p + Vector2(w, 11), p + Vector2(0, 11)])
