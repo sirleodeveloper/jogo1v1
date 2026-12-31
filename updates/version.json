@@ -1,9 +1,9 @@
 {
- "build": 16,
- "name": "realista 0.13",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-16.pck",
- "sha256": "08c2c0824571255d4210f0419810215e3c4b908a4c880a109ae5db94a3ae1db5",
- "size": 97340400,
+ "build": 17,
+ "name": "realista 0.14",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-17.pck",
+ "sha256": "3e38a6979a07bc9b08d73d762dd2f743e31ed801b50f93d715f6dcf5234350e1",
+ "size": 101723556,
  "min_apk": 14,
- "notes": "Oito pessoas novas e qualquer cor de pele. Quatro mapas novos: deserto, savana, fiorde e castelo. Cabelos, barbas e bordas sem serrilhado, plantas e fundos em alta definição. Torii só no mapa da água. Traje samurai removido."
+ "notes": "Personagens refeitos para combinar com o cenário: pele real, roupa amassada e gasta, poeira do lugar, mesma luz do mapa. Guarda e vitória menos duras. Imagem mais leve no Alto."
 }
