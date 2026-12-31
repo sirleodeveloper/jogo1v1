@@ -1,9 +1,9 @@
 {
- "build": 12,
- "name": "realista 0.10",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-12.pck",
- "sha256": "e90b00b8928fa241ac6c77db58061f5e0fa5fd63a5e23bf124ad29413a3d6975",
- "size": 32948380,
+ "build": 13,
+ "name": "realista 0.11",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-13.pck",
+ "sha256": "c764d5122043c7e8795c52e687f07f34ec8514b10ad85025b0e16b95e2cbe61c",
+ "size": 72979408,
  "min_apk": 11,
- "notes": "Luta dentro da vegetação, mata alta e chuva refeitas, vento em ondas, sangue e fagulhas novos, sons do chão"
+ "notes": "ONE HIT FINISH: menu novo, personalização de corpo, roupa, cabelo, barba e espada, chuva e sons refeitos, roupa sem travar, lâmina no lado certo"
 }
