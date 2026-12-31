@@ -3,7 +3,7 @@
 **Frase do jogo:** duelo de espadas 1v1 em que quase todo golpe limpo decide, e a espada que você monta muda o jeito de lutar.
 
 **Loop principal**
-1. Monte a espada, escolha o estilo e a aparência.
+1. Escolha a pessoa, vista-a e monte a espada.
 2. Lute melhor de três contra o robô: andar livre em volta do rival, medir distância, atacar em 4 direções, bloquear, aparar, esquivar, cuidar do fôlego.
 3. Aprenda com o resultado, ajuste a espada e tente de novo.
 
@@ -11,7 +11,7 @@
 - Sem barra de vida. Cada golpe tem uma gravidade: força da espada x tipo de golpe x momento. De 100% para cima é fatal.
 - Abaixo disso corta o braço (ataque mais lento e mais fraco, bloqueio custa mais) ou a perna (manca, esquiva e investe menos). Quem sangra perde fôlego máximo até 55. O segundo ferimento sempre decide.
 - Contra-ataque e abertura aumentam a gravidade. Aos 40 s começa a morte súbita.
-- Sem especiais, poderes ou habilidades. Estilos só mudam postura e números.
+- Sem especiais, poderes ou habilidades. No jogo realista não há estilo de luta: a espada (modelo, tamanho e peso) decide tudo.
 
 **Fases (Campanha)**
 
@@ -31,11 +31,13 @@ No treino há ainda campo de lírios, capim branco e abadia caída.
 
 **Depois:** partida online (a lógica já é determinística e separada da tela), versão PC.
 
-## Menu e personalização (realista 0.11)
+## Menu e personalização (realista 0.12)
 
 - **Itens:** Campanha (modo história, ainda vazio), Treino (nível do rival e mapa), Online (depois), Personalização, Configurações (gráfico Baixo, Médio ou Alto). O menu é a própria cena do campo, sem ninguém; o personagem só aparece na Personalização.
 - **Hora e clima:** sempre sorteados a cada luta. O jogador não escolhe em nenhum modo.
-- **Personalização:** homem ou mulher, roupa ou armadura, pele, cabelo, barba, chapéu ou elmo, máscara, tecidos com estampa, cores tingidas e gastas, e a espada (lâmina, comprimento, peso, guarda, cabo, acabamento). Só o tipo, o comprimento e o peso da espada e o estilo mudam a luta; o resto é aparência.
+- **Pessoas:** dez, cinco homens e cinco mulheres, de povos diferentes: Kenji, Tadao, Eirik, Kwame, Rodrigo, Aiko, Mei, Isolda, Zahra e Makena. Cada uma tem rosto, idade e marca próprios e chega com a sua figura. Samurai e ronin continuam, no meio de um elenco maior. Os mapas devem seguir o mesmo caminho.
+- **Arte das pessoas:** pele lisa pintada à mão, sombra avermelhada, planos do rosto marcados, sobrancelha grossa e olho delineado, cabelo em mechas esculpidas. Nada de poro de foto nem fio solto. O tom continua sério e apagado.
+- **Personalização:** pessoa, cabelo e barba com cor, traje (quimono, armadura, cota de malha, gibão, túnica, manto), cabeça, rosto, cores tingidas e gastas, e a espada (lâmina, tamanho, peso, guarda, cabo, acabamento). Só o modelo, o tamanho e o peso da espada mudam a luta.
 
 ## Estética
 

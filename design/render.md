@@ -31,7 +31,7 @@ Motor: Godot 4.7.2, renderizador `mobile` (Vulkan) no Android. Regra da casa: 60
 
 ## Pano (`real/pano.gd`, `real/shaders/pano.glsl`)
 
-A hakama e as mangas do ronin e a hakama do samurai são simuladas na placa de vídeo: grade de 40×20 pontos por peça, 120 passos por segundo, com peso, vento, dobra, costura e o corpo como obstáculo.
+As hakamas, as mangas do quimono, a calça do manto e as saias (cota, túnica, manto) são simuladas na placa de vídeo: grade de 40×20 pontos por peça, 120 passos por segundo, com peso, vento, dobra, costura e o corpo como obstáculo.
 
 - A malha guarda em que ponto da grade está cada vértice (`tools/real/gaiola.py`, gera também `assets/real/*.pano.bin`).
 - O resultado é um *desvio* da pose normal dos ossos: textura zerada = roupa como antes. Sem Vulkan, ou se o app cair duas vezes no começo (`user://pano_prova`), voltam as molas.
@@ -64,8 +64,12 @@ Para refazer: `backdrop.py` (fundos no Blender) → `fundos.py` (recortes, `fund
 
 ## Personalização (`real/visual.gd`, `real/pecas.gd`)
 - O visual é um dicionário simples, guardado em `save.gd` (`visual`). `Visual.fix()` conserta qualquer valor estranho; `Visual.build()` entrega o que o duelo e o corpo usam; `Visual.rival()` sorteia o rival pela semente.
-- Quatro corpos (`ronin`, `ronin_f`, `samurai`, `samurai_f`), cada um com todas as peças; `rig.dress(v)` só mostra, esconde e tinge. Corpo: `body.py` → `dress.py` → `gaiola.py`. Cabelos e barbas: `pelo.py`. Espadas e guardas: `espadas.py`.
-- Pacote novo de cabelo ou roupa: conferir a licença na página do pacote **e** na descrição de cada peça, e anotar em `CREDITOS.md`. Os cabelos "alpha 7" (hair03) ficaram de fora: a origem era GPL de autor desconhecido.
+- Pessoa (rosto, pescoço, mãos e olhos, uma malha só): `pessoas.py` esculpe e pinta, `mechas.py` faz cabelo e barba em mechas sólidas, `exporta.py` junta tudo em `pessoas.bin` com versões reduzidas para longe. `pecas.gd` monta no esqueleto do traje. A transparência da textura marca o couro cabeludo, que recebe a cor do cabelo.
+- Traje: `<traje>_<m|f>.glb` com `.json` e, se tiver pano solto, `.pano.bin`. `body.py` → `sim.py` → `dress.py` (`traje_japao.py`, `traje_mundo.py`) → `gaiola.py`. Chapéus, elmos e máscaras: `cabeca_<m|f>.glb` (`cabeca.py`). Cota de malha: `malha.py`. Espadas e guardas: `espadas.py`.
+- Malha com ossos montada em código não aceita `ARRAY_FLAG_COMPRESS_ATTRIBUTES`: os pontos saem voando.
+- WebP com transparência: gravar com `exact=True`, senão a cor some onde o alfa é zero.
+- A coxa debaixo da saia é encolhida em `gaiola.py`; o raio de cada perna para o pano vai em `rest.q` (`pano.glsl`).
+- Pacote novo de cabelo ou roupa: conferir a licença na página do pacote **e** na descrição de cada peça, e anotar em `CREDITOS.md`.
 - Olhar: `real/dev_visual.tscn` (fotos de um visual) e `real/dev_lugar.tscn ... tela=visual:traje` (telas).
 
 ## Malhas dos lutadores na origem do mundo

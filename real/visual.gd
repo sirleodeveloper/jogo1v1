@@ -9,7 +9,7 @@ const GENTE := [
 	{"id": "aiko", "sx": "f", "name": "Aiko", "de": "Guerreira de um clã do Japão", "v": {"hair": "rabo", "hair_c": 0, "outfit": "kimono", "c_top": 12, "c_bottom": 1, "c_belt": 8, "p_bottom": 0}},
 	{"id": "eirik", "sx": "m", "name": "Eirik", "de": "Veterano dos fiordes do norte", "v": {"hair": "nordico", "hair_c": 4, "beard": "longa", "outfit": "cota"}},
 	{"id": "isolda", "sx": "f", "name": "Isolda", "de": "Escudeira das ilhas do oeste", "v": {"hair": "tranca", "hair_c": 3, "outfit": "cota", "c_top": 4, "c_belt": 10}},
-	{"id": "kwame", "sx": "m", "name": "Kwame", "de": "Guarda das caravanas de ouro", "v": {"hair": "rente", "hair_c": 0, "beard": "cavanhaque", "outfit": "tunica", "c_top": 8, "c_det": 9, "c_belt": 11}},
+	{"id": "kwame", "sx": "m", "name": "Kwame", "de": "Guarda das caravanas de ouro", "v": {"hair": "rente", "hair_c": 0, "beard": "cavanhaque", "outfit": "tunica", "c_top": 7, "c_det": 9, "c_belt": 11}},
 	{"id": "zahra", "sx": "f", "name": "Zahra", "de": "Guia das dunas do Saara", "v": {"hair": "tranca", "hair_c": 0, "outfit": "manto", "head": "turbante", "c_top": 3, "c_det": 2}},
 	{"id": "rodrigo", "sx": "m", "name": "Rodrigo", "de": "Soldado da fronteira ibérica", "v": {"hair": "espetado", "hair_c": 1, "beard": "cheia", "outfit": "gibao"}},
 	{"id": "mei", "sx": "f", "name": "Mei", "de": "Mestra de armas da China", "v": {"hair": "nuca", "hair_c": 5, "outfit": "tunica", "c_top": 2, "c_det": 7, "c_belt": 6}},

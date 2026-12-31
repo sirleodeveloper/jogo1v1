@@ -183,7 +183,7 @@ func fight() -> void:
 		_world(Visual.build(me), Visual.build(foe), cfg.place)
 		duel.audio = audio
 		var hud := Hud.new()
-		hud.names = ["Você", "Rival"]
+		hud.names = ["Você", Visual.who(foe).name]
 		hud.sim = duel.sim
 		var touch := Touch.new()
 		ui.add_child(touch)

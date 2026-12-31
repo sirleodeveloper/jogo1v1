@@ -54,15 +54,15 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798727152.0700512,
-    "seen": 1798727318.4285414,
-    "ast_hash": "69b043446207820ac4a54b8ed75eeabb",
+    "mtime": 1798735047.3685608,
+    "seen": 1798735049.7367785,
+    "ast_hash": "9dfc2f272c5bccaf0885b6fc0bab5045",
     "semantic_hash": ""
   },
   "design/brief.md": {
-    "mtime": 1798728612.058839,
-    "seen": 1798728613.4289856,
-    "ast_hash": "d172989c0304e3c86147bf1daf460d21",
+    "mtime": 1798735047.3675854,
+    "seen": 1798735049.7367795,
+    "ast_hash": "c29d60412dfb6d01b2727224b2150d12",
     "semantic_hash": ""
   },
   ".claude/settings.json": {
@@ -144,9 +144,9 @@
     "semantic_hash": ""
   },
   "tools/real/body.py": {
-    "mtime": 1798725593.667912,
-    "seen": 1798727318.428493,
-    "ast_hash": "8d57c1010810d6d7c4833c247f81fd71",
+    "mtime": 1798731981.560194,
+    "seen": 1798735049.7367208,
+    "ast_hash": "7225faca13fac4270ff7e2f08744841b",
     "semantic_hash": ""
   },
   "tools/real/bvh.py": {
@@ -174,9 +174,9 @@
     "semantic_hash": ""
   },
   "tools/real/dress.py": {
-    "mtime": 1798726340.9519284,
-    "seen": 1798727318.4285002,
-    "ast_hash": "f0d2ce9550966bb6c8d6974eecb4e677",
+    "mtime": 1798734504.5793087,
+    "seen": 1798735049.7367313,
+    "ast_hash": "43e66d15559e3aaf934a8917ca049671",
     "semantic_hash": ""
   },
   "tools/real/field.py": {
@@ -216,9 +216,9 @@
     "semantic_hash": ""
   },
   "tools/real/sim.py": {
-    "mtime": 1798725485.1613069,
-    "seen": 1798727318.4285212,
-    "ast_hash": "862acc59ac59b05874779833b26f42c8",
+    "mtime": 1798732826.7596962,
+    "seen": 1798735049.7367544,
+    "ast_hash": "27dfc06d35aa9b94c6c5d6758b5ffc87",
     "semantic_hash": ""
   },
   "tools/real/sol.py": {
@@ -240,21 +240,21 @@
     "semantic_hash": ""
   },
   "CREDITOS.md": {
-    "mtime": 1798727152.0707018,
-    "seen": 1798727318.42854,
-    "ast_hash": "ac607ab4a326d1ac4478c5df8abb4e12",
+    "mtime": 1798735047.3669052,
+    "seen": 1798735049.736777,
+    "ast_hash": "15f027914fc58c0b8fe7c86675ca9b26",
     "semantic_hash": ""
   },
   "design/render.md": {
-    "mtime": 1798729287.9106846,
-    "seen": 1798729289.339382,
-    "ast_hash": "cf7390d77fefcca54f407d7952b84ebb",
+    "mtime": 1798735047.3683343,
+    "seen": 1798735049.736781,
+    "ast_hash": "b9641027a32be6a37df90813631799fd",
     "semantic_hash": ""
   },
   "tools/real/gaiola.py": {
-    "mtime": 1798725485.162305,
-    "seen": 1798727318.4285066,
-    "ast_hash": "328db4127a59f26e26052df55e690e74",
+    "mtime": 1798734878.4390705,
+    "seen": 1798735049.7367382,
+    "ast_hash": "67a09bf7a67d7cb1688b8b30aa847b5c",
     "semantic_hash": ""
   },
   "tools/real/fundos.py": {
@@ -329,16 +329,52 @@
     "ast_hash": "268378755011ffce68b71ab70206c7bf",
     "semantic_hash": ""
   },
-  "tools/real/pelo.py": {
-    "mtime": 1798727121.391868,
-    "seen": 1798727318.4285169,
-    "ast_hash": "52e765f5c94956268d7099877bc986f7",
-    "semantic_hash": ""
-  },
   "tools/real/sons_corte.py": {
     "mtime": 1798725025.8588026,
     "seen": 1798727318.4285264,
     "ast_hash": "765aaaa6ab2222fb06a514a0d7f35860",
+    "semantic_hash": ""
+  },
+  "tools/real/cabeca.py": {
+    "mtime": 1798733233.9394414,
+    "seen": 1798735049.7367256,
+    "ast_hash": "20241ff78f82e87df015e2134dead027",
+    "semantic_hash": ""
+  },
+  "tools/real/exporta.py": {
+    "mtime": 1798734325.7474463,
+    "seen": 1798735049.736734,
+    "ast_hash": "16741c11eaca947aad2c8355ec1ab98c",
+    "semantic_hash": ""
+  },
+  "tools/real/malha.py": {
+    "mtime": 1798733279.961472,
+    "seen": 1798735049.7367458,
+    "ast_hash": "1eeffcd0430ea438ed38e900781aba19",
+    "semantic_hash": ""
+  },
+  "tools/real/mechas.py": {
+    "mtime": 1798732642.172943,
+    "seen": 1798735049.736747,
+    "ast_hash": "2164c78807d172dfade054d82c2cf2ed",
+    "semantic_hash": ""
+  },
+  "tools/real/pessoas.py": {
+    "mtime": 1798733070.9133656,
+    "seen": 1798735049.7367506,
+    "ast_hash": "4602b949db4dab13d4179e9a053f701d",
+    "semantic_hash": ""
+  },
+  "tools/real/traje_japao.py": {
+    "mtime": 1798734745.902096,
+    "seen": 1798735049.736765,
+    "ast_hash": "b45bb874dc3d454c7bcd25d29c712b11",
+    "semantic_hash": ""
+  },
+  "tools/real/traje_mundo.py": {
+    "mtime": 1798734504.5801885,
+    "seen": 1798735049.736766,
+    "ast_hash": "63dec00f58104c2c39ea1251361e85cd",
     "semantic_hash": ""
   }
 }

@@ -1,6 +1,6 @@
 extends Node
 ## Tira de um golpe, quadro a quadro, no lugar de verdade (so' para trabalhar).
-## godot --fixed-fps 60 res://real/dev_golpes.tscn -- saida.png ronin|samurai over|side|thrust|low t1,t2,... [cam] [lamina_lenta]
+## godot --fixed-fps 60 res://real/dev_golpes.tscn -- saida.png kenji|eirik|... over|side|thrust|low t1,t2,... [cam] [lamina_lenta]
 const Rig = preload("res://real/rig.gd")
 const Arena = preload("res://real/arena.gd")
 const Sim = preload("res://sim/duel_sim.gd")
@@ -22,11 +22,12 @@ func _ready() -> void:
 	add_child(ar)
 	ar.build("capim")
 	var k := {"blade": "katana", "length": 2, "weight": 2, "guard": 0, "hilt": 2, "pommel": 0, "metal": 1, "fitting": 0, "wrap": 0, "engrave": 0, "ink": 0, "scab": 2, "weave": 0, "drawing": ""}
-	var b := {"sword": k, "style": "rio" if kind == "ronin" else "pedra", "look": {}, "real": kind}
+	var b: Dictionary = Rig.Visual.build(Rig.Visual.base({"ronin": "kenji", "samurai": "tadao"}.get(kind, kind)))
+	b.sword = k
 	var sim := Sim.new()
 	sim.setup(b, b.duplicate())
 	sim.phase = Sim.Ph.FIGHT
-	var i := 0 if kind == "ronin" else 1
+	var i := 1 if kind == "samurai" else 0
 	var o = sim.f[i]
 	o.x = -0.9 if i == 0 else 0.9
 	sim.f[1 - i].x = -o.x + (0.6 if i == 0 else -0.6)
@@ -35,7 +36,7 @@ func _ready() -> void:
 	if Rig.Pano.can():
 		pn = Rig.Pano.new()
 		add_child(pn)
-		pn.setup([kind, kind])
+		pn.setup([Rig.Visual.kind(b), Rig.Visual.kind(b)])
 		pn.alone = true
 	r.pano = pn
 	add_child(r)

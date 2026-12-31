@@ -23,11 +23,11 @@ def put(a):
 prim = lambda name: next(m for m in j["meshes"] if m["name"] == name)["primitives"][0]
 def encolhe(P):
     """o que a saia esconde encolhe para perto do osso da coxa: assim a perna nao fura a saia"""
-    at = prim("hakama")["attributes"]; hem = np.load(GLB + ".saia.npy")[-1, :, 1].mean(); P = P.copy(); gr = .088 if kit == "manto" else .060
+    at = prim("hakama")["attributes"]; hem = np.load(GLB + ".saia.npy")[-1, :, 1].mean(); P = P.copy(); gr = {"manto": .088, "cota": .048}.get(kit, .036)
     for s, sg in (("L", 1), ("R", -1)):
         on = P[:, 0] * sg > 0; a, e = J("UpLeg" + s), J("LoLeg" + s); t = np.clip((P[on] - a) @ (e - a) / ((e - a) @ (e - a)), 0, 1)[:, None]; o = a + (e - a) * t; r = P[on] - o; ln = np.linalg.norm(r, axis=1, keepdims=True); y = P[on][:, 1]; k = sst(hem - .03, hem + .04, y)
         if kit == "manto": k = k * sst(1.0, .93, y)
-        k = k[:, None]; P[on] = o + r * (1 - k + k * np.minimum(ln, gr + .25 * (ln - gr).clip(0)) / np.maximum(ln, 1e-4))
+        k = k[:, None]; P[on] = o + r * (1 - k + k * np.minimum(ln, gr + .15 * (ln - gr).clip(0)) / np.maximum(ln, 1e-4))
     a_ = j["accessors"][at["POSITION"]]; o_ = j["bufferViews"][a_["bufferView"]]["byteOffset"]; BIN[o_:o_ + P.size * 4] = P.astype("<f4").tobytes(); print("calca encolhida acima de", hem.round(3)); return P
 
 
