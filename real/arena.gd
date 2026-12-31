@@ -454,11 +454,11 @@ func _ground_() -> void:
 			xs.append(-8.0 + i * 0.125)
 		for i in 65:
 			zs.append(3.2 - i * 0.1)
-	var d := {"marks": soil.tex, "n_tex": load(Lugares.path("chao_n.png")), "s_tex": load(Lugares.path("chao_s.png")), "flow": flow.tex}
+	var d := {"marks": soil.tex, "n_tex": Foto.img(Lugares.path("chao_n.png")), "s_tex": Foto.img(Lugares.path("chao_s.png")), "flow": flow.tex}
 	if lift > 0.0:
 		d.deep = lift
 	else:
-		d.c_tex = load(Lugares.path("chao_c.png"))
+		d.c_tex = Foto.img(Lugares.path("chao_c.png"))
 	ground = RM.make("ground", d, ["SNOW"] if lift > 0.0 else (["WET"] if me.has("wet") else []))
 	_relief(xs, zs, ground, false)
 	xs = []
@@ -645,7 +645,7 @@ func contact(rigs: Array) -> void:
 		_stir(i, r, h)
 		hp.append(Vector4(h.x, h.z, clampf(1.0 - h.y / 0.8, 0.0, 1.0), 0))
 		for j in 2:
-			f.append(Vector4(r.foot[j].x, r.foot[j].z, cos(r.rotation.y), sin(r.rotation.y)))
+			f.append(Vector4(r.foot[j].x, r.foot[j].z, cos(r.yaw_w[j]), sin(r.yaw_w[j])))
 			dn[i * 2 + j] = clampf(1.0 - r.foot_lift[j] * 6.0, 0.0, 1.0)
 		if lake:
 			_wade(i, r)

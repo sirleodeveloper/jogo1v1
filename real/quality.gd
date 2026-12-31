@@ -7,7 +7,7 @@ extends RefCounted
 const LEVELS := [
 	{"name": "Baixo", "px": 640, "msaa": 1, "shadow": 1024, "soft": 1, "penumbra": false, "lod": 5.0, "hair": 0.5, "grass": 0.45, "hid": 0, "blades": 5, "lite": true, "air": false, "marks": 512, "leaves": 30},
 	{"name": "Médio", "px": 900, "msaa": 1, "shadow": 2048, "soft": 2, "penumbra": false, "lod": 2.4, "hair": 1.0, "grass": 0.88, "hid": 2, "blades": 7, "lite": false, "air": true, "marks": 1024, "leaves": 75},
-	{"name": "Alto", "px": 1440, "msaa": 2, "shadow": 2048, "soft": 3, "penumbra": true, "lod": 1.4, "hair": 2.0, "grass": 1.0, "hid": 3, "blades": 8, "lite": false, "air": true, "marks": 1024, "leaves": 120},
+	{"name": "Alto", "px": 1440, "msaa": 1, "shadow": 2048, "soft": 3, "penumbra": true, "lod": 1.9, "hair": 1.5, "grass": 1.0, "hid": 3, "blades": 8, "lite": false, "air": true, "marks": 1024, "leaves": 120},
 ]
 static var level := 2
 static var res := 1.0 ## quanto da nitidez do nivel o aparelho aguenta (game regula sozinho)

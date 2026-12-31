@@ -174,6 +174,9 @@ func dress(v: Dictionary) -> void:
 	fios.clear()
 	var o := outfit(kind)
 	_colors(o, v)
+	if v.outfit in ["cota", "tunica"]: # manga cheia demais no ombro
+		for n: String in o:
+			o[n].set_shader_parameter("slim", 0.017 if v.outfit == "tunica" else 0.0)
 	if face_of != v.quem:
 		if parts.has("pele"):
 			(parts.pele as Node).queue_free()
@@ -385,7 +388,7 @@ func _life(o: Sim.Fighter, p: Dictionary, r: Dictionary, tired: float, delta: fl
 	if _take.is_empty():
 		_take = JSON.parse_string(FileAccess.get_file_as_string("res://assets/real/guarda.json")).q
 	var calmer := r.duplicate()
-	calmer.sway = r.sway * 0.35
+	calmer.sway = r.sway * 0.45
 	super(o, p, calmer, tired, delta)
 	var f := fposmod((time + (4.3 if armoured else 0.0)) * 30.0 * lerpf(0.85, 1.25, tired), float(_take.size()))
 	var i := int(f)
@@ -399,6 +402,12 @@ func _life(o: Sim.Fighter, p: Dictionary, r: Dictionary, tired: float, delta: fl
 	p.ch += g.call(6)
 	p.h += g.call(12)
 	nod = g.call(9)
+	# o peso passa devagar de uma perna para a outra; o peito vai atras e solta os ombros
+	var w := sin(time * 0.83 + (2.1 if armoured else 0.0)) * 0.7 + sin(time * 0.37) * 0.3
+	p.hip += Vector3(w * 0.020, -absf(w) * 0.007, 0.0) * alive
+	p.hr += Vector3(0, w * 0.018, -w * 0.022) * alive
+	p.ch += Vector3(0.012 + sin(breath) * 0.012, w * -0.010, w * 0.026) * alive
+	p.h += Vector3(w * 0.036, sin(breath - 0.9) * 0.009, 0) * alive
 
 
 ## A cabeca procura o rival com o movimento gravado.

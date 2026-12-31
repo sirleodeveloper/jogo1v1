@@ -9,6 +9,14 @@ vec3 bumped(vec3 n, vec3 t, vec3 b, vec3 m, float k) {
 	vec2 q = m.xy * 2.0 - 1.0;
 	return normalize(mix(n, normalize(t * q.x + b * q.y + n * sqrt(max(0.0, 1.0 - dot(q, q)))), k));
 }
+// amassado e trama juntos: a trama anda por cima da dobra
+vec3 pleat(vec3 n, vec3 t, vec3 b, vec3 m, float k, vec2 f, float kf) {
+	vec2 q = (m.xy * 2.0 - 1.0) * k + (f * 2.0 - 1.0) * kf * 0.95;
+	return normalize(t * q.x + b * q.y + n);
+}
+// cor da terra do lugar (sem a luz) e quanto dela sobe pelo corpo. h = altura em repouso
+vec3 soil() { return EARTH_C / max(max(EARTH_C.r, EARTH_C.g), 0.02) * 0.30; }
+float dusty(float h, float n) { return smoothstep(0.62, 0.02, h + (n - 0.5) * 0.45) * 0.62; }
 // brilho do sol (GGX) para metal, laca, couro e pano
 vec3 glint(vec3 n, vec3 l, vec3 v, float fosco, vec3 f0) {
 	float nl = max(dot(n, l), 0.0);
@@ -25,16 +33,18 @@ vec3 body_mirror(vec3 n_view, vec3 view, mat4 inv_view, float fosco, vec3 f0, fl
 	vec3 r = (inv_view * vec4(reflect(-view, n_view), 0.0)).xyz;
 	float k = 1.0 - max(dot(n_view, view), 0.0);
 	vec3 f = f0 + (max(vec3(1.0 - fosco), f0) - f0) * k * k * k * k * k;
-	return mirror(r, fosco, v_leaf.x) * f * ao;
+	vec3 c = mirror(r, fosco, v_leaf.x);
+	c = mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))), 0.72); // ferro gasto devolve claridade, nao o azul do ceu
+	return c * f * ao * mix(0.62, 1.0, v_leaf.y);
 }
 vec3 body_ambient(vec3 n_view, mat4 inv_view, float ao) {
 	vec3 n = (inv_view * vec4(n_view, 0.0)).xyz;
-	vec3 c = bounce(n, v_leaf.x) * 1.5;
-	// ceu aberto por cima da camera: da' forma ao corpo sem segunda luz de verdade
-	c += real_hor.rgb * 1.15 * max(dot(n, vec3(0.488, 0.390, 0.781)), 0.0);
-	// clarao do sol, do ceu em volta dele e do capim aceso: vem de um lado largo, por tras
+	// a mesma conta do capim ao lado: o lado da camera esta' na sombra e so' recebe ceu aberto
+	vec3 c = bounce(n, v_leaf.x) * 1.12;
+	c += real_hor.rgb * 0.42 * max(dot(n, vec3(0.45, 0.60, 0.66)), 0.0);
+	// clarao do sol e do capim aceso: vem de um lado largo, por tras
 	float g = max(dot(n, vec3(DISC.x * 1.65, 0.424, DISC.z * 0.445)) * 0.85 + 0.15, 0.0);
-	c += SUN_C * 0.74 * g * g * mix(0.40, 1.0, v_leaf.x);
+	c += SUN_C * 0.66 * g * g * mix(0.40, 1.0, v_leaf.x);
 	return c * ao * mix(0.62, 1.0, v_leaf.y);
 }
 

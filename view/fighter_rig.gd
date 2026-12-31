@@ -548,7 +548,7 @@ static func _spring(s: Array, target: Vector3, w: float, z: float, dt: float) ->
 
 ## O que nunca fica parado: respiração, balanço da guarda, peso nos passos, solavancos.
 func _life(o: Sim.Fighter, p: Dictionary, r: Dictionary, tired: float, delta: float) -> void:
-	var guard: float = 1.0 if o.state == Sim.St.IDLE else (0.4 if o.state == Sim.St.BLOCK else 0.0)
+	var guard: float = 1.0 if o.state == Sim.St.IDLE else (0.4 if o.state == Sim.St.BLOCK else (0.8 if o.state == Sim.St.WIN else 0.0))
 	alive = lerpf(alive, guard, 1.0 - exp(-9.0 * delta))
 	var br := sin(breath)
 	var amp := lerpf(0.006, 0.020, tired)

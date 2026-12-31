@@ -44,9 +44,9 @@ void fragment() {
 			o *= 1.0 - 0.42 * exp(-bb * mix(5.0, 3.0, clamp(hips[i].z, 0.0, 1.0)));
 			for (int j = i * 2; j < i * 2 + 2; j++) {
 				vec2 d = wp.xz - feet[j].xy;
-				vec2 f = vec2(d.x * feet[j].z - d.y * feet[j].w, d.x * feet[j].w + d.y * feet[j].z) * vec2(1.9, 1.0);
+				vec2 f = vec2(d.x * feet[j].z - d.y * feet[j].w, d.x * feet[j].w + d.y * feet[j].z) * vec2(1.9, 1.0) - vec2(0.0, 0.058);
 				float dd = dot(f, f);
-				o *= 1.0 - down[j] * (0.55 * exp(-dd * 34.0) + 0.35 * exp(-dd * 170.0));
+				o *= 1.0 - down[j] * (0.50 * exp(-dd * 30.0) + 0.45 * exp(-dd * 95.0));
 			}
 		}
 	}

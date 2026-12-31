@@ -1,8 +1,9 @@
 """Tira do pacote o que o APK instalado ja' tem igual: python slim.py build/pack.pck
 A lista do APK (caminho, tamanho, md5) mora em tools/apk_base.json. Saiu APK novo: refazer: python slim.py --base app.apk
 O pacote abre por cima do APK (load_resource_pack), entao o que falta nele vem de la'."""
-import hashlib, json, os, struct, sys, zipfile
-FOLHAS = {"verde": "lugar/verde", "flor": "lugar/flor", "planta": "tex/planta"}  # atlas grandes: vao comprimidos (real/foto.gd abre)
+import glob, hashlib, json, os, struct, sys, zipfile
+# imagens grandes vao comprimidas, sem perda (real/foto.gd abre): atlas de planta, chao, tecido e couro
+FOLHAS = ("verde", "flor", "planta", "dobra"); FINS = ("_chao_n", "_chao_c", "_chao_s", "_m", "_n"); TRAMA = ("linen", "wool", "leather", "hessian")
 B = os.path.join(os.path.dirname(os.path.abspath(__file__)), "apk_base.json")
 if sys.argv[1] == "--base":
     z = zipfile.ZipFile(sys.argv[2]); json.dump({i.filename[7:]: [i.file_size, hashlib.md5(z.read(i)).hexdigest()] for i in z.infolist() if i.filename.startswith("assets/")}, open(B, "w"), indent=0, sort_keys=True); sys.exit()
@@ -13,7 +14,9 @@ for _ in range(n):
     l, = struct.unpack("<I", d[at:at + 4]); name = d[at + 4:at + 4 + l]; at += 4 + l; of, sz = struct.unpack("<QQ", d[at:at + 16]); md = d[at + 16:at + 32]; fl, = struct.unpack("<I", d[at + 32:at + 36]); at += 36
     k = name.rstrip(b"\0").decode().removeprefix("res://"); body = d[start + of:start + of + sz]; assert hashlib.md5(body).digest() == md, k
     if base.get(k) == [sz, md.hex()] and not k.endswith("version.json"): cut += sz; continue
-    f = FOLHAS.get(k.split("/")[-1].split(".png-")[0]) if k.endswith(".astc.ctex") else None
+    f = k.split("/")[-1].split(".png-")[0] if k.endswith(".ctex") and "/imported/" in k else ""
+    if f in FOLHAS or f.endswith(FINS[:3]) or (f.endswith(FINS[3:]) and f[:-2] in TRAMA): f, = [r[r.index("real/") + 5:-4] for r in glob.glob("assets/real/*/%s.png" % f)]
+    else: f = None
     if f:
         import brotli
         assert body[:4] == b"GST2"; w, h, m, t = struct.unpack("<HHII", body[40:52]); raw = body[52:]; z = brotli.compress(raw, quality=11, lgwin=24)

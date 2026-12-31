@@ -64,6 +64,8 @@ func _ready() -> void:
 		cfg.merge({"level": [0, 1, 1, 2][clampi(int(cfg.level), 0, 3)], "by": by, "v": 6}, true)
 	if int(cfg.v) < 7: # bordas e texturas novas pesam diferente: a medida de cada lugar recomeca
 		cfg.merge({"by": {}, "v": 7}, true)
+	if int(cfg.v) < 8: # janela e bordas ficaram mais leves: mede de novo, senao a nitidez baixa da 0.13 ficaria guardada
+		cfg.merge({"by": {}, "v": 8}, true)
 	cfg.merge(force, true)
 	cfg.level = clampi(int(cfg.level), 0, Quality.LEVELS.size() - 1)
 	cfg.bot = clampi(int(cfg.bot), 0, Bot.LEVELS.size() - 1)

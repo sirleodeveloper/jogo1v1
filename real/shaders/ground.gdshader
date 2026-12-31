@@ -130,10 +130,10 @@ void fragment() {
 			o *= 1.0 - 0.42 * exp(-bb * mix(5.0, 3.0, clamp(hips[i].z, 0.0, 1.0)));
 			for (int j = i * 2; j < i * 2 + 2; j++) {
 				vec2 d = wp.xz - feet[j].xy;
-				vec2 q = vec2(d.x * feet[j].z - d.y * feet[j].w, d.x * feet[j].w + d.y * feet[j].z) * vec2(1.9, 1.0);
+				vec2 q = vec2(d.x * feet[j].z - d.y * feet[j].w, d.x * feet[j].w + d.y * feet[j].z) * vec2(1.9, 1.0) - vec2(0.0, 0.058); // o meio da sola fica a frente do tornozelo
 				float dd = dot(q, q);
-				o *= 1.0 - down[j] * (0.55 * exp(-dd * 34.0) + 0.35 * exp(-dd * 170.0));
-				k *= 1.0 - down[j] * 0.85 * exp(-dd * dd * 9000.0);
+				o *= 1.0 - down[j] * (0.50 * exp(-dd * 30.0) + 0.45 * exp(-dd * 95.0));
+				k *= 1.0 - down[j] * 0.92 * exp(-dd * dd * 4200.0);
 			}
 		}
 	}

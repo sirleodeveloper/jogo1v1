@@ -1,4 +1,4 @@
-"""As pessoas do jogo: cada uma com o proprio rosto, esculpido (morphs do MakeHuman, CC0) e pintado aqui, sem foto na pele.
+"""As pessoas do jogo: cada uma com o proprio rosto, esculpido (morphs do MakeHuman, CC0). A pele e' foto (peles do MakeHuman, CC0) com marcas, rugas e barba pintadas por cima.
 python pessoas.py ids|todos pasta_dos_pkl pasta_makehuman_data pasta_mhp saida
 Traco: planos marcados, vinco avermelhado, sombrancelha grossa, olho com contorno. O corpo do pescoco para baixo e o cranio sao
 iguais em cada sexo, para roupa e cabelo servirem em todos.  -> pessoa_<id>.pkl (malha) e pessoa_<id>.webp (pintura; alfa = couro cabeludo)"""
@@ -12,7 +12,7 @@ from scipy.spatial import cKDTree
 RES = 2048; KP = RES / 1024
 HV = .80  # parte da altura da textura que e' cabeca; embaixo ficam maos e olhos
 # tracos comuns: osso aparente, face chupada, nariz reto e fino, sobrancelha baixa, olho aberto
-COMUM = [("*cheek/#-cheek-bones-incr", .75), ("*cheek/#-cheek-volume-decr", .80), ("*cheek/#-cheek-inner-decr", .55), ("eyebrows/eyebrows-trans-forward", .55), ("*eyes/#-eye-scale-incr", .95), ("*eyes/#-eye-height2-incr", .28), ("*eyes/#-eye-height1-incr", .20), ("*eyes/#-eye-height3-incr", .25), ("nose/nose-scale-horiz-decr", .30), ("nose/nose-scale-vert-incr", .25), ("nose/nose-scale-depth-incr", .45), ("nose/nose-greek-incr", .30),
+COMUM = [("*cheek/#-cheek-bones-incr", .50), ("*cheek/#-cheek-volume-decr", .50), ("*cheek/#-cheek-inner-decr", .30), ("eyebrows/eyebrows-trans-forward", .55), ("*eyes/#-eye-scale-incr", .25), ("nose/nose-scale-horiz-decr", .30), ("nose/nose-scale-vert-incr", .25), ("nose/nose-scale-depth-incr", .45), ("nose/nose-greek-incr", .30),
          ("*eyes/#-eye-bag-decr", .4), ("*ears/#-ear-wing-decr", .5), ("head/head-fat-decr", .55), ("neck/neck-double-decr", .5)]
 HOMEM = [("chin/chin-bones-incr", .55), ("chin/chin-prominent-incr", .35), ("eyebrows/eyebrows-angle-down", .50), ("eyebrows/eyebrows-trans-down", .35), ("neck/neck-scale-horiz-incr", .20), ("forehead/forehead-temple-decr", .25)]
 MULHER = [("chin/chin-triangle", .35), ("chin/chin-width-decr", .25), ("chin/chin-height-decr", .35), ("chin/chin-bones-decr", .30), ("eyebrows/eyebrows-angle-up", .15), ("*eyes/#-eye-corner2-up", .35), ("mouth/mouth-scale-horiz-decr", .20), ("mouth/mouth-lowerlip-volume-incr", .35), ("mouth/mouth-upperlip-volume-incr", .30)]
@@ -170,7 +170,9 @@ def pinta(pid, m, base, BI, mhp):
     rosto = np.zeros(sh, bool); rosto[:int(RES * HV)] = True; E = {k: v[0] for k, v in m["olhos"].items()}; r = m["olhos"]["L"][1]; ey = E["L"][1]; ex = abs(E["L"][0]); ez = E["L"][2]; ch = base["q"]
     Ptop = base["topY"]; seam = m["boca"]; my = seam[:, 1].mean(); mw = np.abs(seam[:, 0]).max(); mz = seam[:, 2].max(); nose = m["nariz"]; I = g["idade"]
     c = np.ones(sh + (3,), np.float32) * (np.array(g["pele"], np.float32) / 255); esc = 1 - np.mean(g["pele"]) / 255
-    mult = lambda c, k, col: c * (1 - k[..., None] * (1 - np.array(col, np.float32)))
+    FO = .42  # a foto ja' tem sombra e cor: a pintura so' reforca
+    mult = lambda c, k, col: c * (1 - FO * k[..., None] * (1 - np.array(col, np.float32)))
+    c = c * m["foto"]
     mix = lambda c, k, col: c * (1 - k[..., None]) + k[..., None] * np.array(col, np.float32)
     bola = lambda a, s: np.exp(-(((P - np.array(a)) / np.array(s)) ** 2).sum(-1))
     # zonas de cor: testa amarelada, meio do rosto rosado, queixo frio
@@ -178,26 +180,26 @@ def pinta(pid, m, base, BI, mhp):
     c = mult(c, np.clip(ruge, 0, 1) * (.8 if fem else .7), (1.02, .84, .82)); c = mult(c, sst(ey + .025, ey + .055, y) * rosto * .5, (1.03, 1.0, .92)); c = mult(c, sst(ey - .055, ch, y) * sst(ez - .05, ez, z) * rosto * (.0 if fem else .7), (.92, .95, .98))
     # luz pintada: planos largos virados para o alto e para a frente
     L = unit(np.array([0, .62, .78])); q = np.where(rosto & (y > ch - .01), .55, 0)[..., None]; pl = (NP * q + N * (1 - q)) @ L; pl = np.clip((pl - .35) / .65, -1, 1); k = .45 + .55 * sst(ch - .03, ch + .01, y)
-    c = mult(c, np.clip(-pl + .25, 0, 1) * .60 * k, (.64, .46, .42)); c = c * (1 + (np.clip(pl - .30, 0, 1) * .20 * k)[..., None] * np.array([1.0, .98, .92]))
+    c = mult(c, np.clip(-pl + .25, 0, 1) * .60 * k, (.64, .46, .42)); c = c * (1 + (np.clip(pl - .30, 0, 1) * .07 * k)[..., None] * np.array([1.0, .98, .92]))
     # vinco e quina: e' o que da' cara de escultura
     fundo = np.clip(-cv * 1.5 - .08, 0, 1) ** .8; quina = np.clip(cv * 1.2 - .10, 0, 1)
-    c = mult(c, np.clip((1 - ao) * 1.05 - .12, 0, 1) * .85, (.46, .24, .20)); c = mult(c, fundo * .80, (.40, .21, .18)); c = c * (1 + (quina * .28)[..., None])
+    c = mult(c, np.clip((1 - ao) * 1.05 - .12, 0, 1) * .85, (.46, .24, .20)); c = mult(c, fundo * .80, (.40, .21, .18)); c = c * (1 + (quina * .10)[..., None])
     # olho: orbita escura, contorno da palpebra, canto avermelhado
     for s, sg in (("L", 1), ("R", -1)):
         o = E[s]; dx, dy = (x - o[0]) * sg, y - o[1]; orb = np.exp(-(dx / .023) ** 2 - ((dy - .004) / .0135) ** 2) * (z > ez - .02); c = mult(c, np.clip(orb, 0, 1) * (.62 if "kohl" not in g["marcas"] else .8), (.55, .36, .34))
         sulco = np.exp(-(((dy - .0118 + 9 * dx ** 2) / .0014) ** 2) - (dx / .0165) ** 4) * (z > ez); c = mult(c, sulco * .55, (.40, .22, .20))
         saco = np.exp(-(((dy + .0135 - 8 * dx ** 2 + .10 * dx) / .0016) ** 2) - ((dx - .001) / .013) ** 4) * (z > ez); c = mult(c, saco * (.18 + .55 * I), (.55, .36, .34))
-        d = m["pal"][s]; alto = sst(-.002, .003, dy - .25 * dx); c = mix(c, np.exp(-(d / (.0011 + (.0011 if fem else .0005) * alto + (.0014 if "kohl" in g["marcas"] else 0))) ** 2) * rosto * (z > ez - .012) * (.95 * alto + (.50 if "kohl" not in g["marcas"] else .92) * (1 - alto)), (.075, .045, .045))
+        d = m["pal"][s]; alto = sst(-.002, .003, dy - .25 * dx); c = mix(c, np.exp(-(d / (.0011 + (.0011 if fem else .0005) * alto + (.0014 if "kohl" in g["marcas"] else 0))) ** 2) * rosto * (z > ez - .012) * ((.80 if fem else .60) * alto + (.22 if "kohl" not in g["marcas"] else .85) * (1 - alto)), (.075, .045, .045))
         if fem: # delineado puxado para fora
-            t, dd, w, _ = curva(np.stack([dx, dy], -1).reshape(-1, 2), [(.012, .0035), (.0165, .0040), (.0215, .0072)], [.0010, .0014, .0002]); c = mix(c, (sst(1.4, .5, np.abs(dd) / w) * (t > 0) * (t < 1)).reshape(sh) * (z > ez - .03) * .8, (.09, .05, .05))
+            t, dd, w, _ = curva(np.stack([dx, dy], -1).reshape(-1, 2), [(.012, .0035), (.0165, .0040), (.0215, .0072)], [.0010, .0014, .0002]); c = mix(c, (sst(1.4, .5, np.abs(dd) / w) * (t > 0) * (t < 1)).reshape(sh) * (z > ez - .03) * (.6 if "kohl" in g["marcas"] else 0), (.09, .05, .05))
     # labios, pela foto do molde: a mesma pele tem a boca sempre no mesmo lugar
-    lab = m["labio"]; tom = np.array(g["pele"], np.float32) / 255 * (np.array([.86, .60, .58]) if esc < .55 else np.array([.92, .72, .70])); c = c * (1 - (lab * (.80 if fem else .55))[..., None]) + (lab * (.80 if fem else .55))[..., None] * tom * (np.clip(.86 + .9 * (N[..., 1:2]) * .35 + .10, .6, 1.25))
-    dm = m["dboca"]; c = mix(c, np.exp(-(dm / .0011) ** 2) * (z > mz - .025) * .92, (.13, .05, .05)); c = mult(c, np.exp(-((y - my + .0155) / .0032) ** 2 - (x / .013) ** 2) * (z > mz - .02) * .45, (.55, .36, .34))
+    lab = m["labio"]; tom = np.array(g["pele"], np.float32) / 255 * (np.array([.86, .60, .58]) if esc < .55 else np.array([.92, .72, .70])); c = c * (1 - (lab * (.45 if fem else .22))[..., None]) + (lab * (.45 if fem else .22))[..., None] * tom * (np.clip(.86 + .9 * (N[..., 1:2]) * .35 + .10, .6, 1.25))
+    dm = m["dboca"]; c = mix(c, np.exp(-(dm / .0011) ** 2) * (z > mz - .025) * .75, (.16, .07, .06)); c = mult(c, np.exp(-((y - my + .0155) / .0032) ** 2 - (x / .013) ** 2) * (z > mz - .02) * .45, (.55, .36, .34))
     brl = np.exp(-((y - my + .0062) / .0016) ** 2 - (x / .010) ** 2) * (z > mz - .015); c = c + (brl * .10 * (1 if fem else .5))[..., None]
     # rugas: riscos finos que so' aparecem com a idade
     ris = []; f_ = I if not fem else I * .75
     for sg in (1, -1):
-        ris += [([(sg * .0165, nose[1] + .006), (sg * .0255, my + .012), (sg * .0285, my - .004)], [.0004, .0011, .0003], (.0 if fem else .08) + .70 * f_ ** 1.3), ([(sg * (mw + .001), my - .001), (sg * (mw + .004), my - .012)], [.0009, .0002], (.0 if fem else .08) + .5 * f_ ** 1.3)]
+        ris += [([(sg * .0165, nose[1] + .006), (sg * .0255, my + .012), (sg * .0285, my - .004)], [.0004, .0011, .0003], (.0 if fem else .05) + .45 * f_ ** 1.3), ([(sg * (mw + .001), my - .001), (sg * (mw + .004), my - .012)], [.0009, .0002], (.0 if fem else .08) + .5 * f_ ** 1.3)]
         if f_ > .4: ris += [([(sg * (ex + .020), ey + a), (sg * (ex + .031), ey + a * 2.6 + .001)], [.0006, .0001], f_ * .55) for a in (.0045, .0005, -.0035)]
         ris += [([(sg * .0055, ey + .010), (sg * .0042, ey + .026)], [.0003, .0008, .0002], .02 + .7 * f_ ** 1.3)]
     if f_ > .4: ris += [([(a - w, ey + h - .0015), (a - w * .3, ey + h + .0012), (a + w * .4, ey + h + .0004), (a + w, ey + h - .0020)], [.0001, .0008, .0007, .0001], (f_ - .2) * .9) for a, w, h in ((.003, .026, .043), (-.007, .019, .0505), (.012, .014, .0520), (.002, .022, .0585))]
@@ -209,11 +211,14 @@ def pinta(pid, m, base, BI, mhp):
         up = sst(my + .030, my + .008, y - .42 * np.maximum(0, ax - .030) + ruido(sh, (6, 1), 31) * .0016); B = up * sst(ch - .045, ch - .015, y) * sst(ez - .100, ez - .035, z + .25 * (y - my)) * rosto * (1 - lab); B *= 1 - .8 * np.exp(-((y - my + .018) / .006) ** 2 - ((ax - .012) / .006) ** 2); c = mix(c, np.clip(gf(B, 3 * KP) * g["barba"] * (.62 + .10 * ruido(sh, (3, .8), 4)), 0, .8), np.array(g["sob"]) / 255 * .8 + .06)
     # sobrancelha: massa unica com fios marcados
     for sg in (1, -1):
-        a = .0015 if fem else 0; e_ = ey + .0165 + (.0030 if fem else .0005); q = [(sg * .0105, e_ - .0040), (sg * .024, e_ + .0022 + a), (sg * .0385, e_ + .0060 + a * 1.6), (sg * .0510, e_ - .0005 + a)]; w = [.0030, .0042, .0034, .0006] if fem else [.0044, .0058, .0048, .0010]
-        t, d, h, dd = curva(Q, q, w); d = d * sg; fio = np.sin(t * 95 + d / .0010 * 1.1 + ruido(sh, 4, 9).reshape(-1) * 1.6) * .5 + .5; k = sst(1.20, .70, np.abs(d) / h + (fio - .5) * .16 + ruido(sh, 3, 14).reshape(-1) * .06) * ((t > .0) | (dd < h * .8)) * ((t < 1)) * fr * sst(.0, .05, t + .02); c = mix(c, (k * (.84 + .12 * fio)).reshape(sh), np.array(g["sob"]) / 255 * .85)
+        a = .0015 if fem else 0; e_ = ey + .0165 + (.0030 if fem else .0005); q = [(sg * .0105, e_ - (.0012 if fem else .0032)), (sg * .024, e_ + (.0024 if fem else .0020)), (sg * .0385, e_ + (.0052 if fem else .0050)), (sg * .0510, e_ - .0005 + a)]; w = [.0022, .0033, .0027, .0005] if fem else [.0034, .0046, .0038, .0008]
+        t, d, h, dd = curva(Q, q, w); d = d * sg; rg = np.random.default_rng(17 + (sg > 0)); fio = np.zeros(len(t)); r1 = ruido(sh, 3, 9).reshape(-1) * .35
+        for q_, (nf, inc) in enumerate(((58, 1.9), (71, 2.6), (47, 1.2))):  # tres camadas de fios inclinados, cada um com forca e comprimento proprios
+            u_ = t * nf + d / h * inc + r1 + q_ * .37; i_ = np.floor(u_).astype(int) % 997; v_ = rg.random(997)[i_]; l_ = rg.uniform(.55, 1.25, 997)[i_]; fio = np.maximum(fio, np.exp(-((u_ % 1 - .5) / .24) ** 2) * (.45 + .55 * v_) * sst(l_, l_ - .35, np.abs(d) / h))
+        k = sst(1.3, .6, np.abs(d) / h) * ((t > .0) & (t < 1)) * fr * sst(.0, .16, t) * sst(1., .85, t); c = mix(c, (k * .30 + .72 * fio * k ** .4).reshape(sh), np.array(g["sob"]) / 255 * .85)
     M = g["marcas"]; cort = lambda c, pts, w=.0011: None
     def cicatriz(c, pts, w):
-        t, d, h, _ = curva(Q, pts, [w * .3, w, w, w * .2]); on = ((t > 0) & (t < 1)) * fr; q = (np.exp(-(d / h) ** 2) * on).reshape(sh); s_ = (np.exp(-((np.abs(d) - h * 1.9) / (h * .8)) ** 2) * on).reshape(sh); c = mult(c, s_ * .45, (.70, .42, .38)); return mix(c, q * .8, np.array(g["pele"]) / 255 * [1.12, .98, .94] + .05)
+        t, d, h, _ = curva(Q, pts, [w * .3, w, w, w * .2]); on = ((t > 0) & (t < 1)) * fr; q = (np.exp(-(d / h) ** 2) * on).reshape(sh); s_ = (np.exp(-((np.abs(d) - h * 1.9) / (h * .8)) ** 2) * on).reshape(sh); c = mult(c, s_ * .45, (.70, .42, .38)); return mix(c, q * .42 * (.75 + .35 * ruido(sh, 5, 41)).clip(.2, 1.2), np.array(g["pele"]) / 255 * [1.02, .84, .80] + .03)
     if "corte_face" in M: c = cicatriz(c, [(.030, ey - .020), (.040, ey - .036), (.046, ey - .054)], .0013)
     if "corte_face_f" in M: c = cicatriz(c, [(-.026, ey - .024), (-.044, ey - .030)], .0011)
     if "corte_olho" in M: c = cicatriz(c, [(-ex + .007, ey + .040), (-ex + .001, ey + .015), (-ex - .003, ey - .014), (-ex - .005, ey - .034)], .0015)
@@ -230,7 +235,7 @@ def pinta(pid, m, base, BI, mhp):
     if not rosto.all():
         k = ~rosto; c = np.where(k[..., None], mult(c, np.clip(quina * 1.2, 0, 1) * .5, (1.06, .84, .80)), c)
     # pincelada larga: nada fica chapado
-    b = ruido(sh, (2.2, 9), 11) * .5 + ruido(sh, (14, 5), 12) * .5; b = b + ruido(sh, (.8, .8), 13) * .45 + ruido(sh, (3.2, 2.6), 15) * .45; c = c * (1 + (b * .020)[..., None] * np.array([1, .9, .8]))
+    b = 0 * ruido(sh, (2.2, 9), 11) + ruido(sh, (14, 5), 12) * .3; b = b + ruido(sh, (.8, .8), 13) * .45 + ruido(sh, (3.2, 2.6), 15) * .45; c = c * (1 + (b * .020)[..., None] * np.array([1, .9, .8]))
     # risco do cabelo rente (alfa)
     x0, y0, z0 = P0[..., 0], P0[..., 1], P0[..., 2]; zc = base["pos"][BI["Head"]][2] + .012; th = np.abs(np.degrees(np.arctan2(x0, z0 - zc))); e0 = Ptop - .108
     yh = e0 + np.interp(th, [0, 18, 38, 52, 60, 78, 90, 104, 118, 150, 180], [.074, .076, .068, .048, .030, -.004, -.004, .020, -.035, -.075, -.080]); a = sst(-.004, .006, y0 - yh + ruido(sh, (7, 1.2), 21) * .0016) * rosto
@@ -288,8 +293,16 @@ def malha(pid, D, PK, mhp, OUT):
     def dist(l): C = np.vstack([l, l[:1]]); C = np.concatenate([C[:-1] + (C[1:] - C[:-1]) * t for t in np.linspace(0, 1, 6)[:-1]]); return cKDTree(C).query(H[..., :3].reshape(-1, 3))[0].reshape(RES, RES)
     ph = cv2.imread(glob.glob(mhp + "/sys/skins/young_caucasian_female/*.png")[0]).astype(np.float32); lb = cv2.cvtColor(ph / 255, cv2.COLOR_BGR2LAB); q = (H[..., 11:13] * [ph.shape[1], ph.shape[0]]).astype(np.float32); a_ = cv2.remap(cv2.GaussianBlur(lb[..., 1] - .4 * lb[..., 2], (0, 0), 2), q[..., 0], q[..., 1], cv2.INTER_LINEAR)
     dm = dist(boca); pele = np.median(a_[(dm > .020) & (dm < .03)]); lab = sst(3.0, 8.5, a_ - pele) * (dm < .017); lab = gf(lab.astype(np.float32), 1.2 * KP)
+    # pele de foto: mistura das peles do MakeHuman pela origem e idade; so' a variacao em volta do tom medio, o tom continua o da pessoa
+    I_ = g["idade"]; gn = "male" if sx == "m" else "female"; ft = 0.
+    for et, ke in zip((A_, S_, C_), g["mix"]):
+        for ida, ki in (("young", np.clip(1 - I_ / .5, 0, 1)), ("middleage", 1 - abs(I_ - .5) / .5), ("old", np.clip(I_ / .5 - 1, 0, 1))):
+            if ke * ki < .08: continue
+            e = cv2.imread([f for f in sorted(glob.glob("%s/sys/skins/%s_%s_%s/*.png" % (mhp, ida, et, gn)))][0]).astype(np.float32)[..., ::-1] / 255; q = (H[..., 11:13] * [e.shape[1], e.shape[0]]).astype(np.float32); e = cv2.remap(e, q[..., 0], q[..., 1], cv2.INTER_CUBIC); md = np.median(e[(dm > .02) & (dm < .05)], 0); ft = ft + ke * ki * np.log(np.clip(e / md, .12, 2.2))
+            print("  foto", ida, et, round(ke * ki, 2))
+    ft = np.exp(ft).astype(np.float32); fi = cv2.GaussianBlur(ft, (0, 0), 3 * KP); ft = np.clip(fi * (ft / fi) ** 1.35, .1, 1.8)
     on = V[:, 1] < O["L"][0][1] - .01; on &= V[:, 1] > boca[:, 1].mean() + .01; on &= np.abs(V[:, 0]) < .01; nz = V[np.nonzero(on)[0][np.argmax(V[on][:, 2])]]
-    img = pinta(pid, dict(H=H, olhos=O, boca=boca, pal={s: dist(l) for s, l in pal.items()}, dboca=dm, nariz=nz, labio=lab), base, BI, mhp)
+    img = pinta(pid, dict(H=H, olhos=O, boca=boca, pal={s: dist(l) for s, l in pal.items()}, dboca=dm, foto=ft, nariz=nz, labio=lab), base, BI, mhp)
     # globos na mesma malha e na mesma pintura
     n = 384; x0, y0 = int(RES * .42), int(RES * HV) + 6; img[y0:y0 + n, x0:x0 + n, :3] = olho_pintado(g["olho"], n); img[int(RES * HV):, :, 3] = 0
     PP, NN, UU, WW, CC, k = [V[iv2]], [NV[iv2]], [uv], [base["W"][iv2]], [np.stack([.45 + .55 * ao[iv2], np.zeros(len(iv2))], 1)], len(iv2); FA = [FF]

@@ -65,7 +65,7 @@ vec2 slide(sampler2D t, vec2 uv, vec2 px) {
 	return side * max(k, c * c * 0.70);
 }
 
-vec3 grow(sampler2D t, vec2 uv, vec2 px) {
+vec3 grow(sampler2D t, vec2 uv, vec2 px, out float edge) {
 	vec2 p = uv / px;
 	vec2 c = floor(p - 0.5) + 0.5;
 	vec2 f = p - c;
@@ -82,6 +82,11 @@ vec3 grow(sampler2D t, vec2 uv, vec2 px) {
 	vec3 b = textureLod(t, vec2(t0.x, t12.y), 0.0).rgb;
 	vec3 d = textureLod(t, vec2(t3.x, t12.y), 0.0).rgb;
 	vec3 e = textureLod(t, vec2(t12.x, t3.y), 0.0).rgb;
+	vec3 y = vec3(0.299, 0.587, 0.114);
+	vec4 v = vec4(dot(a, y), dot(b, y), dot(d, y), dot(e, y));
+	float v0 = dot(m, y);
+	float top = max(v0, max(max(v.x, v.y), max(v.z, v.w)));
+	edge = (top - min(v0, min(min(v.x, v.y), min(v.z, v.w)))) - max(0.034, top * 0.095);
 	float ka = w12.x * w0.y;
 	float kb = w0.x * w12.y;
 	float kd = w3.x * w12.y;
@@ -93,5 +98,12 @@ vec3 grow(sampler2D t, vec2 uv, vec2 px) {
 }
 
 void fragment() {
-	COLOR = vec4(grow(TEXTURE, UV + slide(TEXTURE, UV, TEXTURE_PIXEL_SIZE), TEXTURE_PIXEL_SIZE), 1.0);
+	// as leituras que ampliam ja' dizem se ha' degrau aqui: a maior parte da tela (ceu, chao, pano) nao tem e para por ai'
+	float edge;
+	vec3 c = grow(TEXTURE, UV, TEXTURE_PIXEL_SIZE, edge);
+	if (edge > 0.0) {
+		vec2 s = slide(TEXTURE, UV, TEXTURE_PIXEL_SIZE);
+		if (dot(s, s) > 0.0) c = grow(TEXTURE, UV + s, TEXTURE_PIXEL_SIZE, edge);
+	}
+	COLOR = vec4(c, 1.0);
 }

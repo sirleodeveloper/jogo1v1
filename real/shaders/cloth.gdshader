@@ -23,6 +23,10 @@ uniform float stripe = 0.0;
 uniform int pat = 0; // estampa: 1 listras, 2 xadrez, 3 ondas, 4 folha de canhamo, 5 cruzes, 6 flechas, 7 brasoes
 uniform vec3 color_p : source_color = vec3(0.5);
 uniform float through = 0.0; // luz que atravessa
+uniform sampler2D dobra : repeat_enable, filter_linear_mipmap_anisotropic; // pano amassado (tools/real/amassado.py): RG normal, B vao e quina, A altura
+uniform float slim = 0.0; // metros que a manga perde em volta do ombro e do braco
+uniform float fold = 1.0; // quanto o pano amassa
+uniform float fold_s = 1.7; // voltas do desenho por metro
 #include "res://shaders/wounds.gdshaderinc"
 #include "res://real/shaders/corpo.gdshaderinc"
 varying float v_fz;
@@ -116,6 +120,8 @@ void vertex() {
 	}
 #endif
 	VERTEX += NORMAL * smoothstep(tuck, tuck + 0.08, UV2.y) * 0.035; // a calca tem a normal para dentro
+	float arm = abs(UV2.x);
+	VERTEX -= NORMAL * slim * smoothstep(0.135, 0.215, arm) * (1.0 - smoothstep(0.29, 0.40, arm)) * step(0.9, UV2.y);
 	VERTEX.y -= smoothstep(neck, neck + 0.022, UV2.y) * 0.016;
 	v_leaf = body_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }
@@ -130,8 +136,11 @@ void fragment() {
 #else
 	vec3 b2 = texture(brush, p.xy * 4.3 + p.zz * 3.1).rgb;
 #endif
-	float g = (COLOR.g - 0.5) * 2.0;
+	vec4 f = texture(dobra, UV * fold_s + p.zz * 0.35);
+	float vao = (f.b - 0.5) * 2.0 * fold;
+	float g = (COLOR.g - 0.5) * 2.0 + vao * 0.55;
 	vec3 c = mix(color_a, color_b, smoothstep(0.35, 0.75, b.r * 0.6 + b2.g * 0.4));
+	c = mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))), 0.20); // tinta de planta desbota: nenhuma roupa mais viva que o lugar
 	float r = m.g * rough;
 	float mt = metal;
 	float sp = spec;
@@ -153,10 +162,16 @@ void fragment() {
 	c = mix(c, mix(c * 1.9 + 0.02, vec3(0.42, 0.40, 0.37), metal), edge * wear);
 	r = mix(r, r * 0.7, edge * wear * metal);
 	c = mix(c, dirt, clamp(-g, 0.0, 1.0) * 0.30 + (1.0 - COLOR.r) * 0.12);
+	c *= 1.0 + vao * 0.22;
 	float d = smoothstep(hem + hem_h, hem, p.y + (b.g - 0.5) * 0.22) * (0.55 + 0.45 * b2.r);
 	c = mix(c, dirt, d * 0.75);
 	r = mix(r, 0.95, d * 0.6);
 	mt *= 1.0 - d * 0.7;
+	// poeira do lugar: sobe da bota, assenta na quina e na trama
+	float po = dusty(p.y, b.g * 0.6 + b2.r * 0.4) * (0.55 + 0.45 * clamp(g + 0.5, 0.0, 1.0));
+	c = mix(c, soil(), po);
+	r = mix(r, 0.95, po);
+	mt *= 1.0 - po;
 	// chuva: a trama cheia de agua engole a luz (escurece e satura) e a pelicula por cima devolve o ceu nas dobras
 	vec3 soak = vec3(0.0);
 	if (WETNESS > 0.01) {
@@ -177,9 +192,9 @@ void fragment() {
 	METALLIC = mt * (1.0 - wet);
 	SPECULAR = mix(sp, 0.5, wet);
 #ifndef LITE
-	NORMAL = bumped(NORMAL, TANGENT, BINORMAL, texture(tex_n, uv).rgb, bump * mix(1.15, 0.62, soak.x));
+	NORMAL = pleat(NORMAL, TANGENT, BINORMAL, texture(tex_n, uv).rgb, bump * mix(1.15, 0.62, soak.x), f.rg, fold);
 #endif
-	float ao = mix(0.30, 1.0, COLOR.r) * mix(1.0, m.b, 0.7); // dobra funda escurece, mas nunca vira mancha preta
+	float ao = mix(0.30, 1.0, COLOR.r) * mix(1.0, m.b, 0.7) * mix(1.0, smoothstep(-0.9, 0.35, vao), 0.45); // dobra funda escurece, mas nunca vira mancha preta
 	v_fz = fz * (1.0 - wet) * (1.0 - soak.x);
 	vec3 amb = body_ambient(NORMAL, INV_VIEW_MATRIX, ao);
 	// felpa: o contorno do pano pega a luz do ceu

@@ -19,6 +19,12 @@ static func tex(at: String) -> Texture2D:
 	return t
 
 
+## Imagem de video: na atualizacao ela pode vir comprimida (tools/slim.py), com os mesmos pontos.
+static func img(at: String) -> Texture2D:
+	var z := at.trim_suffix(".png") + ".astc.bin"
+	return astc(z) if FileAccess.file_exists(z) else load(at)
+
+
 ## Folhagem na atualizacao: tools/slim.py guarda o formato de video (ASTC) comprimido, e aqui ele abre como estava.
 static func astc(at: String) -> Texture2D:
 	var w: WeakRef = _open.get(at)

@@ -20,7 +20,18 @@ static func _open(e: Array, at: String, how := FileAccess.COMPRESSION_BROTLI) ->
 	var b := f.get_buffer(int(e[1])).decompress(n * 104 + tri * 12, how)
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = b.slice(0, n * 12).to_vector3_array()
+	var pts := b.slice(0, n * 12).to_vector3_array()
+	var ix := b.slice(n * 104).to_int32_array()
+	if e.size() > 5: # cabelo e barba: cada valor e' a diferenca para o anterior (exporta.py, passo)
+		var p := Vector3.ZERO
+		for k in n:
+			p += pts[k]
+			pts[k] = p
+		var v := 0
+		for k in ix.size():
+			v += ix[k]
+			ix[k] = v
+	a[Mesh.ARRAY_VERTEX] = pts
 	a[Mesh.ARRAY_NORMAL] = b.slice(n * 12, n * 24).to_vector3_array()
 	a[Mesh.ARRAY_TANGENT] = b.slice(n * 24, n * 40).to_float32_array()
 	a[Mesh.ARRAY_TEX_UV] = b.slice(n * 40, n * 48).to_vector2_array()
@@ -28,13 +39,12 @@ static func _open(e: Array, at: String, how := FileAccess.COMPRESSION_BROTLI) ->
 	a[Mesh.ARRAY_COLOR] = b.slice(n * 56, n * 72).to_color_array()
 	a[Mesh.ARRAY_BONES] = b.slice(n * 72, n * 88).to_int32_array()
 	a[Mesh.ARRAY_WEIGHTS] = b.slice(n * 88, n * 104).to_float32_array()
-	var i := n * 104
-	a[Mesh.ARRAY_INDEX] = b.slice(i, i + int(e[3]) * 12).to_int32_array()
-	i += int(e[3]) * 12
+	var i := int(e[3]) * 3
+	a[Mesh.ARRAY_INDEX] = ix.slice(0, i)
 	var lods := {}
 	for l: Array in e[4]:
-		lods[float(l[0])] = b.slice(i, i + int(l[1]) * 12).to_int32_array()
-		i += int(l[1]) * 12
+		lods[float(l[0])] = ix.slice(i, i + int(l[1]) * 3)
+		i += int(l[1]) * 3
 	return [a, lods]
 
 
@@ -151,7 +161,18 @@ static func _arrays(name: String) -> Array:
 	var b := f.get_buffer(n * 64 + int(e.f) * 12)
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = b.slice(0, n * 12).to_vector3_array()
+	var pts := b.slice(0, n * 12).to_vector3_array()
+	var ix := b.slice(n * 104).to_int32_array()
+	if e.size() > 5: # cabelo e barba: cada valor e' a diferenca para o anterior (exporta.py, passo)
+		var p := Vector3.ZERO
+		for k in n:
+			p += pts[k]
+			pts[k] = p
+		var v := 0
+		for k in ix.size():
+			v += ix[k]
+			ix[k] = v
+	a[Mesh.ARRAY_VERTEX] = pts
 	a[Mesh.ARRAY_NORMAL] = b.slice(n * 12, n * 24).to_vector3_array()
 	a[Mesh.ARRAY_TANGENT] = b.slice(n * 24, n * 40).to_float32_array()
 	a[Mesh.ARRAY_TEX_UV] = b.slice(n * 40, n * 48).to_vector2_array()

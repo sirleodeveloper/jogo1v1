@@ -72,7 +72,11 @@ Para refazer: `backdrop.py` (fundos no Blender) → `fundos.py` (recortes, `fund
 
 ## Personalização (`real/visual.gd`, `real/pecas.gd`)
 - O visual é um dicionário simples, guardado em `save.gd` (`visual`). `Visual.fix()` conserta qualquer valor estranho; `Visual.build()` entrega o que o duelo e o corpo usam; `Visual.rival()` sorteia o rival pela semente.
-- Pessoa (rosto, pescoço, mãos e olhos, uma malha só): `pessoas.py` esculpe e pinta, `mechas.py` faz cabelo e barba em mechas sólidas, `exporta.py` junta tudo em `pessoas.bin` (Brotli) com versões reduzidas para longe. `pecas.gd` monta no esqueleto do traje. `skin.gdshader` troca a cor da pele pela proporção entre a cor pintada (`pele` em `pessoas.json`) e a escolhida, sem mexer em olho, sobrancelha e contorno. A transparência da textura marca o couro cabeludo, que recebe a cor do cabelo.
+- Pessoa e cenário na mesma imagem: `body_ambient()` usa a conta de luz do capim (sem luz de frente inventada); `soil()` e `dusty()` sobem a cor da terra do lugar pela roupa; metal reflete claridade, não o azul do céu.
+- Pano: trama e couro de 1024 (`tecidos.py`, fotos do Poly Haven) e, por cima, dobras largas (`dobra.png`, feita por `amassado.py`) que mexem na luz, na sombra e no desgaste.
+- Pele: `pessoas.py` mistura as fotos do MakeHuman pela origem e idade da pessoa e usa só a variação em volta do tom médio; o tom e a troca de cor continuam os de cada um.
+- Custo do Alto: MSAA 2x (a borda ainda passa por `janela.gdshader`) e mais pontos na tela valem mais que MSAA 4x com a nitidez caindo para 57%. `janela.gdshader` só procura degrau onde as leituras da ampliação já mostram um.
+- Pessoa (rosto, pescoço, mãos e olhos, uma malha só): `pessoas.py` esculpe e monta a pele, `mechas.py` faz cabelo e barba em mechas sólidas, `exporta.py` junta tudo em `pessoas.bin` (Brotli) com versões reduzidas para longe. `pecas.gd` monta no esqueleto do traje. `skin.gdshader` troca a cor da pele pela proporção entre a cor pintada (`pele` em `pessoas.json`) e a escolhida, sem mexer em olho, sobrancelha e contorno. A transparência da textura marca o couro cabeludo, que recebe a cor do cabelo.
 - Traje: `<traje>_<m|f>.glb` com `.json` e, se tiver pano solto, `.pano.bin`. `body.py` → `sim.py` → `dress.py` (`traje_japao.py`, `traje_mundo.py`) → `gaiola.py`. Chapéus, elmos e máscaras: `cabeca_<m|f>.glb` (`cabeca.py`). Cota de malha: `malha.py`. Espadas e guardas: `espadas.py`.
 - Malha com ossos montada em código não aceita `ARRAY_FLAG_COMPRESS_ATTRIBUTES`: os pontos saem voando.
 - WebP com transparência: gravar com `exact=True`, senão a cor some onde o alfa é zero.
@@ -88,3 +92,5 @@ No celular de teste (Adreno 642L, Godot 4.7.2, Vulkan) as peças com o material 
 - O pacote tem de ficar abaixo de 100 MiB (limite do GitHub por arquivo) sem baixar a qualidade: os atlas de plantas (4096×2048) viajam em ASTC comprimido com brotli, sem perda, e `Foto.astc` abre. `slim.py` precisa do pip `brotli` (`PY=caminho/python tools/release.sh ...`). Se um dia não couber, dividir o download; não reduzir textura (pedido do dono do jogo).
 - `boot.gd` (mora no APK) baixa em pedaços de 2 MB. Com 3 falhas seguidas ou 2 minutos, abre o jogo, e `real/atualiza.gd` continua do mesmo arquivo `user://parte_*.tmp`. A abertura grava `user://apk.json` com a versão do APK.
 - Física do pano desligada (`pano.can()` falso): `pano_on` fica 0 e a roupa segue os ossos. Sem isso a imagem vazia vem branca e joga a roupa 1 m para o lado. Testar com `dev_lugar.tscn ... liso`.
+
+- Pacote abaixo de 100 MiB sem perder qualidade: `exporta.py` guarda pontos e índices de cabelo e barba como diferença (volta igual) e `slim.py` comprime atlas, chão, tecido e couro (`Foto.img` abre).

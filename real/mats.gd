@@ -1,6 +1,7 @@
 extends RefCounted
 ## Materiais iluminados do teste realista.
 
+const Foto = preload("res://real/foto.gd")
 const Quality = preload("res://real/quality.gd")
 const Lugares = preload("res://real/lugares.gd")
 const T := "res://assets/real/tex/"
@@ -36,7 +37,7 @@ static func make(shader: String, params := {}, defs := []) -> ShaderMaterial:
 
 ## Pano e metal: escolhe a trama e o resto vem dos parametros.
 static func cloth(weave: String, a: String, b: String, x := {}) -> ShaderMaterial:
-	var d := {"tex_n": load(T + weave + "_n.png"), "tex_m": load(T + weave + "_m.png"), "color_a": Color(a), "color_b": Color(b)}
+	var d := {"tex_n": Foto.img(T + weave + "_n.png"), "tex_m": Foto.img(T + weave + "_m.png"), "dobra": Foto.img(T + "dobra.png"), "color_a": Color(a), "color_b": Color(b)}
 	d.merge(x, true)
 	var defs := ["SHINE"] if d.get("metal", 0.0) > 0.0 or d.get("spec", 0.0) > 0.5 else []
 	if d.has("pano"): # peca que a simulacao move
