@@ -60,6 +60,8 @@ const STYLES := {
 		"move": 1.0, "dodge_cost": 1.0, "time": 1.0, "power": 0.96, "block_cost": 0.92, "parry": 4, "counter": 1.58, "thrust": 1.0, "cut": 1.0, "reach": 0.0, "cost": 1.10},
 	"agulha": {"name": "Agulha", "desc": "Corpo de lado e ponta à frente. Estocada longa e rápida; cortes mais fracos.",
 		"move": 1.04, "dodge_cost": 0.95, "time": 1.0, "power": 1.0, "block_cost": 1.08, "parry": 0, "counter": 1.35, "thrust": 1.13, "cut": 0.88, "reach": 0.10, "cost": 1.0},
+	# sem estilo: quem manda na luta e' so' a espada (jogo realista)
+	"livre": {"name": "Livre", "desc": "", "move": 1.0, "dodge_cost": 1.0, "time": 1.0, "power": 1.0, "block_cost": 1.0, "parry": 2, "counter": 1.40, "thrust": 1.0, "cut": 1.0, "reach": 0.0, "cost": 1.0},
 }
 const STYLE_ORDER := ["vento", "pedra", "rio", "agulha"]
 

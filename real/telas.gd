@@ -248,7 +248,7 @@ func _look() -> void:
 	var r := F.word("SORTEAR", _tap(func() -> void:
 		var old: String = main.me.outfit + main.me.sex
 		var n: Dictionary = Visual.rival(1, randi())
-		var keep := {"corpo": ["skin", "hair", "hair_c", "beard"], "traje": ["head", "face", "sode"], "cores": ["c_top", "c_bottom", "c_belt", "c_armor", "p_top", "p_bottom"], "espada": ["model", "length", "weight", "tsuba", "metal", "wrap", "finish", "style"]}
+		var keep := {"corpo": ["skin", "hair", "hair_c", "beard"], "traje": ["head", "face", "sode"], "cores": ["c_top", "c_bottom", "c_belt", "c_armor", "p_top", "p_bottom"], "espada": ["model", "length", "weight", "tsuba", "metal", "wrap", "finish"]}
 		for k: String in keep[tab]:
 			main.me[k] = n[k]
 		if tab == "corpo": # sorteia ate' cair no mesmo sexo
@@ -320,10 +320,6 @@ func _fill() -> void:
 				if m.tsuba != "":
 					_pick("Metal", "metal", _num(Visual.METAL.map(func(x: Array) -> String: return x[0])))
 			_dye("Cabo", "wrap", Visual.WRAP)
-			var st := []
-			for k: String in Arsenal.STYLE_ORDER:
-				st.append([k, Arsenal.STYLES[k].name])
-			_pick("Estilo", "style", st)
 			_blade_on()
 			bars = VBoxContainer.new()
 			bars.add_theme_constant_override("separation", 0)
@@ -363,11 +359,7 @@ func _stats() -> void:
 	bars.sort_children.connect(func() -> void:
 		if is_instance_valid(bg):
 			bg.size = bars.size + Vector2(36, 20), CONNECT_DEFERRED)
-	var l2 := F.label("%s: %s" % [Arsenal.STYLES[m.style].name, Arsenal.STYLES[m.style].desc], 18, F.DIM)
-	l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l2.custom_minimum_size.x = 500
-	bars.add_child(l2)
-	for b: Array in Arsenal.bars(Arsenal.stats(Visual.sword(m), m.style)):
+	for b: Array in Arsenal.bars(Arsenal.stats(Visual.sword(m), "livre")):
 		bars.add_child(F.gauge(b[0], b[1], 500))
 
 

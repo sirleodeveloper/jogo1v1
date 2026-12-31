@@ -6,7 +6,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def load(data, sex="male", mix=(("african", .05), ("asian", .75), ("caucasian", .20)), face=.7, old=.35):
+def load(data, sex="male", mix=(("african", .05), ("asian", .75), ("caucasian", .20)), face=.7, old=.35, faces=None):
     src = open(os.path.join(HERE, "..", "build_character.py")).read()
     src = src[:src.index("    # --- pele ---")] + "    return locals()\n"
     src = src.replace('DATA, OUT = sys.argv[1], sys.argv[2]\nos.makedirs(OUT, exist_ok=True)', "DATA = _DATA")
@@ -16,6 +16,7 @@ def load(data, sex="male", mix=(("african", .05), ("asian", .75), ("caucasian", 
     src = src.replace("target(V, n[1:].replace(\"#\", side) if side != \"_\" else n, k)", "target(V, n[1:].replace('#', side) if side != '_' else n, k * %g)" % face)
     ns = {"__name__": "corpo", "_DATA": data}
     exec(compile(src, "build_character", "exec"), ns)
+    if faces: ns["FACE"] = faces  # rosto proprio (pessoas.py)
     L = ns["build"](sex)
     quads = {}
     cur = None

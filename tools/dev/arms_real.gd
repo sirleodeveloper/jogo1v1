@@ -28,8 +28,9 @@ func _initialize() -> void:
 				r.setup({"sword": sw, "look": {}, "style": style, "real": kind})
 			else:
 				var vis: Dictionary = Rig.Visual.base(ca[2].get("outfit", "kimono"))
-				vis.merge(ca[2], true); vis.style = style
-				r.setup(Rig.Visual.build(vis))
+				vis.merge(ca[2], true)
+				var bb: Dictionary = Rig.Visual.build(vis); bb.style = style
+				r.setup(bb)
 			var o := Sim.Fighter.new(); o.stats = A.stats(sw, style); o.wind = 20; o.act = 4; o.rec = 26; o.dur = 50; o.facing = 1
 			for n in 40: r.animate(o, 1.0, 1 / 60.0)
 			o.state = Sim.St.ATTACK; o.attack = "side" if a == "back" else a

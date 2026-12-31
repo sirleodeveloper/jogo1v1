@@ -52,9 +52,9 @@ static func skins(v: Dictionary) -> Array:
 ## Os dois lutadores de sempre.
 static func base(outfit := "kimono") -> Dictionary:
 	var v := {"sex": "m", "outfit": outfit, "skin": 0, "hair": "coque", "hair_c": 1, "beard": "", "head": "", "face": "", "sode": true, "c_top": 0, "c_bottom": 0, "c_belt": 0, "c_armor": 0, "p_top": 0, "p_bottom": 1,
-		"model": 0, "length": 2, "weight": 2, "tsuba": "", "metal": 0, "wrap": 0, "finish": 0, "style": "rio"}
+		"model": 0, "length": 2, "weight": 2, "tsuba": "", "metal": 0, "wrap": 0, "finish": 0}
 	if outfit == "armadura":
-		v.merge({"skin": 2, "hair": "", "head": "elmo", "face": "menpo", "p_bottom": 0, "style": "pedra"}, true)
+		v.merge({"skin": 2, "hair": "", "head": "elmo", "face": "menpo", "p_bottom": 0}, true)
 	return v
 
 
@@ -76,8 +76,6 @@ static func fix(d: Variant) -> Dictionary:
 	for k: Array in [["sex", SEX], ["outfit", OUTFIT], ["hair", hairs()], ["beard", beards()], ["head", HEAD], ["face", FACE], ["tsuba", TSUBA]]:
 		if not k[1].any(func(o: Array) -> bool: return o[0] == v[k[0]]):
 			v[k[0]] = k[1][0][0]
-	if not Arsenal.STYLES.has(v.style):
-		v.style = "rio"
 	return v
 
 
@@ -101,11 +99,11 @@ static func sword(v: Dictionary) -> Dictionary:
 
 
 static func build(v: Dictionary) -> Dictionary:
-	return {"sword": sword(v), "style": v.style, "look": {}, "visual": v}
+	return {"sword": sword(v), "style": "livre", "look": {}, "visual": v}
 
 
 ## Rival sorteado: parte de uma figura pensada e varia por cima, para nunca sair uma fantasia.
-static func rival(level: int, sd: int) -> Dictionary:
+static func rival(_level: int, sd: int) -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = sd
 	var pick := func(a: Array) -> Variant: return a[r.randi() % a.size()]
@@ -135,5 +133,4 @@ static func rival(level: int, sd: int) -> Dictionary:
 	v.metal = pick.call([0, 0, 1, 2])
 	v.wrap = pick.call([0, 0, 1, 2, 3, 5])
 	v.finish = pick.call([0, 1, 1, 2, 3])
-	v.style = pick.call(["rio", "pedra", "vento", "agulha"]) if level > 0 else pick.call(["rio", "pedra"])
 	return fix(v)
