@@ -1,5 +1,6 @@
 """Fundos fotorrealistas: python backdrop.py camada saida.webp [escala] [amostras]
 campo: mata, perto | cerejeiras: sakura_longe, sakura_perto | neve: neve_longe, neve_perto | mata alta: verde_longe, verde_perto | agua: montanha | ponte: ponte_longe, ponte_perto | chuva: chuva_longe, chuva_perto
+deserto_*, savana_*, fiorde_*, castelo_* (longe e perto) | agua_perto: o portal dentro da agua, a unica estrutura japonesa do jogo
 Mesma camera e mesmo sol do jogo. RGB gravado como sRGB(linear / 4)."""
 import bpy, sys, math, os, glob, numpy as np
 from mathutils import Vector
@@ -47,7 +48,7 @@ def skin(name, tex, m, k, moss=(.045, .065, .022), up=(.35, .75), wide=1., low=N
     """pedra ou casca escaneada com relevo; musgo no que olha para cima (up) ou perto do chao (low = altura)"""
     a = plain(name, (.5, .5, .5), .9, .3, 1.5, k); n = a.node_tree; L = n.links; b = [x for x in n.nodes if x.type == "BSDF_PRINCIPLED"][0]; ge = n.nodes.new("ShaderNodeNewGeometry"); mp = n.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / m, 1 / m, 1 / m / wide); L.new(ge.outputs["Position"], mp.inputs[0]); o = []
     for f in ("Diffuse", "Displacement"):
-        t = n.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(D + "/tx2/%s_%s.jpg" % (tex, f)); t.projection = "BOX"; t.projection_blend = .3; L.new(mp.outputs[0], t.inputs[0]); o.append(t)
+        t = n.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(D + "/tx2/%s_%s.jpg" % (tex, f if os.path.exists(D + "/tx2/%s_%s.jpg" % (tex, f)) else "Diffuse")); t.projection = "BOX"; t.projection_blend = .3; L.new(mp.outputs[0], t.inputs[0]); o.append(t)
         if f != "Diffuse": t.image.colorspace_settings.name = "Non-Color"
     hs = n.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value = .8; hs.inputs["Value"].default_value = val; L.new(o[0].outputs[0], hs.inputs["Color"]); bp = n.nodes.new("ShaderNodeBump"); bp.inputs["Distance"].default_value = .05 * m; L.new(o[1].outputs[0], bp.inputs["Height"]); L.new(bp.outputs[0], b.inputs["Normal"])
     sp = n.nodes.new("ShaderNodeSeparateXYZ"); L.new(bp.outputs[0] if low is None else ge.outputs["Position"], sp.inputs[0]); no = n.nodes.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value = 1.6 / m; no.inputs["Detail"].default_value = 6; L.new(ge.outputs["Position"], no.inputs["Vector"]); ad = n.nodes.new("ShaderNodeMath"); ad.operation = "MULTIPLY_ADD"; L.new(no.outputs[0], ad.inputs[0]); ad.inputs[1].default_value = .9 if low is None else -2.2 * low; ad.inputs[2].default_value = -.45 if low is None else 1.1 * low; sm = n.nodes.new("ShaderNodeMath"); L.new(sp.outputs[2], sm.inputs[0]); L.new(ad.outputs[0], sm.inputs[1])
@@ -162,6 +163,95 @@ def noise(n, scales, seed):
 
 def terrain(name, x0, x1, z0, z1, fn, nx, nz, mat):
     X, Zz = np.meshgrid(np.linspace(x0, x1, nx), np.linspace(z0, z1, nz)); Yy = fn(X, Zz, (nz, nx)); P = np.stack([X, Yy, Zz], -1).reshape(-1, 3); i = np.arange((nz - 1) * nx).reshape(nz - 1, nx)[:, :-1].ravel(); Q = np.stack([i, i + 1, i + nx + 1, i + nx], 1); o = obj(name, P, Q.tolist()); o.data.polygons.foreach_set("use_smooth", [True] * len(Q)); o.data.materials.append(mat); return P.reshape(nz, nx, 3)
+
+
+# ---- obra de pedra, barro e madeira ----
+def caixas(name, B, mat, seed=1, jit=.0, quina=.03):
+    """muitas caixas numa malha so': (x, y, z, largura, altura, fundo, giro, afina no alto)"""
+    q = np.random.default_rng(seed); P, Q = [], []
+    for x, y, z, w, h, d, a, t in B:
+        k = len(P); c, s_ = math.cos(a), math.sin(a)
+        for v, e in ((0, 1.), (1, 1. - t)):
+            for u, r_ in ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)): X, Z_ = u * w * e, r_ * d * e; P.append(np.array([x + X * c + Z_ * s_, y + v * h, z - X * s_ + Z_ * c]) + q.normal(0, 1, 3) * jit)
+        Q += [(k, k + 1, k + 2, k + 3), (k + 7, k + 6, k + 5, k + 4)] + [(k + i, k + 4 + i, k + 4 + (i + 1) % 4, k + (i + 1) % 4) for i in range(4)]
+    o = obj(name, np.array(P), Q); o.data.materials.append(mat); bv = o.modifiers.new("quina", "BEVEL") if quina else None
+    if bv: bv.width = quina; bv.segments = 2
+    return o
+
+
+def muro(name, a, b, base, topo, esp, mat, seed=1, passo=.35, vao=()):
+    """muro de a ate' b (x, z). topo(t em metros) = altura; vao = [(centro, largura, peitoril, altura)] com arco em cima"""
+    a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b - a); n = max(2, int(L / passo)); an = math.atan2(-(b - a)[1], (b - a)[0]); q = np.random.default_rng(seed); B = []
+    for i in range(n):
+        t = (i + .5) / n * L; p = a + (b - a) * t / L; w = L / n * 1.02; T = topo(t); hit = [v for v in vao if abs(t - v[0]) < v[1] / 2]
+        if hit:
+            c, lw, pe, al = hit[0]; u = abs(t - c) / (lw / 2); arc = pe + (al - pe) * (1 - .45 * u ** 2.2)
+            if pe > 0: B.append((p[0], base, p[1], w, pe, esp, an, 0))
+            if T > arc: B.append((p[0], base + arc, p[1], w, T - arc, esp, an, 0))
+        else: B.append((p[0], base, p[1], w, max(.1, T), esp, an, 0))
+    return caixas(name, B, mat, seed, 0, 0)
+
+
+def torre_r(name, x, z, R, base, topo, mat, seed=1, n=40, esp=.9, de=0, ate=6.2832):
+    """torre redonda oca: topo(angulo) = altura"""
+    B = []
+    for i in range(n): t = de + (ate - de) * (i + .5) / n; B.append((x + math.cos(t) * R, base, z + math.sin(t) * R, 2 * math.pi * R / n * (ate - de) / 6.2832 * 1.12, max(.1, topo(t)), esp, -(t + math.pi / 2), 0))
+    return caixas(name, B, mat, seed, 0, 0)
+
+
+def palmeira(name, H, seed, mats, folhas=30):
+    """tamareira: tronco cascudo que curva, coroa de folhas em pluma e saia de folhas secas"""
+    r = np.random.default_rng(seed); P, Q, M = [], [], []; n, m = 46, 14; t = np.linspace(0, 1, n); an = r.uniform(0, 6.28); d = np.array([math.cos(an), 0, math.sin(an)]); C = np.outer(t * H, [0, 1., 0]) + d * (H * .10 * t ** 2)[:, None]; R = .20 * (1 + .45 * np.exp(-t * 14)) * (1 - .25 * t) * (1 + .13 * (np.arange(n) % 2))
+    for i in range(n):
+        for j in range(m): q = 6.2832 * j / m; P.append(C[i] + np.array([math.cos(q), 0, math.sin(q)]) * R[i] * (1 + .06 * r.normal()))
+    for i in range(n - 1):
+        for j in range(m): Q.append((i * m + j, (i + 1) * m + j, (i + 1) * m + (j + 1) % m, i * m + (j + 1) % m)); M.append(1)
+    for f in range(folhas + 14):
+        seca = f >= folhas; a = f * 2.39996 + r.uniform(-.2, .2); e = np.array([math.cos(a), 0, math.sin(a)]); el = r.uniform(-1.2, -.7) if seca else math.radians(82 - 105 * (f / folhas) ** .9); L = H * .0 + r.uniform(2.3, 3.0) * (.7 if seca else 1.); u = np.linspace(0, 1, 26); g_ = 1.0 if not seca else .5
+        S_ = C[-1] + np.outer(u * L * math.cos(el), e) + np.outer(u * L * math.sin(el) - g_ * (.30 + .5 * math.cos(el)) * L * u ** 2.1, [0, 1., 0]); side = np.array([-e[2], 0, e[0]])
+        for i in range(1, 26):
+            T = S_[i] - S_[i - 1]; T /= np.linalg.norm(T); up = np.cross(side, T); ll = .52 * math.sin(math.pi * min(1, .12 + .9 * u[i])) ** .7 * (.7 if seca else 1)
+            for sg in (-1, 1):
+                for w_ in (0, .5):
+                    p = S_[i] - (S_[i] - S_[i - 1]) * w_; q = p + (side * sg * .80 + T * .60 + up * r.uniform(.05, .35) - np.array([0, .25, 0])) * ll * r.uniform(.8, 1.1); k = len(P); b = T * .018; P += [p - b, p + b, (p + q) / 2 + b * 1.5, q, (p + q) / 2 - b * 1.5]; Q.append((k, k + 1, k + 2, k + 3, k + 4)); M.append(2 if seca else 0)
+    o = obj(name, np.array(P), Q); [o.data.materials.append(x) for x in mats]; o.data.polygons.foreach_set("material_index", M); return o
+
+
+def acacia(name, H, seed, mats, copa=1.):
+    """acacia de copa em guarda-sol: galhos que abrem em V e almofadas chatas de folha miuda"""
+    r = np.random.default_rng(seed); P, Q, M, pontas = [], [], [], []
+    def galho(p, d, L, R, n):
+        k0 = len(P); m = 9; pts = [p]; c = p.copy(); v = d.copy()
+        for i in range(8): v = v + r.normal(0, .09, 3) + np.array([0, .02 if n else .0, 0]); v /= np.linalg.norm(v); c = c + v * L / 8; pts.append(c.copy())
+        pts = np.array(pts); T = np.gradient(pts, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; u = np.cross(T, [.13, .2, 1.]); u /= np.linalg.norm(u, axis=1)[:, None]; w = np.cross(T, u)
+        for i in range(9):
+            for j in range(m): q = 6.2832 * j / m; P.append(pts[i] + (u[i] * math.cos(q) + w[i] * math.sin(q)) * R * (1 - .38 * i / 8) * (1 + .08 * r.normal()))
+        for i in range(8):
+            for j in range(m): Q.append((k0 + i * m + j, k0 + (i + 1) * m + j, k0 + (i + 1) * m + (j + 1) % m, k0 + i * m + (j + 1) % m)); M.append(1)
+        if n == 0: pontas.append(pts[-1]); return
+        for a in np.arange(3 if n < 3 else 4) * 2.1 + r.uniform(0, 6.28): e = v * .75 + np.array([math.cos(a), .10 - .10 * (3 - n), math.sin(a)]) * r.uniform(.55, .95); e[1] = max(e[1], .12); galho(pts[-1], e / np.linalg.norm(e), L * r.uniform(.62, .85), R * .60, n - 1)
+    galho(np.array([0, -.2, 0.]), np.array([.12, 1., .05]), H * .36, .030 * H, 3)
+    for c in pontas:
+        y = H * r.uniform(.90, 1.02); c = np.array([c[0] * copa, y, c[2] * copa]); rr = H * r.uniform(.13, .20)
+        for i in range(620):
+            a, q = r.uniform(0, 6.28), rr * r.random() ** .5; p = c + np.array([math.cos(a) * q, H * .035 * (1 - (q / rr) ** 2) * r.uniform(-.7, 1.2), math.sin(a) * q]); g_ = r.normal(0, 1, 3); g_[1] *= .35; g_ /= np.linalg.norm(g_); sd = np.cross(g_, r.normal(0, 1, 3)); sd /= np.linalg.norm(sd); l_ = H * r.uniform(.016, .030); k = len(P); P += [p - g_ * l_, p + sd * l_ * .42, p + g_ * l_, p - sd * l_ * .42]; Q.append((k, k + 1, k + 2, k + 3)); M.append(0)
+    o = obj(name, np.array(P), Q); [o.data.materials.append(x) for x in mats]; o.data.polygons.foreach_set("material_index", M); return o
+
+
+def clara(m, k=.45):
+    """folha que deixa passar luz"""
+    n = m.node_tree; b = [x for x in n.nodes if x.type == "BSDF_PRINCIPLED"][0]; tr = n.nodes.new("ShaderNodeBsdfTranslucent"); src = b.inputs["Base Color"].links[0].from_socket; n.links.new(src, tr.inputs[0]); mx = n.nodes.new("ShaderNodeMixShader"); mx.inputs[0].default_value = k; to_ = b.outputs[0].links[0].to_socket; n.links.new(b.outputs[0], mx.inputs[1]); n.links.new(tr.outputs[0], mx.inputs[2]); n.links.new(mx.outputs[0], to_); return m
+
+
+def rochas(nomes, k, val=1., cor=None):
+    o = []
+    for n_ in nomes: o.append(model(n_, None, k))
+    return o
+
+
+def pedras(src, L, afunda=.18):
+    for x, z, s_, a, i in L:
+        q = src[i % len(src)]; o = q[(i // len(src)) % len(q)]; bb = np.array(o.bound_box); stand(o, s_, x, z, -float(bb[:, 2].min()) * s_ - afunda * s_ * float(np.ptp(bb[:, 2])), a)
 
 
 if layer == "fundo":
@@ -324,14 +414,6 @@ elif layer in ("chuva_longe", "chuva_perto"):
             z = -(26 + 92 * g.random() ** .80); x = g.uniform(-1.25, 1.25) * (8.6 - z)
             if abs(x / (8.6 - z) + .06) < .15 and z > -64: continue
             near_ = z > -48; trunk(i, x, z, g.uniform(.30, .95), 32., 44 if near_ else 26, 300 if near_ else 70)
-        # portal velho no fim da trilha
-        vm = plain("portal", (.105, .034, .022), var=.5, sc_=1.2, k=kh); st_ = plain("base", (.05, .055, .042), k=kh); gx, gz = -4.2, -54.
-        def bar(a, b, r, mat, n=12):
-            a, b = np.array(a, float), np.array(b, float); T = (b - a) / np.linalg.norm(b - a); u = np.cross(T, [0, 0, 1.]); u /= np.linalg.norm(u); v = np.cross(T, u); P = [e + (u * math.cos(t) + v * math.sin(t)) * r for e in (a, b) for t in np.linspace(0, 6.2832, n, endpoint=False)]; o = obj("bar", np.array(P), [(j, (j + 1) % n, n + (j + 1) % n, n + j) for j in range(n)] + [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))]); o.data.materials.append(mat)
-        y0 = float(hill(np.array(gx), np.array(gz)))
-        for q in (-1, 1): bar((gx + q * 2.35, y0 - .4, gz), (gx + q * 2.12, y0 + 5.4, gz), .24, vm); bar((gx + q * 2.37, y0 - .5, gz), (gx + q * 2.34, y0 + .5, gz), .34, st_)
-        bar((gx - 2.9, y0 + 4.25, gz), (gx + 2.9, y0 + 4.25, gz), .19, vm); bar((gx, y0 + 4.3, gz), (gx, y0 + 5.3, gz), .17, vm)
-        for q in (-1, 1): bar((gx, y0 + 5.42, gz), (gx + q * 3.5, y0 + 5.68, gz), .24, vm); bar((gx, y0 + 5.72, gz), (gx + q * 3.7, y0 + 6.02, gz), .20, st_)
         for i in range(420):
             z = -(24.5 + 40 * g.random() ** 1.3); x = g.uniform(-1.25, 1.25) * (8.6 - z); o_ = fern if g.random() < .8 else sh; stand(o_[g.integers(len(o_))], g.uniform(1.6, 3.4), x, z, float(hill(np.array(x), np.array(z))) - .1, g.uniform(0, 6.28))
         for i in range(120):
@@ -345,24 +427,182 @@ elif layer in ("chuva_longe", "chuva_perto"):
             for i in range(230):
                 x = g.uniform(x0, x1); z = g.uniform(-12.5, -9.6); q_ = fern if g.random() < .85 else sh; o = q_[g.integers(len(q_))]; stand(o, g.uniform(1.3, 2.9), x, z, -.18, g.uniform(0, 6.28))
     hide(fern); hide(sh); sc.render.film_transparent = True
-else:
-    mp = model("tree_small_02", ((.045, .007, .004), (.72, .19, .06)), .006); rk = model("rock_moss_set_01", None, .006); bl = model("namaqualand_boulder_02", None, .006); ln = model("wooden_lantern_01", None, .006)
-    put(mp, 6.6, -9.0, 1.45, .6); put(mp, 9.4, -11.5, 1.25, 2.4); put(mp, -11.5, -13.5, 1.35, 4.0)
-    put(bl, -5.4, -8.2, 1.15, .5, -.12); put(bl, -7.4, -9.4, 1.8, 2.3, -.25); put(bl, 4.6, -8.0, .8, 3.9, -.10); put(bl, 8.0, -9.6, 1.5, 1.2, -.2)
-    # portal de madeira velha, sem telhado
-    wood = scan("madeira", "rough_wood", .8, .006); wood_h = scan("viga", "rough_wood", .8, .006, True)
-    def beam(a, b, r0, r1, sq=False):
-        a, b = np.array(a, float), np.array(b, float); T = (b - a) / np.linalg.norm(b - a); u = np.cross(T, [0, 0, 1.] if abs(T[2]) < .9 else [1., 0, 0]); u /= np.linalg.norm(u); v = np.cross(T, u); n = 4 if sq else 18; L = 14; P = []
+elif layer == "agua_perto":
+    # portal grande de madeira, dentro da agua: os pes somem no espelho. Vermelhao gasto pela mare', sem brilho
+    haze.__defaults__ = ((.76, .70, .62), (.54, .60, .66)); kh = .010; verm = skin("vermelhao", "weathered_brown_planks", 1.6, kh, (.030, .036, .020), low=1.5, val=.62); n = verm.node_tree; b = [x for x in n.nodes if x.type == "BSDF_PRINCIPLED"][0]; src = b.inputs["Base Color"].links[0].from_socket; mm = n.nodes.new("ShaderNodeVectorMath"); mm.operation = "MULTIPLY"; mm.inputs[1].default_value = (1.05, .33, .22); n.links.new(src, mm.inputs[0]); n.links.new(mm.outputs[0], b.inputs["Base Color"]); telha = skin("telha", "dark_wooden_planks", 1.2, kh, (.05, .06, .035), up=(.6, .95), val=.35)
+    gx, gz, E = -6.4, -13.5, 1.22; y0 = .09
+    def poste(a, b_, r0, r1, mat, m_=28):
+        a, b_ = np.array(a, float), np.array(b_, float); T = (b_ - a) / np.linalg.norm(b_ - a); u = np.cross(T, [0, 0, 1.] if abs(T[2]) < .9 else [1., 0, 0]); u /= np.linalg.norm(u); v = np.cross(T, u); P = []; L = 40
         for i in range(L):
             t = i / (L - 1); r = r0 + (r1 - r0) * t
-            for j in range(n): q = 2 * math.pi * (j + .5 * sq) / n; P.append(a + (b - a) * t + (u * math.cos(q) + v * math.sin(q)) * r * (1 + g.normal(0, .02)))
-        Q = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(L - 1) for j in range(n)] + [tuple(range(n)), tuple((L - 1) * n + j for j in range(n))]; o = obj("viga", np.array(P), Q); o.data.materials.append(wood_h if sq and abs(T[0]) > .5 else wood)
-        if not sq: o.data.polygons.foreach_set("use_smooth", [True] * len(Q))
-    gx, gz = -2.9, -10.5
-    for s in (-1, 1): beam((gx + s * 1.75, -.2, gz), (gx + s * 1.62, 3.9, gz), .17, .145)
-    beam((gx - 2.35, 3.25, gz), (gx + 2.35, 3.25, gz), .15, .15, True); beam((gx - 2.75, 3.98, gz), (gx, 3.88, gz), .19, .17, True); beam((gx, 3.88, gz), (gx + 2.75, 3.98, gz), .17, .19, True); beam((gx, 3.25, gz), (gx, 3.95, gz), .11, .11, True)
-    for s in (-1, 1): put(ln, gx + s * 1.2, gz + .05, 1.15, .3 * s, 2.52)
-    for s in (mp, rk, bl, ln): hide(s)
+            for j in range(m_): q = 6.2832 * j / m_; P.append(a + (b_ - a) * t + (u * math.cos(q) + v * math.sin(q)) * r * (1 + g.normal(0, .006)))
+        o = obj("poste", np.array(P), [(i * m_ + j, (i + 1) * m_ + j, (i + 1) * m_ + (j + 1) % m_, i * m_ + (j + 1) % m_) for i in range(L - 1) for j in range(m_)] + [tuple(range(m_))]); o.data.materials.append(mat); o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
+    def viga(L, y, alt, esp, curva, mat, extra=0.):
+        B = []; n_ = 40
+        for i in range(n_): t = (i + .5) / n_ * 2 - 1; B.append((gx + t * L * E, y0 + (y + curva * abs(t) ** 2.4) * E, gz, 2 * L * E / n_ * 1.03, alt * E, (esp + extra * (1 - abs(t) * .1)) * E, 0, 0))
+        caixas("viga", B, mat, 3)
+    for q in (-1, 1):
+        poste((gx + q * 2.45 * E, y0 - 1.2, gz), (gx + q * 2.20 * E, y0 + 5.15 * E, gz), .33 * E, .27 * E, verm)
+        for f in (-1, 1): poste((gx + q * 2.42 * E, y0 - 1.2, gz + f * 1.45 * E), (gx + q * 2.30 * E, y0 + 2.15 * E, gz + f * 1.25 * E), .20 * E, .17 * E, verm)
+        caixas("travessa", [(gx + q * 2.36 * E, y0 + 1.55 * E, gz, .20 * E, .26 * E, 3.1 * E, 0, 0), (gx + q * 2.38 * E, y0 + .62 * E, gz, .18 * E, .22 * E, 3.1 * E, 0, 0)], verm)
+    viga(2.95, 3.95, .34, .26, 0, verm); viga(3.45, 5.10, .30, .42, .20, verm); viga(3.65, 5.42, .22, .52, .24, verm); viga(3.85, 5.64, .13, .78, .27, telha); caixas("placa", [(gx, y0 + 4.32 * E, gz, .62 * E, .76 * E, .14 * E, 0, 0)], telha)
+    sc.render.film_transparent = True
+elif layer in ("deserto_longe", "deserto_perto"):
+    # Saara: mar de dunas, uma casbah de barro e tamareiras
+    far = layer == "deserto_longe"; haze.__defaults__ = ((.86, .72, .54), (.66, .62, .58)); kh = .0024 if far else .006; barro = skin("barro", "clay_plaster", 2.6 if far else 1.8, kh, (.42, .27, .16), low=.5, val=.74); n = barro.node_tree; b = [x for x in n.nodes if x.type == "BSDF_PRINCIPLED"][0]; src = b.inputs["Base Color"].links[0].from_socket; mm = n.nodes.new("ShaderNodeVectorMath"); mm.operation = "MULTIPLY"; mm.inputs[1].default_value = (.98, .66, .44); n.links.new(src, mm.inputs[0]); n.links.new(mm.outputs[0], b.inputs["Base Color"])
+    mp = [clara(plain("tamara", (.085, .115, .050), var=.45, sc_=.6, k=kh)), plain("tronco", (.13, .095, .060), var=.5, sc_=3., k=kh), plain("seca", (.24, .165, .085), var=.4, sc_=1., k=kh)]; palma = [palmeira("palma%d" % i, 6.2 + i * .9, 20 + i, mp) for i in range(4)]; escuro = plain("vao", (.018, .012, .009), k=kh); viga_ = plain("viga", (.09, .06, .04), k=kh)
+    def casbah(x, z, y, w, h, a, seed):
+        """torre de barro que afina para cima, com frisos, janelas estreitas e ameias em degrau"""
+        q = np.random.default_rng(seed); c, s_ = math.cos(a), math.sin(a); loc = lambda u, v: (x + u * c + v * s_, z - u * s_ + v * c); B = [(x, y, z, w, h, w, a, .16)]; W2 = lambda f: w * (1 - .16 * f)
+        for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            for j, (r_, hh) in enumerate(((.20, .10), (.14, .16), (.08, .22))): p = loc(sx * W2(1) * (.5 - r_ / 2), sz * W2(1) * (.5 - r_ / 2)); B.append((p[0], y + h, p[1], W2(1) * r_, h * hh * .9, W2(1) * r_, a, .1))
+        for f in (.70, .74, .92): B.append((x, y + h * f, z, W2(f) * 1.035, h * .014, W2(f) * 1.035, a, 0))
+        n_ = 9
+        for i in range(n_):  # losangos em relevo no alto
+            for lin in range(3):
+                p = loc((i / (n_ - 1) - .5) * W2(.8) * .84, W2(.8) * .5); B.append((p[0], y + h * (.77 + .045 * lin), p[1], w * .045, h * .022, w * .05, a, 0))
+        caixas("casbah%d" % seed, B, barro, seed); J = []
+        for f, us in ((.30, (0,)), (.50, (-.22, .22)), (.64, (-.22, .22))):
+            for u in us: p = loc(u * w, W2(f) * .5); J.append((p[0], y + h * f, p[1], w * .07, h * .06, w * .03, a, 0))
+        caixas("janela%d" % seed, J, escuro); V = []
+        for i in range(5): p = loc((i / 4 - .5) * W2(.67) * .7, W2(.67) * .5); V.append((p[0], y + h * .665, p[1], .10, .10, .8, a, 0))
+        caixas("vigas%d" % seed, V, viga_)
+    areia = plain("areia", (.60, .37, .205), var=.10, sc_=.35, k=kh); n = areia.node_tree; b = [x for x in n.nodes if x.type == "BSDF_PRINCIPLED"][0]; ge = n.nodes.new("ShaderNodeNewGeometry"); wv = n.nodes.new("ShaderNodeTexWave"); wv.inputs["Scale"].default_value = 1.1; wv.inputs["Distortion"].default_value = 5.; wv.inputs["Detail"].default_value = 3; wv.inputs["Detail Scale"].default_value = .6; bp = n.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = .55; bp.inputs["Distance"].default_value = .12; n.links.new(ge.outputs["Position"], wv.inputs["Vector"]); n.links.new(wv.outputs["Fac"], bp.inputs["Height"]); n.links.new(bp.outputs[0], b.inputs["Normal"])
+    if far:
+        def fn(X, Z, n=None, amp=1.):
+            w1 = 9 * np.sin(Z * .021 + 1.) + 7 * np.sin(X * .013 + Z * .009) + 4 * np.sin(X * .037 - Z * .029); d = 0.
+            for f, A, r_, o_ in ((.0125, 1., .55, .3), (.029, .42, -.35, 1.9), (.058, .14, .8, 4.)): u = ((X * math.cos(r_) + Z * math.sin(r_) + w1 * 1.6) * f + o_) % 1.; d = d + A * np.where(u < .70, sst(0, .70, u), 1 - sst(.70, 1., u) ** .8)
+            return (d * 11.5 * sst(-34, -120, Z) * (.75 + .35 * np.sin(X * .011 + 2.2)) + np.maximum(0, -Z - 120) * .030) * (1 - .82 * np.exp(-((X + 19) / 20) ** 2 - ((Z + 74) / 22) ** 2)) - .35
+        sst = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
+        terrain("dunas", -420, 420, -26, -360, fn, 1500, 900, areia); hy = lambda x, z: float(fn(np.array(float(x)), np.array(float(z))))
+        L_ = [(-27, -72, 5.6, 9.5, .3), (-14.5, -76, 6.2, 11.5, .3), (-20.5, -86, 7., 14., .3), (-34, -84, 5., 8.4, .3)]
+        for i, (x, z, w, h, a) in enumerate(L_): casbah(x, z, hy(x, z) - .8, w, h, a, 5 + i)
+        muro("cerca", (-34, -70), (-8, -73.5), hy(-20, -72) - .8, lambda t: 4.6 + .5 * (int(t / .9) % 2) + .25 * math.sin(t * 1.3), .9, barro, 3, .45, vao=((13., 2.4, 0, 3.6),)); muro("casa", (-10, -80), (-2, -84), hy(-8, -80) - .8, lambda t: 5.2 + .4 * (int(t / .9) % 2), 5., barro, 4, .45)
+        for i in range(34):
+            x = g.normal(-17, 15) if i < 26 else g.uniform(18, 60); z = -g.uniform(58, 70) if i < 18 else -g.uniform(76, 110); put([palma[i % 4]], x, z, g.uniform(.72, 1.15), g.uniform(0, 6.28), hy(x, z) - .1)
+    else:
+        muro("ruina", (-17.5, -10.6), (-7.4, -12.4), -.4, lambda t: float(np.interp(t, [0, 2.5, 4., 6.2, 7.4, 8.8, 10.2], [5.0, 4.7, 4.2, 4.4, 3.0, 2.3, .8])) + .16 * math.sin(t * 5) + .10 * math.sin(t * 13), .85, barro, 5, .05, vao=((4.7, 1.7, 0, 3.0),)); casbah(-16.6, -13.6, -.5, 4.6, 8.4, .18, 31)
+        caixas("entulho", [(g.uniform(-13, -5.6), -.25, g.uniform(-11.6, -9.9), g.uniform(.25, .75), g.uniform(.25, .55), g.uniform(.25, .6), g.uniform(0, 6.28), .15) for _ in range(34)], barro, 9, .03)
+        for x, z, s_, a, i in ((8.6, -11.2, .92, .5, 1), (10.4, -12.4, 1.1, 2.2, 3), (14.2, -11.6, .80, 4.1, 0), (17.6, -13., 1.05, 1.0, 2)): put([palma[i]], x, z, s_, a, -.2)
+        rk = rochas(("namaqualand_boulder_03", "namaqualand_boulders_01"), kh); pedras(rk, ((7.2, -9.9, .9, .4, 0), (12.6, -10.4, 1.3, 2., 0)), .35)
+        sh = model("wild_rooibos_bush", None, kh)
+        for x, z, s_ in ((9.6, -10.2, 1.5), (-6.4, -10.4, 1.2), (15.6, -10.8, 1.7)): put(sh, x, z, s_, x, -.1)
+        for q in rk + [sh]: hide(q)
+    hide(palma); sc.render.film_transparent = True
+elif layer in ("savana_longe", "savana_perto"):
+    # planicie de capim dourado, acacias em guarda-sol e morros de pedra redonda
+    far = layer == "savana_longe"; haze.__defaults__ = ((.88, .74, .54), (.60, .62, .62)); kh = .0034 if far else .006
+    ma = [clara(plain("folha_ac", (.085, .110, .036), var=.45, sc_=.5, k=kh)), plain("casca_ac", (.105, .080, .058), var=.45, sc_=4., k=kh)]; ac = [acacia("acacia%d" % i, 7. + i, 40 + i, ma, 1.25) for i in range(4 if far else 2)]; rk = rochas(("namaqualand_boulder_03", "namaqualand_boulder_02", "namaqualand_boulders_01"), kh)
+    if far:
+        hill = lambda X, Z, n=None: np.maximum(0, (-Z - 46) * .022) * (1 + .5 * np.sin(X * .021 + .6)) - .2
+        terrain("chao", -330, 330, -26, -280, lambda X, Z, n: hill(X, Z) + .10 * noise(n, ((1.5, 1.),), 3), 520, 260, plain("chao", (.24, .155, .070), var=.35, sc_=.4, k=kh)); turf(((.33, .235, .095), (.40, .295, .130), (.26, .195, .075), (.20, .175, .070)), hill, 34000, .62, 24, (.35, 1.0), kh, 120)
+        for zz, hh, col, sd in ((-900, 120, (.10, .085, .070), 4), (-560, 46, (.12, .095, .062), 7)):
+            def fn(X, Z, n, zz=zz, hh=hh, sd=sd): r = noise(n, ((60, 1.), (18, .35)), sd); t = np.clip((zz * .80 - Z) / (-zz * .16), 0, 1); return hh * np.clip(.35 + .55 * r, .06, 1.05) * np.sin(t * math.pi / 2) - 6
+            terrain("mesa%d" % sd, zz * 1.7, -zz * 1.7, zz * .80, zz * 1.05, fn, 460, 150, plain("mesa%d" % sd, col, var=.4, sc_=.02, k=kh * .42))
+        for cx, cz, n_, sp, big in ((-25, -62, 26, 5.5, 3.0), (46, -96, 34, 9., 4.6), (-80, -130, 30, 12., 6.)):  # morro de matacoes
+            for i in range(n_): u = i / n_; r_ = sp * (1 - u) ** .7; a = g.uniform(0, 6.28); x, z = cx + math.cos(a) * r_ * 1.3, cz + math.sin(a) * r_ * .7; put([rk[i % 2][0]], x, z, big * g.uniform(.6, 1.1), g.uniform(0, 6.28), float(hill(np.array(x), np.array(z))) + big * 1.7 * u - .4, g.uniform(-.25, .25))
+        for i in range(74):
+            z = -(40 + 175 * g.random() ** 1.15); x = g.uniform(-1.2, 1.2) * (8.6 - z)
+            if abs(x / (8.6 - z) + .05) < .13 and z > -95: continue
+            put([ac[i % 4]], x, z, g.uniform(.65, 1.15), g.uniform(0, 6.28), float(hill(np.array(x), np.array(z))) - .1)
+    else:
+        put([ac[0]], 13.2, -12.2, 1.12, .4, -.2); put([ac[1]], -17.8, -13.4, .95, 2.1, -.2); qv = model("quiver_tree_01", None, kh); q2 = model("quiver_tree_02", None, kh); print("quiver", [np.round(np.ptp(np.array(o.bound_box), 0), 2).tolist() for o in qv + q2])
+        for o, x, z, s_, a in ((qv, -9.4, -11.2, 1.0, .5), (q2, -12.2, -12.2, 1.0, 2.)): put(o, x, z, s_ * 4.6 / max(np.ptp(np.array(p.bound_box), 0)[2] for p in o), a, -.1)
+        pedras(rk, ((-7.4, -10.2, 1.35, .4, 0), (-10.4, -10.4, 2.0, 2.2, 1), (-13.8, -11., 2.2, 4., 0), (8.4, -10.2, 1.0, 5., 1), (16.6, -11.2, 1.9, 1., 0), (-15.8, -10.6, 1.3, 3., 2)), .25); sh = model("searsia_lucida", None, kh)
+        for x, z, s_ in ((10.2, -10.8, 1.), (-6.0, -10.6, .55), (18.2, -11.4, 1.3)): put(sh, x, z, s_ * 1.5 / max(np.ptp(np.array(p.bound_box), 0)[2] for p in sh), x, -.1)
+        hide(qv); hide(q2); hide(sh)
+    hide(ac); [hide(q) for q in rk]; sc.render.film_transparent = True
+elif layer in ("fiorde_longe", "fiorde_perto"):
+    # fiorde: paredoes que caem na agua, casas compridas de telhado de turfa e um barco na margem
+    far = layer == "fiorde_longe"; haze.__defaults__ = ((.74, .74, .74), (.52, .60, .68)); kh = .00095 if far else .006; fir = model("fir_tree_01", ((.012, .020, .012), (.060, .085, .042)), kh * (3 if far else 1)); mad = scan("tabua", "weathered_brown_planks", 1.6, kh, True); esc = plain("vao", (.015, .013, .012), k=kh)
+    if far:
+        fir.sort(key=lambda o: len(o.data.vertices)); fir = fir[:3]
+        for lado, sd in ((-1, 11), (1, 23)):
+            def fn(X, Z, n, lado=lado, sd=sd):
+                r = 1 - np.abs(noise(n, ((40, 1.), (17, .5), (7, .25), (3, .12)), sd)) * .8; e = lado * X; bw = 34 + (-Z - 80) * .17 + 26 * np.sin(Z * .009 + sd) + 9 * np.sin(Z * .03); t = np.clip((e - bw) / 330, 0, 1); return (400 + 150 * np.sin(Z * .0052 + sd * .7)) * (t ** .95) * (.62 + .42 * r) * sst_(-90, -420, Z) - 5 + 10 * r * sst_(0, .1, t) * sst_(-90, -300, Z)
+            sst_ = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1)); x0, x1 = (-900, -20) if lado < 0 else (20, 900); terrain("parede%d" % lado, x0, x1, -95, -1500, fn, 420, 560, skin("paredao%d" % lado, "rock_face_03", 46., kh, (.058, .072, .030), up=(.45, .80), val=.62))
+        def pico(X, Z, n): r = 1 - np.abs(noise(n, ((60, 1.), (26, .5), (10, .28), (4, .14)), 5)) * .8; return 720 * np.clip(1 - ((Z + 2700) / 700) ** 2, 0, 1) * (.55 + .5 * r) * (.75 + .25 * np.cos(X * .0016 + .4)) - 5
+        pm = plain("pico", (.10, .105, .11), var=.5, sc_=.01, k=kh * .36); terrain("pico", -2600, 2600, -2000, -3400, pico, 900, 300, pm); n = pm.node_tree; b = [x for x in n.nodes if x.type == "BSDF_PRINCIPLED"][0]; src = b.inputs["Base Color"].links[0].from_socket; ge = n.nodes.new("ShaderNodeNewGeometry"); sp = n.nodes.new("ShaderNodeSeparateXYZ"); n.links.new(ge.outputs["Position"], sp.inputs[0]); mr = n.nodes.new("ShaderNodeMapRange"); mr.inputs[1].default_value = 260; mr.inputs[2].default_value = 520; n.links.new(sp.outputs[2], mr.inputs[0]); mx = n.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs[7].default_value = (.80, .83, .88, 1); n.links.new(mr.outputs[0], mx.inputs[0]); n.links.new(src, mx.inputs[6]); n.links.new(mx.outputs[2], b.inputs["Base Color"])
+        ag = plain("agua", (.030, .042, .050), .12, .1, .2, kh * 2); terrain("mar", -1200, 1200, -58, -3000, lambda X, Z, n: X * 0 - 3.2, 3, 3, ag); nb = ag.node_tree; b = [x for x in nb.nodes if x.type == "BSDF_PRINCIPLED"][0]; b.inputs["Roughness"].default_value = .16; no = nb.nodes.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value = .55; no.inputs["Detail"].default_value = 6; ge = nb.nodes.new("ShaderNodeNewGeometry"); nb.links.new(ge.outputs["Position"], no.inputs["Vector"]); bp = nb.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = .22; nb.links.new(no.outputs[0], bp.inputs["Height"]); nb.links.new(bp.outputs[0], b.inputs["Normal"])
+        margem = lambda X, Z, n=None: np.where(Z > -64, -.2 + .5 * np.sin(X * .05 + 1), 0) * 1. - np.clip((-Z - 60) / 10, 0, 1) * 5.5 + .0 + 6.5 * np.clip((np.abs(X + 4) - 26) / 34, 0, 1) ** 1.2 - .1
+        terrain("margem", -120, 120, -24, -92, lambda X, Z, n: margem(X, Z) + .15 * noise(n, ((2., 1.),), 3), 420, 160, plain("relva", (.075, .098, .036), var=.4, sc_=.5, k=.003)); turf(((.080, .110, .036), (.110, .130, .045), (.165, .150, .070), (.055, .080, .028)), margem, 26000, .5, 23, (.2, .7), .003, 46)
+        def casa(x, z, a, L=13., W=5.4, H=2.0):
+            y = float(margem(np.array(x), np.array(z))) - .3; c, s_ = math.cos(a), math.sin(a); n_ = 26; P, Q = [], []; loc = lambda u, v, h: np.array([x + u * c + v * s_, y + h, z - u * s_ + v * c]); B = []
+            for i in range(n_ + 1):
+                u = (i / n_ * 2 - 1); w = W * (.5 - .10 * u * u); r_ = H + 3.0 + .55 * abs(u) ** 2.2
+                for v, h in ((-1.16, H - .35), (-.6, H + 1.35), (0, r_), (.6, H + 1.35), (1.16, H - .35)): P.append(loc(u * L * .53, v * w, h + g.normal(0, .035)))
+                if i < n_:
+                    for sg in (-1, 1): p = loc((u + 1 / n_) * L / 2 * .98, sg * w * .96, 0); B.append((p[0], y, p[2], L / n_ * 1.02, H + .3, .22, a, 0))
+            for i in range(n_):
+                for j in range(4): k = i * 5 + j; Q.append((k, k + 5, k + 6, k + 1))
+            o = obj("telhado", np.array(P), Q); o.data.materials.append(bpy.data.materials["turfa"]); so = o.modifiers.new("e", "SOLIDIFY"); so.thickness = .28
+            for sg in (-1, 1):
+                for j in range(13): v = (j / 12 * 2 - 1) * W * .40; p = loc(sg * L / 2 * .96, v, 0); B.append((p[0], y, p[2], .2, H + 2.75 * (1 - abs(v) / (W * .5)) + .2, W * .80 / 12 * 1.04, a, 0))
+                for q in (-1, 1):  # testeiras cruzadas
+                    for t in np.linspace(0, 1, 14): p = loc(sg * L * .535, q * W * .46 * (1 - t * 1.18), H - .4 + 3.55 * t + .55 * 1); B.append((p[0], p[1], p[2], .14, .34, .34, a, 0))
+            caixas("parede", B, mad, 7); p = loc(L * .10, W * .47, 0); caixas("porta", [(p[0], y, p[2], 1.1, 1.8, .3, a, 0)], esc)
+        plain("turfa", (.085, .105, .042), var=.5, sc_=1.2, k=.003); casa(-26, -50, .35); casa(-39, -58, .9, 10.); casa(31, -54, -.5, 12.)
+        # barco comprido, puxado para a margem
+        P, Q = [], []; n_, m_ = 44, 11; Lb = 15.; bx, bz, ba, by = 9., -63., .42, -2.9
+        for i in range(n_):
+            u = i / (n_ - 1) * 2 - 1; w = 1.65 * max(0, 1 - abs(u) ** 2.6) ** .75 + .03; ke = 2.6 * max(0, abs(u) - .72) ** 1.6 * 6.; bo = 1.25 + 1.0 * abs(u) ** 3 + ke * .55
+            for j in range(m_): q = (j / (m_ - 1) * 2 - 1); X = u * Lb / 2; Y = ke + (bo - ke) * abs(q) ** 2.4; V = w * np.sign(q) * abs(q) ** .62; P.append((bx + X * math.cos(ba) + V * math.sin(ba), by + Y, bz - X * math.sin(ba) + V * math.cos(ba)))
+        for i in range(n_ - 1):
+            for j in range(m_ - 1): k = i * m_ + j; Q.append((k, k + m_, k + m_ + 1, k + 1))
+        o = obj("barco", np.array(P), Q); o.data.materials.append(plain("casco", (.075, .050, .032), var=.4, sc_=2., k=.003)); o.modifiers.new("e", "SOLIDIFY").thickness = .08
+        for sg in (-1, 1): caixas("roda", [(bx + sg * (Lb / 2 + .02 + .32 * math.sin(t * 2.2)) * math.cos(ba), by + 2.6 + 1.7 * t, bz - sg * (Lb / 2 + .02 + .32 * math.sin(t * 2.2)) * math.sin(ba), .22, .2, .14, ba, 0) for t in np.linspace(0, 1, 16)], bpy.data.materials["casco"])
+        caixas("mastro", [(bx, by + .3, bz, .17, 7.2, .17, ba, .3), (bx, by + 5.9, bz, 5.6, .13, .13, ba, 0)], bpy.data.materials["casco"]); caixas("vela", [(bx + (i - 6) * .42 * math.cos(ba), by + 5.45 + .05 * math.sin(i * 2.), bz - (i - 6) * .42 * math.sin(ba), .44, .48, .42, ba, .1) for i in range(13)], plain("pano", (.36, .31, .24), k=.003), 3, .03)
+        for i in range(120):
+            sg = -1 if g.random() < .5 else 1; z = -g.uniform(34, 62); x = sg * g.uniform(34, 78) - 4; stand(fir[g.integers(len(fir))], g.uniform(.45, .95), x, z, float(margem(np.array(x), np.array(z))) - .2, g.uniform(0, 6.28))
+        cam.data.clip_end = 9000
+    else:
+        rk = rochas(("coast_rocks_01", "namaqualand_boulder_02"), kh); pd = skin("runa", "mossy_rock", 2.2, kh, (.050, .066, .024), up=(.35, .8), low=None, val=.80)
+        for i, (x, z, w, h, a, t) in enumerate(((-8.4, -10.6, 1.25, 3.3, .25, .30), (-11.4, -11.6, 1.05, 2.5, -.3, .22), (-13.6, -10.8, 1.5, 4.1, .1, .34), (-16.8, -12.4, 1.2, 2.9, .5, .25))):  # pedras de pe'
+            n_, m_ = 60, 40; q = np.random.default_rng(70 + i); v = np.linspace(0, 1, n_); th = np.linspace(0, 6.2832, m_, endpoint=False); ru = gf(q.normal(size=(n_, m_)), (6, 4), mode=("nearest", "wrap")); ru /= ru.std(); r_ = (1 - t * v ** 1.6) * np.where(v > .93, np.sqrt(np.maximum(1 - ((v - .93) / .07) ** 2, 0)), 1); se = lambda c_: np.sign(c_) * np.abs(c_) ** .55; X = w / 2 * r_[:, None] * se(np.cos(th)) * (1 + .055 * ru); Z_ = .30 * r_[:, None] * se(np.sin(th)) * (1 + .08 * ru); lean = .10 * (i % 3 - 1); P = np.stack([x + X * math.cos(a) + Z_ * math.sin(a) + lean * v[:, None] * h * .5, np.repeat((-.3 + v * h)[:, None], m_, 1) + .04 * ru, z - X * math.sin(a) + Z_ * math.cos(a)], -1).reshape(-1, 3); k_ = np.arange((n_ - 1) * m_).reshape(n_ - 1, m_); j_ = np.roll(k_, -1, 1); o = obj("menir%d" % i, P, np.stack([k_, k_ + m_, j_ + m_, j_], -1).reshape(-1, 4).tolist()); o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons)); o.data.materials.append(pd)
+        big = [max(np.ptp(np.array(q[0].bound_box), 0)) for q in rk]
+        for x, z, s_, a, i in ((-6.4, -10., 1.8, .3, 0), (-10., -10., 1.5, 2., 0), (-15.2, -10.2, 2.8, 1., 0), (7.6, -10.2, 2.6, 4., 0), (9.8, -11., 4.0, .7, 0), (15.8, -11., 3.8, 2.6, 0)): q = rk[i][0]; e_ = s_ / big[i]; bb = np.array(q.bound_box); stand(q, e_, x, z, -float(bb[:, 2].min()) * e_ - .28 * s_ * .5, a)
+        for x, z, s_, a in ((11.6, -12., .62, .4), (14.4, -12.8, .85, 3.1), (18.4, -12.6, .95, 2.), (-19.4, -13., .9, 1.)): stand(fir[int(a * 2) % len(fir)], s_, x, z, -.30, a)
+        [hide(q) for q in rk]
+    hide(fir); sc.render.film_transparent = True
+elif layer in ("castelo_longe", "castelo_perto"):
+    # fortaleza de fronteira: muralha e torres na colina, oliveiras, e ruina de pedra perto
+    far = layer == "castelo_longe"; haze.__defaults__ = ((.82, .74, .62), (.54, .61, .66)); kh = .0028 if far else .006; ped = skin("cantaria", "castle_brick_07" if far else "medieval_blocks_02", 3.2 if far else 2.6, kh, (.060, .072, .030), up=(.55, .95), val=1.25 if far else .95); esc = plain("vao", (.016, .014, .012), k=kh)
+    ol = model("tree_small_02", ((.022, .030, .014), (.17, .19, .095)), kh); ci = model("island_tree_02", ((.018, .026, .010), (.11, .135, .050)), kh)
+    if far:
+        hill = lambda X, Z, n=None: 11. * np.exp(-((X + 24) / 34) ** 2 - ((Z + 112) / 30) ** 2) + np.maximum(0, (-Z - 44) * .045) * (1 + .5 * np.sin(X * .026 + 1.3) + .25 * np.sin(X * .08)) - .25; hy = lambda x, z: float(hill(np.array(float(x)), np.array(float(z))))
+        terrain("colina", -230, 230, -26, -200, lambda X, Z, n: hill(X, Z) + .14 * noise(n, ((1.6, 1.),), 3), 520, 260, plain("colina", (.135, .125, .055), var=.4, sc_=.5, k=kh)); turf(((.115, .125, .045), (.20, .175, .080), (.085, .105, .036), (.27, .225, .115)), hill, 28000, .5, 24, (.2, .7), kh, 96)
+        for zz, hh, sd in ((-900, 150, 3), (-520, 62, 8)):
+            def fn(X, Z, n, zz=zz, hh=hh, sd=sd): r = 1 - np.abs(noise(n, ((40, 1.), (15, .4), (6, .15)), sd)) * .7; t = np.clip((zz * .76 - Z) / (-zz * .22), 0, 1); return hh * (.30 + .6 * r) * np.sin(t * math.pi / 2) - 8
+            terrain("serra%d" % sd, zz * 1.7, -zz * 1.7, zz * .76, zz * 1.08, fn, 460, 170, plain("serra%d" % sd, (.075, .080, .055), var=.45, sc_=.03, k=kh * .45))
+        ame = lambda h, p=1.5: (lambda t: h + (.95 if int(t / p * 2) % 2 == 0 else 0)); T_ = [(-44, -104, 3.4, 13.), (-29, -98, 3.0, 12.), (-9, -100, 3.6, 14.), (-3, -118, 3.2, 12.5)]
+        for i, (x, z, R, h) in enumerate(T_): y = hy(x, z) - 2; torre_r("torre%d" % i, x, z, R, y, lambda t, h=h: h + (1. if int(t / 6.2832 * 24) % 2 == 0 else 0), ped, i, 48, 1.); torre_r("friso%d" % i, x, z, R + .22, y + h - 1.0, lambda t: .45, ped, i, 40, 1.)
+        for (a, b) in ((0, 1), (1, 2), (2, 3)):
+            A, B_ = T_[a], T_[b]; y = min(hy(A[0], A[1]), hy(B_[0], B_[1])) - 3; muro("muralha%d" % a, A[:2], B_[:2], y, ame(9.5), 1.5, ped, a, .38, vao=((10., 3.0, 0, 6.8),) if a == 1 else ())
+        x, z = -24., -114.; y = hy(x, z) - 1; w = 11.  # torre de menagem
+        for a, b in (((-1, 1), (1, 1)), ((1, 1), (1, -1)), ((1, -1), (-1, -1)), ((-1, -1), (-1, 1))): muro("menagem", (x + a[0] * w / 2, z + a[1] * w / 2), (x + b[0] * w / 2, z + b[1] * w / 2), y, ame(20.), 1.4, ped, 5, .38, vao=((3.4, .7, 11.5, 13.6), (7.6, .7, 11.5, 13.6), (5.5, .8, 15.5, 17.4)))
+        caixas("miolo", [(x, y, z, w - 1.2, 18.6, w - 1.2, 0, 0)], esc)
+        for sx, sz in ((-1, 1), (1, 1), (1, -1)): torre_r("guarita%d%d" % (sx, sz), x + sx * w / 2, z + sz * w / 2, 1.15, y + 15.5, lambda t: 6.6 + (.8 if int(t / 6.2832 * 12) % 2 == 0 else 0), ped, 9, 24, .5)
+        for i in range(120):
+            z = -(38 + 130 * g.random() ** 1.1); x = g.uniform(-1.2, 1.2) * (8.6 - z); u = x / (8.6 - z)
+            if abs(u + .05) < .12 and z > -76 or (-52 < x < 6 and -126 < z < -80): continue
+            put(ol if g.random() < .72 else ci, x, z, g.uniform(.95, 1.7), g.uniform(0, 6.28), hy(x, z) - .1)
+    else:
+        rq = lambda t, a=.18: a * math.sin(t * 4.1 + 1) + a * .6 * math.sin(t * 9.7)
+        fiada = lambda f, lw=.52, al=.31: (lambda t: max(0, al * round((f(lw * (int(t / lw) + .5)) + .12 * math.sin(int(t / lw) * 5.3)) / al)))
+        muro("ruina", (-18.5, -10.8), (-6.6, -11.8), -.4, fiada(lambda t: float(np.interp(t, [0, 2, 3.5, 7.4, 8.6, 9.6, 10.6, 12], [6.6, 6.2, 5.6, 5.8, 4.4, 2.9, 2.2, .7])) + rq(t)), 1.15, ped, 5, .06, vao=((5.4, 2.1, 0, 4.3), (1.9, .55, 2.6, 4.6)))
+        muro("arco", (-14.4, -10.55), (-11.8, -10.75), -.4, lambda t: 4.9 - .1 * 0, .35, ped, 6, .06, vao=((1.3, 2.0, 0, 4.0),))
+        torre_r("torreao", 14.8, -13.2, 2.9, -.5, lambda t: fiada(lambda v: 6.2 + 2.6 * math.sin(v / 2.9 + 2.6) + .5 * math.sin(v * 1.7))(t * 2.9), ped, 8, 180, 1.); muro("resto", (7.6, -11.2), (12.2, -12.2), -.4, fiada(lambda t: float(np.interp(t, [0, 1.5, 3., 4.7], [.6, 1.5, 2.6, 3.4])) + rq(t, .14)), 1., ped, 7, .13)
+        caixas("blocos", [(x_, -.18, g.uniform(-11.2, -9.7), g.uniform(.35, .85), g.uniform(.28, .50), g.uniform(.30, .60), g.uniform(0, 6.28), .06) for x_ in np.r_[g.uniform(-10.5, -5.2, 22), g.uniform(6.2, 13.5, 22)]], ped, 9, .02)
+        put(ol, 10.2, -13.4, 1.35, .7, -.1); put(ol, -20., -13.4, 1.5, 3., -.1); sh = model("shrub_03", None, kh)
+        for x in (-16., -9.2, -7.2, 8.6, 12.6, 17.8): stand(sh[int(abs(x)) % len(sh)], g.uniform(1.2, 2.2), x, -10.1 - g.random(), -.15, x)
+        hide(sh)
+    hide(ol); hide(ci); sc.render.film_transparent = True
+else:
+    mp = model("tree_small_02", ((.045, .007, .004), (.72, .19, .06)), .006); rk = model("rock_moss_set_01", None, .006); bl = model("namaqualand_boulder_02", None, .006)
+    put(mp, 6.6, -9.0, 1.45, .6); put(mp, 9.4, -11.5, 1.25, 2.4); put(mp, -8.6, -10.4, 1.5, 4.0); put(mp, -13.5, -13.0, 1.6, 1.4)
+    put(bl, -5.4, -8.2, 1.15, .5, -.12); put(bl, -7.4, -9.4, 1.8, 2.3, -.25); put(bl, 4.6, -8.0, .8, 3.9, -.10); put(bl, 8.0, -9.6, 1.5, 1.2, -.2)
+    put(rk, -9.4, -10.2, 1.5, .8, -.1); put(bl, -11.8, -11.5, 2.2, 5.1, -.3)
+    for o in (mp, rk, bl): hide(o)
     sc.render.film_transparent = True
 r = sc.render; r.engine = "CYCLES"; r.resolution_x, r.resolution_y = W, H; r.use_border = layer != "fundo"; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = 0, 1, 0 if layer.startswith("ponte") else .36, 1; sc.cycles.samples = SPP; sc.cycles.use_denoising = True; sc.cycles.denoiser = "OPENIMAGEDENOISE"; sc.cycles.max_bounces = 5; sc.cycles.transparent_max_bounces = 24; sc.cycles.sample_clamp_indirect = 4; r.threads_mode = "AUTO"
 r.image_settings.file_format = "OPEN_EXR"; r.image_settings.color_mode = "RGBA"; r.image_settings.color_depth = "16"; sc.view_settings.view_transform = "Raw"; r.filepath = OUT + ".exr"; bpy.ops.render.render(write_still=True)

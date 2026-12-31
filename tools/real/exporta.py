@@ -1,13 +1,13 @@
 """Leva pessoas, cabelos e barbas para o jogo.
-python exporta.py pasta_das_pessoas assets/real   -> pessoas.bin, pessoas.json (malhas) e tex/pessoa_<id>.webp"""
+python exporta.py pasta_das_pessoas assets/real   -> pessoas.bin, pessoas.json (malhas) e tex/pessoa_<id>.bin (WebP)"""
 from PIL import Image
-import sys, os, json, zlib, pickle
+import sys, os, json, brotli, pickle
 import numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cloth import sst, norms, unit
 from pessoas import GENTE
 from mechas import NOMES, BARBAS
-GE, OUT = sys.argv[1:3]; BIN = bytearray(); IX = {"pessoas": {}, "cabelo": {"m": {}, "f": {}}, "barba": {}, "nomes": {"cabelo": NOMES, "barba": BARBAS}}
+GE, OUT = sys.argv[1:3]; BIN = bytearray(); IX = {"pessoas": {}, "pele": {}, "cabelo": {"m": {}, "f": {}}, "barba": {}, "nomes": {"cabelo": NOMES, "barba": BARBAS}}
 q = lambda a, k: (np.round(np.asarray(a, float) * k) / k).astype("<f4").tobytes()  # numeros redondos ocupam menos
 
 
@@ -27,12 +27,12 @@ def lods(P, F):
     return o
 
 
-def grava(P, N, UV, C2, J, W, F):
+def grava(P, N, UV, C2, J, W, F, fino=1):
     """por ponto: P 12, N 12, T 16, UV 8, UV2 8, cor 16, ossos 16 (int), pesos 16; depois os indices, inteiros e reduzidos"""
-    W = np.round(W * 255) / 255; W[:, 0] += 1 - W.sum(1); T = np.hstack([fio_dir(P, N, UV, F), np.ones((len(P), 1))]); L = lods(P, F)
+    e_ = 1 if fino else .25; W = np.round(W * 255 * e_) / 255 / e_; W[:, 0] += 1 - W.sum(1); T = np.hstack([fio_dir(P, N, UV, F), np.ones((len(P), 1))]); L = lods(P, F)
     F = F[:, ::-1]; L = [(e, x.reshape(-1, 3)[:, ::-1].ravel()) for e, x in L]  # o motor olha a face pelo outro lado
-    d = q(P, 16384) + q(N, 128) + q(T, 64) + q(UV, 4096) + q(P[:, :2], 512) + q(np.hstack([C2, P[:, 2:] + .5, np.ones((len(P), 1))]), 256) + J.astype("<i4").tobytes() + q(W, 1020) + F.astype("<i4").tobytes() + b"".join(x.tobytes() for _, x in L)
-    z = zlib.compress(d, 9); a = len(BIN); BIN.extend(z); return [a, len(z), len(P), len(F), [[round(e, 6), len(x) // 3] for e, x in L]]
+    d = q(P, 16384 if fino else 8192) + q(N, 128 * e_) + q(T, 64 * e_) + q(UV, 4096 if fino else 256) + q(P[:, :2], 512 * e_) + q(np.hstack([C2, P[:, 2:] + .5, np.ones((len(P), 1))]), 256 * e_) + J.astype("<i4").tobytes() + q(W, 1020 * e_) + F.astype("<i4").tobytes() + b"".join(x.tobytes() for _, x in L)
+    z = brotli.compress(d, quality=9, lgwin=22); a = len(BIN); BIN.extend(z); return [a, len(z), len(P), len(F), [[round(e, 6), len(x) // 3] for e, x in L]]
 
 
 base = {}
@@ -45,11 +45,12 @@ def torce(b, P, W):
         a, h = J("LoArm" + s), J("Hand" + s); k = sst(.10, .95, (P - a) @ (h - a) / ((h - a) @ (h - a))) * W[:, BI["LoArm" + s]]; W[:, BI["LoTw" + s]] += k; W[:, BI["LoArm" + s]] -= k
     return W
 def fio(m, k): # no cabelo: tom claro/escuro e quanto a ponta esta' solta; ossos fixos Head, Neck, Chest
-    J = np.tile([0, 1, 2, 0], (len(m["P"]), 1)); return grava(m["P"], m["N"], m["UV"], np.stack([m["C"], m["S"]], 1), J, m["W"], m["F"])
+    J = np.tile([0, 1, 2, 0], (len(m["P"]), 1)); return grava(m["P"], m["N"], m["UV"], np.stack([m["C"], m["S"]], 1), J, m["W"], m["F"], 0)
 IX["ossos"] = [x[0] for x in base["m"]["BONES"]]; assert IX["ossos"] == [x[0] for x in base["f"]["BONES"]]
 for i, g in GENTE.items():
     d = pickle.load(open(GE + "/pessoa_%s.pkl" % i, "rb")); J, w = quatro(torce(base[g["sx"]], d["P"], d["W"])); IX["pessoas"][i] = grava(d["P"], d["N"], d["UV"], d["C"], J, w, d["F"])
-    im = cv2.imread(GE + "/pessoa_%s.png" % i, -1); Image.fromarray(cv2.cvtColor(im, cv2.COLOR_BGRA2RGBA)).save(OUT + "/tex/pessoa_%s.webp" % i, quality=92, exact=True, method=6)  # exact: a cor fica mesmo onde o alfa e' zero
+    if "sem_pintura" not in sys.argv: im = cv2.imread(GE + "/pessoa_%s.png" % i, -1); Image.fromarray(cv2.cvtColor(im, cv2.COLOR_BGRA2RGBA)).save(OUT + "/tex/pessoa_%s.bin" % i, "WEBP", quality=94, exact=True, method=4)  # exact: a cor fica mesmo onde o alfa e' zero
+    IX["pele"][i] = "%02x%02x%02x" % tuple(g["pele"])
     if "barbas" in d: IX["barba"][i] = {k: fio(v, k) for k, v in d["barbas"].items()}
 for s in "mf":
     for k, v in pickle.load(open(GE + "/mechas_%s.pkl" % s, "rb")).items(): IX["cabelo"][s][k] = fio(v, k)

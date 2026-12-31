@@ -181,7 +181,7 @@ static func dyes(name: String, cols: Array, cur: Callable, pick: Callable, w := 
 	n.custom_minimum_size.x = 158
 	h.add_child(n)
 	var g := GridContainer.new()
-	g.columns = 7 if cols.size() > 8 else 8
+	g.columns = {15: 8, 10: 5}.get(cols.size(), 7 if cols.size() > 8 else 8)
 	g.add_theme_constant_override("h_separation", 5)
 	g.add_theme_constant_override("v_separation", 5)
 	h.add_child(g)

@@ -15,8 +15,12 @@ void vertex() {
 
 void fragment() {
 	float k = COLOR.r;
-	float fio = 0.90 + 0.10 * sin(UV.x * 44.0 + sin(UV.y * 9.0)); // risco de pincel ao longo da mecha
-	ALBEDO = color_a * (0.22 + 1.35 * k * k) * fio * (1.0 - 0.45 * WETNESS);
+	// fio a fio de perto; de longe o risco some antes de virar chuvisco
+	float w = fwidth(UV.x) * 3.0;
+	float u = UV.x * 7.0 + 0.35 * sin(UV.y * 7.0 + UV2.x * 40.0);
+	float fio = 1.0 + 0.14 * sin(u * TAU) * smoothstep(0.16, 0.05, w) + 0.10 * sin(u * TAU * 2.7 + 1.3) * smoothstep(0.06, 0.02, w);
+	k = mix(k, 0.80, smoothstep(0.10, 0.45, w) * 0.6);
+	ALBEDO = color_a * (0.34 + 1.02 * k * k) * fio * (1.0 - 0.45 * WETNESS);
 	ROUGHNESS = 0.75 - 0.35 * WETNESS;
 	SPECULAR = 0.12;
 	EMISSION = ALBEDO * body_ambient(NORMAL, INV_VIEW_MATRIX, mix(0.35, 1.0, k));

@@ -147,7 +147,7 @@ func _train() -> void:
 	(v.get_child(-1) as Control).custom_minimum_size.x = 900
 	v.add_child(F.label("Mapa", 17, F.DIM))
 	var g := GridContainer.new()
-	g.columns = 4
+	g.columns = 6 # cabem todos sem rolar
 	g.add_theme_constant_override("h_separation", 14)
 	g.add_theme_constant_override("v_separation", 10)
 	v.add_child(g)
@@ -161,7 +161,7 @@ func _train() -> void:
 	for k: String in Lugares.ORDER:
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(228, 158)
+		b.custom_minimum_size = Vector2(182, 132)
 		for s in ["normal", "hover", "pressed", "focus"]:
 			b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
 		var im := TextureRect.new()
@@ -170,11 +170,11 @@ func _train() -> void:
 			im.texture = load(f)
 		im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		im.size = Vector2(228, 120)
+		im.size = Vector2(182, 96)
 		im.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(im)
-		var l := F.label(Lugares.ALL[k].name, 18, F.DIM)
-		l.position = Vector2(2, 124)
+		var l := F.label(Lugares.ALL[k].name, 16, F.DIM)
+		l.position = Vector2(2, 100)
 		b.add_child(l)
 		b.pressed.connect(_tap(func() -> void:
 			main.cfg.place = k
@@ -251,9 +251,10 @@ func _look() -> void:
 	var r := F.word("SORTEAR", _tap(func() -> void:
 		var old: String = main.me.outfit
 		var n: Dictionary = Visual.rival(1, randi(), main.me.quem)
-		var keep := {"corpo": ["hair", "hair_c", "beard"], "traje": ["outfit", "head", "face", "sode"], "cores": ["c_top", "c_bottom", "c_belt", "c_armor", "c_det", "p_top", "p_bottom"], "espada": SWORD}
+		var keep := {"corpo": ["skin_c", "hair", "hair_c", "beard"], "traje": ["outfit", "head", "face"], "cores": ["c_top", "c_bottom", "c_belt", "c_armor", "c_det", "p_top", "p_bottom"], "espada": SWORD}
 		if tab == "corpo": # todos os cabelos, nao so' os de costume
 			n.hair = Visual.hairs().pick_random()[0]
+			n.skin_c = randi() % Visual.SKIN.size()
 			n.hair_c = randi() % Visual.HAIR_C.size()
 			n.beard = Visual.beards().pick_random()[0] if Visual.sex(main.me) == "m" else ""
 		elif tab == "traje":
@@ -288,28 +289,29 @@ func _fill() -> void:
 		"corpo":
 			_pick("Pessoa", "quem", Visual.GENTE.map(func(g: Dictionary) -> Array: return [g.id, g.name]), true)
 			panel.add_child(F.label(Visual.who(m).de, 17, F.DIM))
+			var tons := Visual.SKIN.duplicate()
+			tons[0] = str(Visual.pessoas().pele[m.quem])
+			_dye("Pele", "skin_c", tons)
 			_pick("Cabelo", "hair", Visual.hairs())
 			if Visual.sex(m) == "m":
 				_pick("Barba", "beard", Visual.beards())
-			_dye("Cor", "hair_c", Visual.HAIR_C)
-			if m.head in ["elmo", "nasal", "turbante", "capuz"]:
+			_dye("Cor do cabelo", "hair_c", Visual.HAIR_C)
+			if m.head in ["nasal", "turbante", "capuz"]:
 				panel.add_child(F.label("O que está na cabeça cobre o cabelo. Troque em Traje.", 16, F.DIM))
-			elif m.beard != "" and m.face in ["menpo", "pano"]:
-				panel.add_child(F.label("A máscara cobre a barba. Troque em Traje.", 16, F.DIM))
+			elif m.beard != "" and m.face == "pano":
+				panel.add_child(F.label("O lenço cobre a barba. Troque em Traje.", 16, F.DIM))
 		"traje":
 			_pick("Traje", "outfit", Visual.OUTFIT, true)
 			_pick("Cabeça", "head", Visual.HEAD)
 			_pick("Rosto", "face", Visual.FACE)
-			if m.outfit == "armadura":
-				_pick("Ombreiras", "sode", [[true, "Com ombreiras"], [false, "Sem ombreiras"]])
 		"cores":
-			_dye({"kimono": "Quimono", "armadura": "Quimono", "gibao": "Camisa", "cota": "Forro"}.get(m.outfit, "Túnica"), "c_top", Visual.CLOTH)
+			_dye({"kimono": "Quimono", "gibao": "Camisa", "cota": "Forro"}.get(m.outfit, "Túnica"), "c_top", Visual.CLOTH)
 			_pick("Estampa", "p_top", _num(Visual.PAT))
-			_dye("Hakama" if m.outfit in ["kimono", "armadura"] else "Calça", "c_bottom", Visual.CLOTH)
+			_dye("Hakama" if m.outfit == "kimono" else "Calça", "c_bottom", Visual.CLOTH)
 			_pick("Estampa", "p_bottom", _num(Visual.PAT))
-			_dye("Cinto" if m.outfit in ["cota", "gibao"] else "Faixa", "c_belt", Visual.CLOTH.slice(0, 7) if m.outfit == "armadura" else Visual.CLOTH)
-			if m.outfit in ["armadura", "gibao"]:
-				_dye("Armadura" if m.outfit == "armadura" else "Couro", "c_armor", Visual.ARMOR)
+			_dye("Cinto" if m.outfit in ["cota", "gibao"] else "Faixa", "c_belt", Visual.CLOTH)
+			if m.outfit == "gibao":
+				_dye("Couro", "c_armor", Visual.ARMOR)
 			if m.outfit in ["tunica", "manto"] or m.head == "turbante":
 				_dye("Lenço" if m.outfit == "manto" or m.head == "turbante" else "Bordado", "c_det", Visual.CLOTH)
 		"espada":

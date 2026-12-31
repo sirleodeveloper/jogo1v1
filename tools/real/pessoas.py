@@ -9,7 +9,7 @@ import body
 from cloth import tris, norms, lap, unit, sst, caster
 from scipy.ndimage import gaussian_filter as gf
 from scipy.spatial import cKDTree
-RES = 1024
+RES = 2048; KP = RES / 1024
 HV = .80  # parte da altura da textura que e' cabeca; embaixo ficam maos e olhos
 # tracos comuns: osso aparente, face chupada, nariz reto e fino, sobrancelha baixa, olho aberto
 COMUM = [("*cheek/#-cheek-bones-incr", .75), ("*cheek/#-cheek-volume-decr", .80), ("*cheek/#-cheek-inner-decr", .55), ("eyebrows/eyebrows-trans-forward", .55), ("*eyes/#-eye-scale-incr", .95), ("*eyes/#-eye-height2-incr", .28), ("*eyes/#-eye-height1-incr", .20), ("*eyes/#-eye-height3-incr", .25), ("nose/nose-scale-horiz-decr", .30), ("nose/nose-scale-vert-incr", .25), ("nose/nose-scale-depth-incr", .45), ("nose/nose-greek-incr", .30),
@@ -39,6 +39,22 @@ GENTE = {
     tr=[("head/head-oval", .35), ("nose/nose-hump-incr", .55), ("nose/nose-scale-depth-incr", .3), ("nose/nose-point-down", .2), ("*eyes/#-eye-scale-incr", .15)]),
  "makena": dict(sx="f", mix=(.92, .0, .08), idade=.25, pele=(116, 74, 50), olho=(54, 32, 20), barba=0, sob=(18, 13, 12), marcas=["corte_face_f"],
     tr=[("head/head-oval", .20), ("nose/nose-scale-horiz-incr", .45), ("nose/nose-width3-incr", .15), ("nose/nose-greek-decr", .20), ("nose/nose-scale-depth-decr", .25), ("chin/chin-prominent-incr", .3), ("forehead/forehead-nubian-incr", .25)]),
+ "arjun": dict(sx="m", mix=(.18, .12, .70), idade=.35, pele=(158, 108, 76), olho=(64, 40, 24), barba=.55, sob=(22, 16, 14), marcas=["corte_face"],
+    tr=[("head/head-oval", .35), ("nose/nose-hump-incr", .55), ("nose/nose-greek-incr", .30), ("nose/nose-point-down", .30), ("*eyes/#-eye-scale-incr", .15), ("chin/chin-width-incr", .30), ("chin/chin-prominent-incr", .20)]),
+ "manu": dict(sx="m", mix=(.32, .50, .18), idade=.28, pele=(150, 100, 66), olho=(54, 34, 22), barba=.20, sob=(18, 13, 12), marcas=[],
+    tr=[("head/head-square", .60), ("head/head-round", .25), ("nose/nose-scale-horiz-incr", .50), ("nose/nose-width3-incr", .30), ("chin/chin-width-incr", .60), ("mouth/mouth-lowerlip-volume-incr", .35), ("mouth/mouth-scale-horiz-incr", .25), ("forehead/forehead-trans-forward", .20)]),
+ "bayar": dict(sx="m", mix=(.0, .97, .03), idade=.55, pele=(188, 134, 96), olho=(62, 42, 28), barba=.22, sob=(28, 22, 20), marcas=["rugas"],
+    tr=[("head/head-round", .45), ("head/head-diamond", .35), ("nose/nose-width1-incr", .30), ("nose/nose-greek-decr", .25), ("*eyes/#-eye-eyefold-down", .45), ("*eyes/#-eye-epicanthus-in", .45), ("chin/chin-width-incr", .35), ("chin/chin-height-decr", .20)]),
+ "farid": dict(sx="m", mix=(.08, .07, .85), idade=.70, pele=(190, 140, 106), olho=(84, 62, 36), barba=.55, sob=(58, 50, 46), marcas=["rugas"],
+    tr=[("head/head-rectangular", .40), ("nose/nose-hump-incr", .75), ("nose/nose-scale-vert-incr", .30), ("nose/nose-point-down", .45), ("nose/nose-width1-incr", .20), ("mouth/mouth-laugh-lines-in", .40), ("chin/chin-height-incr", .30)]),
+ "citlali": dict(sx="f", mix=(.10, .62, .28), idade=.25, pele=(168, 112, 78), olho=(50, 32, 20), barba=0, sob=(20, 15, 14), marcas=[],
+    tr=[("head/head-round", .25), ("nose/nose-greek-incr", .45), ("nose/nose-hump-incr", .40), ("nose/nose-width3-incr", .20), ("mouth/mouth-scale-horiz-incr", .25), ("chin/chin-width-incr", .20), ("forehead/forehead-temple-decr", .20)]),
+ "leila": dict(sx="f", mix=(.10, .05, .85), idade=.20, pele=(202, 152, 120), olho=(92, 104, 66), barba=0, sob=(26, 19, 17), marcas=["kohl", "pinta"],
+    tr=[("head/head-oval", .45), ("nose/nose-hump-incr", .30), ("nose/nose-greek-incr", .25), ("*eyes/#-eye-scale-incr", .20), ("chin/chin-triangle", .20), ("mouth/mouth-upperlip-volume-incr", .20)]),
+ "astrid": dict(sx="f", mix=(.0, .0, 1.), idade=.72, pele=(216, 170, 148), olho=(110, 142, 164), barba=0, sob=(150, 132, 112), marcas=["rugas", "corte_olho"],
+    tr=[("head/head-square", .35), ("nose/nose-scale-vert-incr", .20), ("nose/nose-width1-incr", .20), ("chin/chin-width-incr", .35), ("chin/chin-prominent-incr", .35), ("mouth/mouth-angles-down", .30)]),
+ "nandi": dict(sx="f", mix=(1., .0, .0), idade=.35, pele=(88, 56, 40), olho=(48, 28, 18), barba=0, sob=(16, 12, 11), marcas=[],
+    tr=[("head/head-round", .30), ("nose/nose-scale-horiz-incr", .60), ("nose/nose-width3-incr", .40), ("nose/nose-scale-depth-decr", .30), ("mouth/mouth-upperlip-volume-incr", .30), ("mouth/mouth-lowerlip-volume-incr", .35), ("chin/chin-width-incr", .25), ("*eyes/#-eye-scale-incr", .10)]),
 }
 
 
@@ -145,7 +161,7 @@ def curva(P, pts, larg, n=60):
 
 
 def ruido(sh, sig, sd):
-    r = gf(np.random.default_rng(sd).random(sh).astype(np.float32), sig, mode="wrap"); return (r - r.mean()) / r.std()
+    r = gf(np.random.default_rng(sd).random(sh).astype(np.float32), np.multiply(sig, KP), mode="wrap"); return (r - r.mean()) / r.std()
 
 
 def pinta(pid, m, base, BI, mhp):
@@ -190,7 +206,7 @@ def pinta(pid, m, base, BI, mhp):
         t, d, h, _ = curva(Q, pts, w); h = h * 1.25; q = np.exp(-(d / h) ** 2) * ((t > 0) & (t < 1)) * fr; q2 = np.exp(-((d + h * 2.2) / (h * 2)) ** 2) * ((t > 0) & (t < 1)) * fr; c = mult(c, q.reshape(sh) * k, (.45, .27, .25)); c = c * (1 + (q2.reshape(sh) * k * .08)[..., None])
     # barba feita: azulada, com risco de pincel
     if g["barba"]:
-        up = sst(my + .030, my + .008, y - .42 * np.maximum(0, ax - .030) + ruido(sh, (6, 1), 31) * .0016); B = up * sst(ch - .045, ch - .015, y) * sst(ez - .100, ez - .035, z + .25 * (y - my)) * rosto * (1 - lab); B *= 1 - .8 * np.exp(-((y - my + .018) / .006) ** 2 - ((ax - .012) / .006) ** 2); c = mix(c, np.clip(gf(B, 3) * g["barba"] * (.62 + .10 * ruido(sh, (3, .8), 4)), 0, .8), np.array(g["sob"]) / 255 * .8 + .06)
+        up = sst(my + .030, my + .008, y - .42 * np.maximum(0, ax - .030) + ruido(sh, (6, 1), 31) * .0016); B = up * sst(ch - .045, ch - .015, y) * sst(ez - .100, ez - .035, z + .25 * (y - my)) * rosto * (1 - lab); B *= 1 - .8 * np.exp(-((y - my + .018) / .006) ** 2 - ((ax - .012) / .006) ** 2); c = mix(c, np.clip(gf(B, 3 * KP) * g["barba"] * (.62 + .10 * ruido(sh, (3, .8), 4)), 0, .8), np.array(g["sob"]) / 255 * .8 + .06)
     # sobrancelha: massa unica com fios marcados
     for sg in (1, -1):
         a = .0015 if fem else 0; e_ = ey + .0165 + (.0030 if fem else .0005); q = [(sg * .0105, e_ - .0040), (sg * .024, e_ + .0022 + a), (sg * .0385, e_ + .0060 + a * 1.6), (sg * .0510, e_ - .0005 + a)]; w = [.0030, .0042, .0034, .0006] if fem else [.0044, .0058, .0048, .0010]
@@ -214,14 +230,14 @@ def pinta(pid, m, base, BI, mhp):
     if not rosto.all():
         k = ~rosto; c = np.where(k[..., None], mult(c, np.clip(quina * 1.2, 0, 1) * .5, (1.06, .84, .80)), c)
     # pincelada larga: nada fica chapado
-    b = ruido(sh, (2.2, 9), 11) * .5 + ruido(sh, (14, 5), 12) * .5; c = c * (1 + (b * .020)[..., None] * np.array([1, .9, .8]))
+    b = ruido(sh, (2.2, 9), 11) * .5 + ruido(sh, (14, 5), 12) * .5; b = b + ruido(sh, (.8, .8), 13) * .45 + ruido(sh, (3.2, 2.6), 15) * .45; c = c * (1 + (b * .020)[..., None] * np.array([1, .9, .8]))
     # risco do cabelo rente (alfa)
     x0, y0, z0 = P0[..., 0], P0[..., 1], P0[..., 2]; zc = base["pos"][BI["Head"]][2] + .012; th = np.abs(np.degrees(np.arctan2(x0, z0 - zc))); e0 = Ptop - .108
     yh = e0 + np.interp(th, [0, 18, 38, 52, 60, 78, 90, 104, 118, 150, 180], [.074, .076, .068, .048, .030, -.004, -.004, .020, -.035, -.075, -.080]); a = sst(-.004, .006, y0 - yh + ruido(sh, (7, 1.2), 21) * .0016) * rosto
     return np.dstack([np.clip(c, 0, 1), np.clip(a, 0, 1)])
 
 
-def olho_pintado(cor, n=192):
+def olho_pintado(cor, n=384):
     """esclera acinzentada com sombra da palpebra, iris com aro escuro e o reflexo ja' pintado"""
     y, x = np.mgrid[0:n, 0:n] / (n - 1) * 2 - 1; r = np.hypot(x, y); c = np.ones((n, n, 3)) * [.80, .755, .72]; c *= (1 - .42 * sst(.25, .95, r))[..., None] * np.array([1, .97, .95]); R = .385
     cor = np.array(cor) / 255; a = np.arctan2(y, x); fib = .5 + .5 * np.sin(a * 34 + 2 * np.sin(a * 7)); ir = cor * (.62 + .75 * sst(-.6, 1, y / R)[..., None]) * (.86 + .24 * fib[..., None] * sst(.3, .9, r / R)[..., None]); ir = ir * (1 - .78 * sst(.76, 1.0, r / R))[..., None]; ir = np.where((r / R < .46)[..., None], .025, ir)
@@ -271,11 +287,11 @@ def malha(pid, D, PK, mhp, OUT):
     H, M = raster(uv, FF[lado], [V[iv2], NV[iv2], cv[iv2, None], ao[iv2, None], NP[iv2], mh, P0, key], RES); H = cheio(H, M)
     def dist(l): C = np.vstack([l, l[:1]]); C = np.concatenate([C[:-1] + (C[1:] - C[:-1]) * t for t in np.linspace(0, 1, 6)[:-1]]); return cKDTree(C).query(H[..., :3].reshape(-1, 3))[0].reshape(RES, RES)
     ph = cv2.imread(glob.glob(mhp + "/sys/skins/young_caucasian_female/*.png")[0]).astype(np.float32); lb = cv2.cvtColor(ph / 255, cv2.COLOR_BGR2LAB); q = (H[..., 11:13] * [ph.shape[1], ph.shape[0]]).astype(np.float32); a_ = cv2.remap(cv2.GaussianBlur(lb[..., 1] - .4 * lb[..., 2], (0, 0), 2), q[..., 0], q[..., 1], cv2.INTER_LINEAR)
-    dm = dist(boca); pele = np.median(a_[(dm > .020) & (dm < .03)]); lab = sst(3.0, 8.5, a_ - pele) * (dm < .017); lab = gf(lab.astype(np.float32), 1.2)
+    dm = dist(boca); pele = np.median(a_[(dm > .020) & (dm < .03)]); lab = sst(3.0, 8.5, a_ - pele) * (dm < .017); lab = gf(lab.astype(np.float32), 1.2 * KP)
     on = V[:, 1] < O["L"][0][1] - .01; on &= V[:, 1] > boca[:, 1].mean() + .01; on &= np.abs(V[:, 0]) < .01; nz = V[np.nonzero(on)[0][np.argmax(V[on][:, 2])]]
     img = pinta(pid, dict(H=H, olhos=O, boca=boca, pal={s: dist(l) for s, l in pal.items()}, dboca=dm, nariz=nz, labio=lab), base, BI, mhp)
     # globos na mesma malha e na mesma pintura
-    n = 192; x0, y0 = int(RES * .42), int(RES * HV) + 6; img[y0:y0 + n, x0:x0 + n, :3] = olho_pintado(g["olho"], n); img[int(RES * HV):, :, 3] = 0
+    n = 384; x0, y0 = int(RES * .42), int(RES * HV) + 6; img[y0:y0 + n, x0:x0 + n, :3] = olho_pintado(g["olho"], n); img[int(RES * HV):, :, 3] = 0
     PP, NN, UU, WW, CC, k = [V[iv2]], [NV[iv2]], [uv], [base["W"][iv2]], [np.stack([.45 + .55 * ao[iv2], np.zeros(len(iv2))], 1)], len(iv2); FA = [FF]
     for s, sg in (("L", 1), ("R", -1)):
         c, r = O[s]; p, f, q = globo(c, r * .995, sg); PP.append(p); NN.append(unit(p - c)); UU.append((np.stack([x0 + n / 2 + q[:, 0] * n * .49, y0 + n / 2 - q[:, 1] * n * .49], 1)) / RES); w = np.zeros((len(p), base["W"].shape[1])); w[:, BI["Head"]] = 1; WW.append(w); CC.append(np.tile([1., 1.], (len(p), 1))); FA.append(f + k); k += len(p)

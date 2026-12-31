@@ -54,7 +54,7 @@ def blade(m, g, L, r0, lean, bend, w, tint, mat=0, seg=11):
     m.ribbon(C, w * np.minimum(1, .45 + s * 3) * (1 - s ** 2.5) + .0004, side, col, mat)
 
 
-MT = bool(os.environ.get("MATO")); VD = bool(os.environ.get("VERDE")) or MT; PX = 256 if VD or os.environ.get("FLOR") else 512
+MT = bool(os.environ.get("MATO")); VD = bool(os.environ.get("VERDE")) or MT; PX = int(os.environ.get("PX", 512))
 VERDE, PALHA, OURO, OLIVA = (.105, .135, .040), (.36, .275, .145), (.45, .36, .20), (.16, .155, .062)
 if VD or os.environ.get("FLOR"): VERDE, PALHA, OURO, OLIVA = (.052, .098, .024), (.135, .185, .060), (.27, .255, .115), (.085, .125, .036)
 

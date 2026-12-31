@@ -5,6 +5,8 @@ uniform sampler2D brush : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic; // alfa = couro cabeludo
 uniform vec3 scalp_c : source_color = vec3(0.02);
 uniform float scalp = 0.0;
+uniform vec3 skin_a : source_color = vec3(0.5); // cor com que a pessoa foi pintada
+uniform vec3 skin_b : source_color = vec3(0.5); // cor escolhida
 #include "res://shaders/wounds.gdshaderinc"
 #include "res://real/shaders/corpo.gdshaderinc"
 
@@ -13,6 +15,9 @@ void vertex() { v_leaf = body_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz); }
 void fragment() {
 	vec3 p = vec3(UV2, COLOR.b - 0.5);
 	vec4 t = texture(tex, UV);
+	float la = dot(skin_a, vec3(0.3, 0.6, 0.1));
+	float k = smoothstep(0.10, 0.60, dot(t.rgb, vec3(0.3, 0.6, 0.1)) / la) * (1.0 - COLOR.g); k = max(k, t.a); // sobrancelha, contorno e olho ficam como sao
+	t.rgb *= mix(vec3(1.0), skin_b / skin_a, k);
 	vec3 c = mix(t.rgb, scalp_c * 0.55, t.a * scalp);
 	vec3 b = texture(brush, p.xy * 1.7 + p.zz).rgb;
 	vec3 b2 = texture(brush, p.xy * 6.3 + p.zz * 3.0).rgb;

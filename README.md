@@ -33,7 +33,7 @@ Baixe e instale o [um-golpe.apk](https://github.com/sirleodeveloper/jogo1v1/raw/
 
 ## Jogo realista (ramo `realista`)
 - `real/main.gd` e `real/telas.gd`: menu (Campanha, Treino, Online, Personalização, Configurações). `ui/fino.gd`: letras e linhas das telas.
-- `real/visual.gd`: as dez pessoas e o catálogo do que se pode vestir e empunhar. `real/pecas.gd`: monta rosto, cabelo, barba e espada. Detalhes em `design/render.md`.
+- `real/visual.gd`: as dezoito pessoas e o catálogo do que se pode vestir e empunhar. `real/pecas.gd`: monta rosto, cabelo, barba e espada. Detalhes em `design/render.md`.
 
 ## Testar
 ```

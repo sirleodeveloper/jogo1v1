@@ -4,12 +4,36 @@ const Clima = preload("res://real/clima.gd")
 
 const R := "res://assets/real/"
 const L := R + "lugar/"
-const ORDER := ["campo", "mata", "sakura", "neve", "agua", "ponte", "chuva"]
+const ORDER := ["campo", "deserto", "savana", "fiorde", "castelo", "mata", "sakura", "neve", "agua", "ponte", "chuva"]
 const ALL := {
 	"campo": {"name": "Campo", "amb": "amb_capim", "dust": "7d5f42", "atlas": "planta", "leaves": 1.0,
 		"plant": [Vector3(0.80, 0.86, 0.74), Vector3(1.12, 1.04, 0.92)],
 		"chaff": [Color("d8cfb8"), Color("a8946c"), 0.020, 0.55],
 		"fall": {"n": 90, "color_a": "b9a888", "color_b": "6e2c16", "size": 0.034, "slim": 0.7, "fall": 0.32, "gale": Vector2(1.7, 0.16), "sway": 0.6, "box": Vector3(18, 5, 8), "mid": Vector3(0, 0, -2.0)}},
+	"deserto": {"name": "Deserto", "amb": "amb_colina", "dust": "c9a273", "atlas": "planta", "leaves": 0.0, "foley": "step_areia",
+		"plant": [Vector3(0.92, 0.80, 0.62), Vector3(1.20, 1.04, 0.80)],
+		"land": [Vector3(0.43, 0.295, 0.170), Vector3(1.55, 1.25, 0.92)],
+		"lum": {"earth": Vector3(1.55, 1.25, 0.95), "field": Vector3(1.35, 1.10, 0.80), "exp": 0.90, "mist": 0.9},
+		"chaff": [Color("c9b48a"), Color("a8875a"), 0.016, 0.45],
+		"fall": {"n": 60, "petal": 0.0, "color_a": "d8b98c", "color_b": "b8925f", "size": 0.010, "slim": 1.0, "fall": 0.10, "gale": Vector2(3.4, 0.10), "sway": 0.3, "alpha": 0.7, "box": Vector3(18, 3, 8), "mid": Vector3(0, -0.6, -1.5)}},
+	"savana": {"name": "Savana", "amb": "amb_capim", "dust": "9a5f3a", "atlas": "verde", "leaves": 0.25,
+		"plant": [Vector3(3.00, 1.42, 1.05), Vector3(4.30, 1.95, 1.50)], "blade": [Vector3(0.175, 0.112, 0.038), Vector3(0.400, 0.270, 0.105)],
+		"land": [Vector3(0.200, 0.105, 0.055), Vector3(0.78, 0.55, 0.26)], "leaf": [Vector3(0.20, 0.14, 0.05), Vector3(0.30, 0.22, 0.09)],
+		"lum": {"earth": Vector3(1.10, 0.92, 0.70), "field": Vector3(1.10, 0.95, 0.62)},
+		"chaff": [Color("d2b878"), Color("a07c40"), 0.018, 0.5],
+		"fall": {"n": 60, "color_a": "cdb27a", "color_b": "9c7a44", "size": 0.018, "slim": 0.4, "fall": 0.22, "gale": Vector2(1.9, 0.16), "sway": 0.6, "box": Vector3(18, 5, 8), "mid": Vector3(0, 0, -2.0)}},
+	"fiorde": {"name": "Fiorde", "amb": "amb_ponte", "dust": "6e6a5e", "atlas": "verde", "leaves": 0.0,
+		"plant": [Vector3(1.00, 0.86, 0.78), Vector3(1.42, 1.16, 1.02)], "blade": [Vector3(0.060, 0.078, 0.028), Vector3(0.155, 0.170, 0.070)],
+		"land": [Vector3(0.085, 0.078, 0.058), Vector3(0.36, 0.42, 0.19)], "leaf": [Vector3(0.10, 0.09, 0.04), Vector3(0.16, 0.14, 0.06)],
+		"lum": {"earth": Vector3(0.72, 0.86, 0.86), "field": Vector3(0.66, 0.88, 0.80), "air": Vector3(0.84, 0.94, 1.06), "mist": 1.0},
+		"chaff": [Color("a8a878"), Color("76804c"), 0.016, 0.5],
+		"fall": {"n": 40, "petal": 0.0, "color_a": "c8ccc4", "color_b": "a4a898", "size": 0.012, "slim": 0.6, "fall": 0.18, "gale": Vector2(2.6, 0.20), "sway": 0.6, "alpha": 0.6, "box": Vector3(18, 5, 8), "mid": Vector3(0, 0, -2.0)}},
+	"castelo": {"name": "Castelo em ruínas", "amb": "amb_colina", "dust": "8a7f6a", "atlas": "verde", "leaves": 0.9, "foley": "step_pedra",
+		"plant": [Vector3(0.98, 0.84, 0.66), Vector3(1.40, 1.16, 0.86)], "blade": [Vector3(0.062, 0.078, 0.026), Vector3(0.165, 0.170, 0.064)],
+		"land": [Vector3(0.105, 0.088, 0.060), Vector3(0.40, 0.42, 0.18)], "leaf": [Vector3(0.150, 0.082, 0.026), Vector3(0.24, 0.150, 0.045)],
+		"lum": {"earth": Vector3(0.95, 0.94, 0.86), "field": Vector3(0.82, 0.92, 0.70)},
+		"chaff": [Color("b8a868"), Color("7f8048"), 0.017, 0.5],
+		"fall": {"n": 70, "color_a": "a8783c", "color_b": "7a4a22", "size": 0.030, "slim": 0.6, "fall": 0.32, "gale": Vector2(1.6, 0.16), "sway": 0.6, "box": Vector3(18, 5, 8), "mid": Vector3(0, 0, -2.0)}},
 	"mata": {"name": "Mata alta", "amb": "amb_colina", "dust": "5c5438", "atlas": "verde", "leaves": 0.35,
 		"plant": [Vector3(0.62, 0.70, 0.50), Vector3(0.98, 0.98, 0.72)], "blade": [Vector3(0.050, 0.082, 0.024), Vector3(0.150, 0.180, 0.060)],
 		"land": [Vector3(0.085, 0.072, 0.042), Vector3(0.26, 0.40, 0.13)], "leaf": [Vector3(0.10, 0.075, 0.028), Vector3(0.17, 0.150, 0.045)],
@@ -33,7 +57,7 @@ const ALL := {
 		"plant": [Vector3(0.52, 0.66, 0.52), Vector3(0.80, 0.90, 0.74)], "blade": [Vector3(0.034, 0.056, 0.024), Vector3(0.084, 0.108, 0.048)],
 		"land": [Vector3(0.055, 0.048, 0.030), Vector3(0.16, 0.27, 0.085)], "leaf": [Vector3(0.085, 0.050, 0.022), Vector3(0.13, 0.095, 0.035)],
 		"lum": {"earth": Vector3(0.50, 0.68, 0.58), "field": Vector3(0.50, 0.74, 0.62), "hor": Vector3(0.62, 0.76, 0.78), "air": Vector3(0.62, 0.78, 0.80), "sky": Vector3(0.74, 0.86, 0.90), "zen": Vector3(0.70, 0.84, 0.90), "exp": 0.98}},
-	"agua": {"name": "Espelho d'água", "amb": "amb_torii", "dust": "a9b6bc", "leaves": 0.0, "water": 0.09, "foley": "step_agua", "far": -140.0,
+	"agua": {"name": "Espelho d'água", "amb": "amb_torii", "dust": "a9b6bc", "leaves": 0.0, "water": 0.09, "foley": "step_agua", "far": -140.0, "close": -13.5,
 		"lum": {"earth": Vector3(0.75, 1.0, 1.35), "field": Vector3(0.72, 0.95, 1.45), "mist": 1.35}},
 }
 ## O campo na bruma do comeco da noite: a cena do menu. Usa os arquivos do campo.

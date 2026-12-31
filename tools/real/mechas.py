@@ -7,7 +7,7 @@ from cloth import tris, norms, unit, sst, caster, lap
 from mathutils import Vector
 
 NOMES = [("coque", "Coque alto"), ("nuca", "Coque na nuca"), ("rabo", "Rabo de cavalo"), ("espetado", "Repicado"), ("tras", "Penteado para trás"), ("longo", "Longo solto"), ("tranca", "Trança longa"), ("nordico", "Raspado com trança"),
-         ("chanel", "Curto reto"), ("crespo", "Crespo"), ("rasteira", "Tranças rasteiras"), ("trancinhas", "Tranças soltas"), ("rente", "Rente")]
+         ("chanel", "Curto reto"), ("crespo", "Crespo"), ("rasteira", "Tranças rasteiras"), ("trancinhas", "Tranças soltas"), ("ondas", "Ondulado solto"), ("coroa", "Trança em coroa"), ("rente", "Rente")]
 BARBAS = [("bigode", "Bigode"), ("cavanhaque", "Cavanhaque"), ("cheia", "Barba cheia"), ("longa", "Barba trançada")]
 
 
@@ -37,21 +37,38 @@ def corre(cb, p, d0, passo, n, campo, alt, cola=0., grav=.0):
     return np.array(P)
 
 
-def mecha(C, up, larg, gros, torce=0., risca=3, ponta=1., cheia=False):
-    """solido de folha: costas arredondadas com sulcos, ventre chato, ponta fina. up = para fora da cabeca em cada ponto"""
+RG = np.random.default_rng(7)
+
+
+def afina(C, up, k):
+    """mais pontos ao longo do fio, por curva suave"""
+    from scipy.interpolate import CubicSpline
+    s = np.r_[0, np.cumsum(np.maximum(np.linalg.norm(np.diff(C, axis=0), axis=1), 1e-6))]; t = np.linspace(0, s[-1], max(len(C), int(round(len(C) * k)))); return CubicSpline(s, C)(t), np.stack([np.interp(t, s, up[:, c]) for c in range(3)], 1)
+
+
+def mecha(C, up, larg, gros, torce=0., ponta=1., cheia=False, fios=2):
+    """solido de folha: lombo redondo, ventre chato, ponta fina, e fios finos correndo por cima, que quebram o contorno. up = para fora da cabeca em cada ponto.
+    fios=0: uma peca so', com os mesmos pontos do caminho (gomo de tranca, cordao)"""
+    if fios: C, up = afina(C, np.broadcast_to(up, C.shape), 1.45)
     n = len(C); T = unit(np.gradient(C, axis=0)); up = unit(up - T * np.einsum("ij,ij->i", up, T)[:, None]); B = np.cross(T, up); t = np.linspace(0, 1, n)
-    perfil = np.clip(np.minimum(.62 + 2.2 * t, 1) * (1 - np.clip((t - .45) / .55, 0, 1) ** 1.7 * ponta), .03, 1); w, g = larg * perfil, gros * np.maximum(perfil, .10)
-    xs = np.array([-1, -.62, -.22, .22, .62, 1]); hs = np.array([0, .72, 1.0, .86, .74, 0]) if risca else np.array([0, .75, 1, 1, .75, 0]); m = len(xs) + 1; P = np.zeros((n, m, 3)); a = torce * t
-    for j, (x, h) in enumerate(zip(xs, hs)):
-        bx, by = x * w * .5, h * g; P[:, j] = C + B * (bx * np.cos(a) - by * np.sin(a) * .6)[:, None] + up * (by * np.cos(a) + bx * np.sin(a) * .8)[:, None]
-    P[:, -1] = C - up * (g * .35)[:, None]; F = []
-    for i in range(n - 1):
-        for j in range(m if cheia else m - 2): j2 = (j + 1) % m; F += [(i * m + j, (i + 1) * m + j2, (i + 1) * m + j), (i * m + j, i * m + j2, (i + 1) * m + j2)]
-    F = np.array(F); V = P.reshape(-1, 3); fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); c = np.repeat(C, m, 0)
-    if np.einsum("ij,ij->i", fn, V[F].mean(1) - c[F].mean(1)).sum() < 0: F = F[:, ::-1]
-    # tom: raiz e ventre escuros, lombo claro, sulco entre fios
-    lum = np.array([.30, .62, 1.0, .74, .58, .30, .18])[None] * (.50 + .50 * sst(0, .35, t))[:, None] * (1 - .12 * sst(.8, 1, t))[:, None]
-    uv = np.stack([np.tile(np.r_[(xs + 1) / 2, .5], (n, 1)), np.tile(t[:, None], (1, m))], -1); return V, F, uv.reshape(-1, 2), lum.ravel(), np.repeat(t, m)
+    perfil = np.clip(np.minimum(.62 + 2.2 * t, 1) * (1 - np.clip((t - .45) / .55, 0, 1) ** 1.7 * ponta), .03, 1); w, g = larg * perfil, gros * np.maximum(perfil, .10); a = torce * t
+    def fita(xs, hs, lum, c0, larg_, alt_, fundo):
+        m = len(xs) + (1 if fundo else 0); P = np.zeros((n, m, 3))
+        for j, (x, h) in enumerate(zip(xs, hs)):
+            bx, by = x * larg_ * .5, h * alt_; P[:, j] = c0 + B * (bx * np.cos(a) - by * np.sin(a) * .6)[:, None] + up * (by * np.cos(a) + bx * np.sin(a) * .8)[:, None]
+        if fundo: P[:, -1] = c0 - up * (alt_ * .35)[:, None]
+        F = []; nf = m if cheia and fundo else len(xs) - 1
+        for i in range(n - 1):
+            for j in range(nf): j2 = (j + 1) % m; F += [(i * m + j, (i + 1) * m + j2, (i + 1) * m + j), (i * m + j, i * m + j2, (i + 1) * m + j2)]
+        F = np.array(F); V = P.reshape(-1, 3); fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); c = np.repeat(c0 - up * (alt_ * .5)[:, None], m, 0)
+        if np.einsum("ij,ij->i", fn, V[F].mean(1) - c[F].mean(1)).sum() < 0: F = F[:, ::-1]
+        l = np.r_[lum, [.40]] if fundo else np.array(lum); l = l[None] * (.66 + .34 * sst(0, .35, t))[:, None]; uv = np.stack([np.tile((np.r_[xs, [0]] if fundo else np.array(xs)) * .5 + .5, (n, 1)), np.tile(t[:, None], (1, m))], -1); return V, F, uv.reshape(-1, 2), l.ravel(), np.repeat(t, m)
+    # tom: raiz e beirada um pouco mais escuras, lombo claro; a mudanca e' macia para nao virar chuvisco de longe
+    L = [fita(np.array([-1, -.72, -.36, .04, .42, .76, 1]), np.array([0, .62, .92, 1.0, .88, .58, 0]), [.52, .72, .88, 1.0, .84, .70, .52], C, w, g, True)]
+    for k in range(fios):
+        x0 = (k + .5) / fios * 1.3 - .65 + RG.uniform(-.18, .18); fase, amp = RG.uniform(0, 6.28), RG.uniform(.05, .16); x = np.clip(x0 + amp * np.sin(t * 4.2 + fase), -.92, .92); h = np.sqrt(np.maximum(0, 1 - x ** 2)); c0 = C + B * (x * w * .5)[:, None] + up * (h * g * RG.uniform(.92, 1.12))[:, None]
+        L.append(fita(np.array([-1., 0., 1.]), np.array([-.5, .55, -.5]), [.66, 1.04, .66], c0, np.maximum(w * RG.uniform(.20, .30), .0009), np.maximum(g * .34, .0004), False))
+    return tuple(junta(L)) if fios else L[0]
 
 
 def junta(L):
@@ -60,7 +77,7 @@ def junta(L):
     return [np.concatenate(x) for x in (V, F, U, C, S)]
 
 
-def touca(cb, linha, alt=.0035, lum=.30):
+def touca(cb, linha, alt=.0035, lum=.50):
     """fundo que nao deixa ver pele entre as mechas. linha(az) = altura minima (graus)"""
     na, ne = 40, 9; P, C = [], []
     for j in range(ne):
@@ -71,16 +88,21 @@ def touca(cb, linha, alt=.0035, lum=.30):
 LINHA = lambda a: np.interp(a, [0, 25, 45, 58, 72, 88, 100, 118, 150, 180], [24, 25, 19, 6, -12, -15, -2, -28, -46, -48])
 
 
-def trancado(C, r, larg=1., lum=.9, pts=5):
+def trancado(C, r, larg=1., lum=.9, pts=7):
     """tranca de tres pontas ao longo de C: gomos alternados"""
     n = len(C); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; r = np.broadcast_to(r, n); T = unit(np.gradient(C, axis=0)); u = unit(np.cross(T[0], [.1, 0, 1])); U = [u]
     for i in range(1, n): u = unit(u - T[i] * (u @ T[i])); U.append(u)
     U = np.array(U); B = np.cross(T, U); L = []; y = 0.; k = 0
     while y < s[-1] - 1e-4:
         rr = float(np.interp(y, s, r)); sg = 1 if k % 2 else -1; q = np.linspace(0, 1, pts); ys = np.clip(y + (q - .25) * rr * 3.0, 0, s[-1]); I = lambda A: np.stack([np.interp(ys, s, A[:, c]) for c in range(3)], 1); c, a, b = I(C), unit(I(U)), unit(I(B)); p = c + a * (sg * rr * (.75 - 1.15 * q))[:, None] + b * (rr * .28 * np.sin(q * np.pi))[:, None]
-        for lado in (1, -1): v, f, uv, cc, ss = mecha(p + b * (lado * rr * .10), b * lado, rr * 1.25 * larg, rr * .62, ponta=.55); L.append((v, f, uv, cc * lum, np.interp(ys, s, s / s[-1]).repeat(7)))
+        for lado in (1, -1): v, f, uv, cc, ss = mecha(p + b * (lado * rr * .10), b * lado, rr * 1.25 * larg, rr * .62, ponta=.55, fios=0); L.append((v, f, uv, cc * lum, np.interp(ys, s, s / s[-1]).repeat(8)))
         y += rr * 1.02; k += 1
     return L
+
+
+def onda(cb, C, k, az):
+    """ondulacao larga, que cresce da raiz para a ponta"""
+    n = len(C); t = np.linspace(0, 1, n); T = unit(np.gradient(C, axis=0)); o = unit((C - cb.c) * [1, .1, 1]); B = np.cross(T, o); f = np.radians(az) * 3 + k * .9; a = .0085 * sst(.12, .5, t); return np.array([cb.fora(q, .005) for q in C + B * (a * np.sin(t * 15 + f))[:, None] + o * (a * .55 * np.cos(t * 15 + f))[:, None]])
 
 
 def penteado(cb, id_, fem):
@@ -97,9 +119,9 @@ def penteado(cb, id_, fem):
                 fn(az, el + R(-2, 2), k)
     volta = lambda el: max(6, int(26 * np.cos(np.radians(el)) + 3))
     if id_ != "rente" and id_ != "nordico" and id_ != "rasteira": L.append(touca(cb, LINHA))
-    if id_ in ("coque", "nuca", "rabo", "tranca"):
+    if id_ in ("coque", "nuca", "rabo", "tranca", "coroa"):
         # puxado: tudo corre rente para um no'
-        no, nn = cb.pele(180, {"coque": 58, "nuca": -26, "rabo": 26, "tranca": -18}[id_]); no = no + nn * .010
+        no, nn = cb.pele(180, {"coque": 58, "nuca": -26, "rabo": 26, "tranca": -18, "coroa": -34}[id_]); no = no + nn * .010
         def f(az, el, k):
             p, n = cb.pele(az, el); d = np.linalg.norm(no - p)
             if d < .02: return
@@ -112,6 +134,8 @@ def penteado(cb, id_, fem):
                     a0 = 2 * np.pi * (i + .5 * j) / m; q = np.linspace(0, 1, 8); a = a0 + q * 1.5; C = o + (x[None] * np.cos(a)[:, None] + y[None] * np.sin(a)[:, None]) * (r0 * rr * (1 - .10 * q))[:, None] + nn * (r0 * h + .004 * np.sin(q * np.pi))[:, None]; L.append(mecha(C, C - o + nn * .012, r0 * .72, r0 * .34, ponta=.5))
             if id_ == "coque": # cordao
                 q = np.linspace(0, 2 * np.pi, 14); C = no + (x[None] * np.cos(q)[:, None] + y[None] * np.sin(q)[:, None]) * .017 + nn * .004; v = mecha(C, C - no, .008, .003, ponta=0); L.append((v[0], v[1], v[2], v[3] * .35, v[4] * 0))
+        if id_ == "coroa": # a tranca da' a volta na cabeca
+            q = np.linspace(-180, 180, 90); C = np.array([(lambda pn: pn[0] + pn[1] * .010)(cb.pele(a, np.interp(abs(a), [0, 50, 95, 140, 180], [46, 40, 20, 2, -6]))) for a in q]); L += trancado(C, np.full(90, .0135))
         if id_ == "rabo":
             for i in range(20):
                 a = 2 * np.pi * i / 20; j = E([np.cos(a), np.sin(a), 0]) * R(.005, .013); C = corre(cb, no + j, nn, .034, 10, lambda p, t: E([j[0] * 14 * (.45 - t), -1.0, -.75 * (1 - t) ** 2 - .05 - j[1] * 14 * (.45 - t)]), lambda t: .022 + j[1]); L.append(mecha(C, np.tile(E([j[0], 0, -j[1] - .002]), (len(C), 1)), R(.017, .024), .009, cheia=True))
@@ -130,10 +154,10 @@ def penteado(cb, id_, fem):
         def f(az, el, k):
             p, n = cb.pele(az, el); C = corre(cb, p, n * .9 + E([0, .3, -1]), .0145 if el > 0 else .010, 9, lambda q, t: E([q[0] * 1.5 * (.5 - t), -.15 - 1.4 * max(0, cb.c[1] - q[1] + .03) / .08, -1.]), lambda t: .0035 + .0075 * np.sin(np.pi * min(1, t * 1.05)) * (el > 0)); L.append(mecha(C, np.array([c - cb.c for c in C]), R(.017, .024), R(.0055, .008), torce=R(-.25, .25)))
         fileiras((-40, -24, -8, 8, 22, 36, 41, 54, 68, 82), volta, f)
-    elif id_ == "longo":
+    elif id_ in ("longo", "ondas"):
         def f(az, el, k):
             p, n = cb.pele(az, el); sg = np.sign(p[0]) or 1; ln = np.interp(abs(az), [0, 50, 90, 180], [.27, .27, .30, .33]) * R(.88, 1.05) + max(0, el) / 90 * .05; m = 15; frente = abs(az) < 62
-            C = corre(cb, p, n * .7 + E([sg * .9, .1, -.5 if frente else 0]), ln / (m - 1), m, lambda q, t: E([sg * (.9 * (abs(q[0]) < .070 and q[1] > cb.ey + .045) + .06), -1. if (abs(q[0]) > .06 or not frente or t > .5) else -.15, -.75 * (frente and q[2] > cb.zc + .035) + (.15 if q[1] < cb.q and not frente else 0)]), lambda t: .0045 + .007 * sst(.1, .6, t) + .003 * (k % 3), cola=.006); L.append(mecha(C, np.array([(c - cb.c) * E([1, .15 if c[1] > cb.ey else 0, 1]) for c in C]), R(.021, .030), R(.006, .009), torce=R(-.5, .5)))
+            C = corre(cb, p, n * .7 + E([sg * .9, .1, -.5 if frente else 0]), ln / (m - 1), m, lambda q, t: E([sg * (.9 * (abs(q[0]) < .070 and q[1] > cb.ey + .045) + .06), -1. if (abs(q[0]) > .06 or not frente or t > .5) else -.15, -.75 * (frente and q[2] > cb.zc + .035) + (.15 if q[1] < cb.q and not frente else 0)]), lambda t: .0045 + .007 * sst(.1, .6, t) + .003 * (k % 3), cola=.006); C = onda(cb, C, k, az) if id_ == "ondas" else C; L.append(mecha(C, np.array([(c - cb.c) * E([1, .15 if c[1] > cb.ey else 0, 1]) for c in C]), R(.021, .030), R(.006, .009), torce=R(-.5, .5)))
         fileiras((-34, -18, -2, 14, 28, 41, 56, 72, 84), lambda el: max(5, int(22 * np.cos(np.radians(el)) + 2)), f)
     elif id_ == "chanel":
         def f(az, el, k):
@@ -145,13 +169,13 @@ def penteado(cb, id_, fem):
     elif id_ == "crespo":
         def f(az, el, k):
             p, n = cb.pele(az, el); h = R(.020, .031) * (1 if el > 5 else .55); x = unit(np.cross(n, [R(-1, 1), R(-1, 1), R(-1, 1)])); y = np.cross(n, x); q = np.linspace(0, 1, 9); a = q * 5.2 + R(0, 6); r = .0085 * (1 - .35 * q); C = p + n * (q * h)[:, None] + (x[None] * np.cos(a)[:, None] + y[None] * np.sin(a)[:, None]) * r[:, None]; v = mecha(C, C - p - n * h * .3, .0125, .0065, ponta=.35); L.append((v[0], v[1], v[2], v[3] * (.75 + .4 * sst(0, 1, v[4])), v[4]))
-        L[0] = touca(cb, LINHA, .012, .22); fileiras((-40, -28, -16, -4, 8, 20, 31, 41, 51, 61, 72, 84), lambda el: max(5, int(31 * np.cos(np.radians(el)) + 2)), f)
+        L[0] = touca(cb, LINHA, .012, .45); fileiras((-40, -28, -16, -4, 8, 20, 31, 41, 51, 61, 72, 84), lambda el: max(5, int(31 * np.cos(np.radians(el)) + 2)), f)
     elif id_ in ("rasteira", "trancinhas"):
         nl = 7 if id_ == "rasteira" else 0
         for i in range(nl): # trancas coladas, da testa a' nuca
-            u = (i / (nl - 1) * 2 - 1); az0 = u * 62; p, n = cb.pele(az0, LINHA(abs(az0)) + 2); alvo = cb.pele(180 - u * 40, -34)[0]; topo = cb.pele(180 * (abs(u) < .02) + np.sign(u) * (90 + 0 * u), 90 - abs(u) * 62)[0]; q = np.linspace(0, 1, 36)[:, None]; C = (1 - q) ** 2 * p + 2 * q * (1 - q) * (topo * 1.9 - (p + alvo) * .45) + q ** 2 * alvo; C = np.array([cb.fora(c + unit(c - cb.c) * -.0 , .0045) if True else c for c in C]); C = np.array([np.array(cb.t.find_nearest(Vector(c))[0]) + np.array(cb.t.find_nearest(Vector(c))[1]) * .0045 for c in C]); f_ = C[-1] + np.outer(np.linspace(0, 1, 16)[1:], [u * .01, -.13 if fem else -.07, .004]); f_ = np.array([cb.fora(c, .012) for c in f_]); L += trancado(np.vstack([C, f_]), .0088, 1.1, pts=4)
+            u = (i / (nl - 1) * 2 - 1); az0 = u * 62; p, n = cb.pele(az0, LINHA(abs(az0)) + 2); alvo = cb.pele(180 - u * 40, -34)[0]; topo = cb.pele(180 * (abs(u) < .02) + np.sign(u) * (90 + 0 * u), 90 - abs(u) * 62)[0]; q = np.linspace(0, 1, 36)[:, None]; C = (1 - q) ** 2 * p + 2 * q * (1 - q) * (topo * 1.9 - (p + alvo) * .45) + q ** 2 * alvo; C = np.array([cb.fora(c + unit(c - cb.c) * -.0 , .0045) if True else c for c in C]); C = np.array([np.array(cb.t.find_nearest(Vector(c))[0]) + np.array(cb.t.find_nearest(Vector(c))[1]) * .0045 for c in C]); f_ = C[-1] + np.outer(np.linspace(0, 1, 16)[1:], [u * .01, -.13 if fem else -.07, .004]); f_ = np.array([cb.fora(c, .012) for c in f_]); L += trancado(np.vstack([C, f_]), .0088, 1.1, pts=5)
         if id_ == "trancinhas":
-            L[0] = touca(cb, LINHA, .004, .22)
+            L[0] = touca(cb, LINHA, .004, .42)
             def f(az, el, k):
                 p, n = cb.pele(az, el); sg = np.sign(p[0]) or 1; fr = abs(az) < 60; ln = np.interp(abs(az), [0, 60, 180], [.24, .25, .29]) * R(.85, 1.05); m = 13; C = corre(cb, p, n + E([sg * .8, 0, -.6]), ln / (m - 1), m, lambda q, t: E([sg * (.9 * (abs(q[0]) < .070 and q[1] > cb.ey + .045) + .05), -1 if (abs(q[0]) > .06 or not fr or t > .5) else -.1, -.75 * (fr and q[2] > cb.zc + .030)]), lambda t: .006 + .006 * sst(.1, .6, t) + .004 * (k % 3), cola=.006); C = np.array([np.interp(np.linspace(0, 1, 26), np.linspace(0, 1, m), C[:, c]) for c in range(3)]).T
                 s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; g = .0062 * (1 + .16 * np.sin(s / .0062 * 1.9)); a = np.linspace(0, 2 * np.pi, 6, endpoint=False); T = unit(np.gradient(C, axis=0)); u = unit(np.cross(T, [.2, .1, 1])); b = np.cross(T, u); V = (C[:, None] + (u[:, None] * np.cos(a)[None, :, None] + b[:, None] * np.sin(a)[None, :, None]) * g[:, None, None]).reshape(-1, 3); n_ = len(C); F = np.array([t for i in range(n_ - 1) for j in range(6) for t in ((i * 6 + j, i * 6 + (j + 1) % 6, (i + 1) * 6 + (j + 1) % 6), (i * 6 + j, (i + 1) * 6 + (j + 1) % 6, (i + 1) * 6 + j))]); fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])

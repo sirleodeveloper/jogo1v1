@@ -2,7 +2,7 @@
 um byte por planta e por nivel de imagem (0..3), base escondida em 1/255 da altura do recorte; 255 = nunca aparece. Rodar depois de field.py e recorte.py."""
 import cv2, json, numpy as np, sys
 from multiprocessing import Pool
-R = "assets/real/"; ID = sys.argv[1] if len(sys.argv) > 1 else ""; A_ = {"mata": "verde", "chuva": "verde", "sakura": "flor"}.get(ID); B, AT, JS = (R + "lugar/" + ID + "_", R + "lugar/%s.png" % A_, R + "lugar/%s.json" % A_) if A_ else (R + ("lugar/" + ID + "_" if ID else ""), R + "tex/planta.png", R + "planta.json")
+R = "assets/real/"; ID = sys.argv[1] if len(sys.argv) > 1 else ""; A_ = {"mata": "verde", "chuva": "verde", "savana": "verde", "fiorde": "verde", "castelo": "verde", "sakura": "flor"}.get(ID); B, AT, JS = (R + "lugar/" + ID + "_", R + "lugar/%s.png" % A_, R + "lugar/%s.json" % A_) if A_ else (R + ("lugar/" + ID + "_" if ID else ""), R + "tex/planta.png", R + "planta.json")
 P = np.fromfile(B + "capim.bin", np.float32).reshape(-1, 10); J = json.load(open(JS)); GR = [.45, .70, .88, 1.01]
 at = cv2.imread(AT, -1)[..., 3]; H, W = at.shape; TX = []
 for k in range(24):

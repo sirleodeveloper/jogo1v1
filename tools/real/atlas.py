@@ -2,7 +2,7 @@
 import bpy, numpy as np, sys, os
 from PIL import Image
 from scipy.ndimage import gaussian_filter as gf, distance_transform_edt as edt
-I, O = sys.argv[1:3]; N = sys.argv[3] if len(sys.argv) > 3 else "planta"; T = 256; A = np.zeros((T * 4, T * 8, 5), np.float32)
+I, O = sys.argv[1:3]; N = sys.argv[3] if len(sys.argv) > 3 else "planta"; T = 512; A = np.zeros((T * 4, T * 8, 5), np.float32)
 def exr(p):
     im = bpy.data.images.load(p); w, h = im.size; a = np.zeros(w * h * 4, np.float32); im.pixels.foreach_get(a); return a.reshape(h, w, 4)[::-1]
 for i in range(24):

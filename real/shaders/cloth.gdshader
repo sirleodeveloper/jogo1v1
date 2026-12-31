@@ -17,6 +17,8 @@ uniform float lace = 0.0; // 1 = lamina com cordoes
 uniform float wear = 0.4; // quina gasta
 uniform float hem = 0.0;  // barra suja
 uniform float hem_h = 0.35;
+uniform float tuck = 9.0; // daqui para cima (em repouso) o pano vai por dentro do que o cobre
+uniform float neck = 9.0; // altura em repouso onde o pano se recolhe para dentro da gola
 uniform float stripe = 0.0;
 uniform int pat = 0; // estampa: 1 listras, 2 xadrez, 3 ondas, 4 folha de canhamo, 5 cruzes, 6 flechas, 7 brasoes
 uniform vec3 color_p : source_color = vec3(0.5);
@@ -113,6 +115,8 @@ void vertex() {
 		v_press = o.w * CUSTOM0.z;
 	}
 #endif
+	VERTEX -= NORMAL * smoothstep(tuck, tuck + 0.10, UV2.y) * 0.040;
+	VERTEX.y -= smoothstep(neck, neck + 0.022, UV2.y) * 0.016;
 	v_leaf = body_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }
 

@@ -2,21 +2,22 @@ extends RefCounted
 ## Pecas montadas na hora: pessoas, cabelo e barba (pessoas.bin, tools/real/exporta.py) e espadas (espadas.bin, tools/real/espadas.py).
 
 const Visual = preload("res://real/visual.gd")
+const Quality = preload("res://real/quality.gd")
 const R := "res://assets/real/"
-const CONE := {"palha": [0.262, 0.118, 1.12, "straw_palha"], "jingasa": [0.190, 0.105, 1.55, "lacquer_jingasa"]} ## raio, altura e curva do chapeu (tools/real/dress.py)
-const FIT := {"elmo": [0.95, -0.13], "nasal": [0.97, -0.14], "turbante": [0.99, -0.02], "capuz": [0.99, -0.20]} ## folga e ate' onde aperta
+const CONE := {"palha": [0.262, 0.118, 1.12, "straw_palha"]} ## raio, altura e curva do chapeu (tools/real/dress.py)
+const FIT := {"nasal": [0.97, -0.14], "turbante": [0.99, -0.02], "capuz": [0.99, -0.20]} ## folga e ate' onde aperta
 static var _esp := {}
 static var _cut := {}
 
 
-static func _open(e: Array, at: String) -> Array:
+static func _open(e: Array, at: String, how := FileAccess.COMPRESSION_BROTLI) -> Array:
 	var f := FileAccess.open(R + at, FileAccess.READ)
 	f.seek(int(e[0]))
 	var n := int(e[2])
 	var tri := int(e[3])
 	for l: Array in e[4]:
 		tri += int(l[1])
-	var b := f.get_buffer(int(e[1])).decompress(n * 104 + tri * 12, FileAccess.COMPRESSION_DEFLATE)
+	var b := f.get_buffer(int(e[1])).decompress(n * 104 + tri * 12, how)
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = b.slice(0, n * 12).to_vector3_array()
@@ -50,7 +51,7 @@ static func _wear(name: String, a: Array, lods: Dictionary, bones: Array, skel: 
 	mi.skin = sk
 	mi.extra_cull_margin = 1.0
 	mi.layers = 3
-	mi.lod_bias = 0.45
+	mi.lod_bias = Quality.now().hair # no Alto a mecha chega inteira a' distancia da luta
 	skel.add_child(mi)
 	mi.skeleton = NodePath("..")
 	return mi

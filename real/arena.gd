@@ -1,6 +1,7 @@
 extends "res://view/arena.gd"
 ## Campo ao entardecer: sol baixo de tras, copas que sombreiam a clareira, nuvens que correm, terreno com relevo e memoria.
 
+const Foto = preload("res://real/foto.gd")
 const RM = preload("res://real/mats.gd")
 const Quality = preload("res://real/quality.gd")
 const Marks = preload("res://real/marks.gd")
@@ -196,7 +197,7 @@ func _quad(size: Vector2, at: Vector3, mat: Material, order := 0) -> MeshInstanc
 func _back() -> void:
 	var z: float = me.get("far", -34.0)
 	var k := CAM.z - z
-	var d := {"clouds": load(R + "scene/nuvens.png"), "hills": load(R + "scene/serra.png"), "tex": load(inf.tex), "band": Vector2(inf.band[0], inf.band[1]), "ref_cam": CAM}
+	var d := {"clouds": load(R + "scene/nuvens.png"), "hills": load(R + "scene/serra.png"), "tex": Foto.tex(inf.tex), "band": Vector2(inf.band[0], inf.band[1]), "ref_cam": CAM}
 	if me.has("water"):
 		d.merge({"hills_k": 0.0, "sway_k": 0.0, "fog": 26.0})
 	elif me.has("bridge"):
@@ -208,20 +209,17 @@ func _back() -> void:
 	var bg := _quad(Vector2((RECT[1] - RECT[0]) * k, (RECT[2] - RECT[3]) * k), Vector3(0, CAM.y + (RECT[2] + RECT[3]) * 0.5 * k, z), RM.make("backdrop", d), 50)
 	(bg.mesh as QuadMesh).subdivide_width = 63
 	(bg.mesh as QuadMesh).subdivide_depth = 23
-	z = -9.0
+	z = me.get("close", -9.0)
 	k = CAM.z - z
 	# o que esta' perto (portal, arvores): cada um no seu arquivo, sem margem vazia. rect em fracao da foto inteira
 	for c: Dictionary in inf.near:
 		var u := Rect2(c.rect[0], c.rect[1], c.rect[2] - c.rect[0], c.rect[3] - c.rect[1])
 		var w: float = (RECT[1] - RECT[0]) * k
 		var h: float = (RECT[2] - RECT[3]) * k
-		var far := 1.0
-		var side := 0.0
-		if me.has("menu"): # no menu o portal fica longe, a' direita dos dois
-			far = 0.56
-			side = 12.6
-		_quad(Vector2(u.size.x * w, u.size.y * h) * far, Vector3(side + RECT[0] * k + (u.position.x + u.size.x * 0.5) * w, (CAM.y + RECT[2] * k - (u.position.y + u.size.y * 0.5) * h) * lerpf(1.0, far, 0.9), z),
-			RM.make("layer", {"tex": load(c.tex), "tree": Vector2(c.tree[0], c.tree[1]), "root": c.root, "stiff": 0.3 if lift > 0.0 else me.get("stiff", 1.0)}), -5)
+		var mi := _quad(Vector2(u.size.x * w, u.size.y * h), Vector3(RECT[0] * k + (u.position.x + u.size.x * 0.5) * w, CAM.y + RECT[2] * k - (u.position.y + u.size.y * 0.5) * h, z),
+			RM.make("layer", {"tex": Foto.tex(c.tex), "tree": Vector2(2, 3) if me.has("water") else Vector2(c.tree[0], c.tree[1]), "root": c.root, "stiff": 0.3 if lift > 0.0 else me.get("stiff", 1.0)}), -5)
+		if me.has("water"): # o portal aparece no espelho d'agua
+			mi.layers |= 16
 
 
 ## Agua ate' o horizonte, nevoa em lencois e, fora do nivel Leve, uma segunda camera por baixo que ve os lutadores no espelho.
@@ -229,7 +227,7 @@ func _water(q: Dictionary) -> void:
 	var y: float = me.water
 	var z: float = me.far
 	var k := CAM.z - z
-	lake = RM.make("agua", {"tex": load(inf.tex), "clouds": load(R + "scene/nuvens.png"), "waves": load(Lugares.path("onda.png")), "marks": soil.tex, "band": Vector2(inf.band[0], inf.band[1]),
+	lake = RM.make("agua", {"tex": Foto.tex(inf.tex), "clouds": load(R + "scene/nuvens.png"), "waves": load(Lugares.path("onda.png")), "marks": soil.tex, "band": Vector2(inf.band[0], inf.band[1]),
 		"far": Vector4(RECT[1] * k, CAM.y + RECT[2] * k, CAM.y + RECT[3] * k, z), "fog": 26.0})
 	var p := PlaneMesh.new()
 	p.size = Vector2(330, -z + 6.0)
@@ -422,7 +420,7 @@ func _dust_() -> void:
 ## Quanto do sol a camera ve: o portal e a arvore passam na frente quando ela anda.
 func _sun_open(cam: Vector3) -> float:
 	var s := Clima.aim(now.disc, now.az)
-	var w := cam + s * ((cam.z + 9.0) / -s.z)
+	var w := cam + s * ((cam.z - float(me.get("close", -9.0))) / -s.z)
 	var o := 1.0
 	for k in _sol:
 		var q: Dictionary = _sol[k]

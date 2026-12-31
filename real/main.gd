@@ -20,6 +20,8 @@ const Clima = preload("res://real/clima.gd")
 const Lugares = preload("res://real/lugares.gd")
 
 var audio: Node
+const Janela = preload("res://real/janela.gd")
+var win := Janela.new() ## o 3D mora aqui dentro
 var layer := CanvasLayer.new()
 var ui := Control.new()
 var duel: Node3D
@@ -75,6 +77,10 @@ func _ready() -> void:
 	add_child(fresh)
 	audio = Audio.new()
 	add_child(audio)
+	var back := CanvasLayer.new()
+	back.layer = -5
+	add_child(back)
+	back.add_child(win)
 	add_child(layer)
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.theme = Kit.theme()
@@ -94,8 +100,10 @@ func _ready() -> void:
 	top.add_child(fps)
 	fps.visible = false
 	_beat()
+	RenderingServer.viewport_set_measure_render_time(win.box.get_viewport_rid(), true)
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	apply()
+	get_tree().root.size_changed.connect(apply) # celular que dobra, tela dividida, janela no computador
 	menu()
 	var f := FileAccess.open("user://update_ok", FileAccess.WRITE) # a abertura deu certo
 	if f:
@@ -112,7 +120,7 @@ func _tune() -> void:
 
 func apply() -> void:
 	Quality.res = clampf(cfg.res, 0.55, 1.0)
-	Quality.apply(get_tree(), cfg.level)
+	Quality.apply(get_tree(), cfg.level, win)
 
 
 func _store() -> void:
@@ -145,11 +153,11 @@ func _world(a: Dictionary, b: Dictionary, where: String, training := false) -> v
 	_clear()
 	duel = Duel.new()
 	duel.audio = null
-	add_child(duel)
+	win.box.add_child(duel)
 	duel.start(a, b, where, cfg.bot, training, randi())
 
 
-## A cena do menu: o campo na bruma, voce e um desconhecido de chapeu de palha frente a frente.
+## A cena do menu: o campo na bruma.
 func menu(page := "") -> void:
 	fps.visible = false
 	_cut(func() -> void:
@@ -281,9 +289,10 @@ func _govern(d: float) -> void:
 	if d > 0.5 or get_tree().paused:
 		clock.sum = 0.0
 		return
-	var id := get_viewport().get_viewport_rid()
-	gpu += RenderingServer.viewport_get_measured_render_time_gpu(id)
-	cpu += RenderingServer.viewport_get_measured_render_time_cpu(id) + RenderingServer.get_frame_setup_time_cpu()
+	var id := win.box.get_viewport_rid()
+	var top := get_viewport().get_viewport_rid() # a interface e a ampliacao tambem contam
+	gpu += RenderingServer.viewport_get_measured_render_time_gpu(id) + RenderingServer.viewport_get_measured_render_time_gpu(top)
+	cpu += RenderingServer.viewport_get_measured_render_time_cpu(id) + RenderingServer.viewport_get_measured_render_time_cpu(top) + RenderingServer.get_frame_setup_time_cpu()
 	t += d
 	n += 1
 	if t < 1.0:
@@ -292,7 +301,7 @@ func _govern(d: float) -> void:
 	var g := gpu / n
 	cpu += clock.sum
 	clock.sum = 0.0
-	fps.text = "%d fps  %s %d%%\nvídeo %.1f ms  jogo %.1f ms  tela %d Hz" % [roundi(f), Quality.LEVELS[cfg.level].name, roundi(get_viewport().scaling_3d_scale * 100.0), g, cpu / n, maxi(0, roundi(DisplayServer.screen_get_refresh_rate()))]
+	fps.text = "%d fps  %s %d%%\nvídeo %.1f ms  jogo %.1f ms  tela %d Hz" % [roundi(f), Quality.LEVELS[cfg.level].name, roundi(Quality.scale * 100.0), g, cpu / n, maxi(0, roundi(DisplayServer.screen_get_refresh_rate()))]
 	t = 0.0
 	n = 0
 	gpu = 0.0

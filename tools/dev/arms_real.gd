@@ -17,7 +17,7 @@ func _initialize() -> void:
 	var bad := 0
 	var cases := [["ronin", "rio", {}], ["samurai", "pedra", {}]]
 	if "novos" in OS.get_cmdline_user_args():
-		cases = [["ronin f rio", "rio", {"quem": "aiko"}], ["ronin f pedra", "pedra", {"quem": "aiko"}], ["samurai f", "pedra", {"quem": "aiko", "outfit": "armadura"}], ["vento", "vento", {"model": 1}], ["agulha", "agulha", {"model": 5}], ["nodachi", "pedra", {"model": 2, "length": 4}], ["sabre", "rio", {"model": 4}]]
+		cases = [["ronin f rio", "rio", {"quem": "aiko"}], ["ronin f pedra", "pedra", {"quem": "aiko"}], ["samurai f", "pedra", {"quem": "aiko", "outfit": "cota"}], ["vento", "vento", {"model": 1}], ["agulha", "agulha", {"model": 5}], ["nodachi", "pedra", {"model": 2, "length": 4}], ["sabre", "rio", {"model": 4}]]
 	for ca: Array in cases:
 		var kind: String = ca[0]
 		var sw := A.default_sword(); sw.blade = "katana"

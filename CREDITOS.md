@@ -1,7 +1,7 @@
 
 ## Jogo realista (ramo `realista`)
-- Corpo e formas de rosto de base: MakeHuman (CC0). Os dez rostos, a pintura da pele, os olhos, os cabelos, as barbas, as roupas e os elmos foram feitos por código para o jogo (`tools/real/`).
-- Texturas de chão, tecido e couro, katana, céu e árvores: Poly Haven (CC0).
+- Corpo e formas de rosto de base: MakeHuman (CC0). Os dezoito rostos, a pintura da pele, os olhos, os cabelos, as barbas, as roupas e os elmos foram feitos por código para o jogo (`tools/real/`).
+- Texturas de chão, pedra, parede, tecido e couro, katana, céu, árvores, arbustos e rochas (inclusive as dos fundos do deserto, da savana, do fiorde e do castelo): Poly Haven (CC0).
 - Balanço da guarda: CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu, criada com apoio da NSF EIA-0196217.
 - Espadas (katana, estoque, sabre) e suas texturas: Poly Haven (CC0). Guardas japonesas: feitas para o jogo.
 - Letras do menu: Lato, de Łukasz Dziedzic (SIL Open Font License, `assets/fonts/OFL-Lato.txt`).

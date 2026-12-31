@@ -1,8 +1,8 @@
 shader_type spatial;
 #ifdef LIT
-render_mode cull_disabled, fog_disabled, ambient_light_disabled, specular_disabled;
+render_mode cull_disabled, alpha_to_coverage, fog_disabled, ambient_light_disabled, specular_disabled;
 #else
-render_mode unshaded, cull_disabled, fog_disabled, shadows_disabled;
+render_mode unshaded, cull_disabled, alpha_to_coverage, fog_disabled, shadows_disabled;
 #endif
 // Plantas ja' iluminadas por tracado de raios: uma foto so' com o sol, outra so' com o ceu, misturadas aqui.
 // Longe: conta simples por ponto. NEAR: tambem abre caminho para os lutadores. LIT: recebe a sombra deles.
@@ -98,7 +98,10 @@ void fragment() {
 #endif
 	// folhas finas somem nas versoes pequenas da textura: o corte acompanha para o tufo nao rarear nem piscar
 	float lod = textureQueryLod(tex, UV).x;
-	if (t.a < mix(0.46, 0.20, clamp(lod * 0.45, 0.0, 1.0))) discard;
+	// a borda vira meia cobertura: o MSAA desenha a folha sem degrau
+	float cut = mix(0.46, 0.20, clamp(lod * 0.45, 0.0, 1.0));
+	float cover = clamp((t.a - cut) / max(fwidth(t.a), 0.02) + 0.5, 0.0, 1.0);
+	if (cover < 0.10) discard;
 	float s = texture(tex_l, UV).r;
 	vec3 sk = t.rgb * (1.0 - s) * v_sky;
 	vec3 su = t.rgb * s * v_sun;
@@ -109,6 +112,10 @@ void fragment() {
 #else
 	ALBEDO = mix(sk + su, v_air.rgb, v_air.a);
 #endif
+	ALPHA = cover;
+	ALPHA_SCISSOR_THRESHOLD = 0.05;
+	ALPHA_ANTIALIASING_EDGE = 0.5;
+	ALPHA_TEXTURE_COORDINATE = vec2(0.0);
 }
 
 #ifdef LIT

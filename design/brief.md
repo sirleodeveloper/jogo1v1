@@ -31,13 +31,14 @@ No treino há ainda campo de lírios, capim branco e abadia caída.
 
 **Depois:** partida online (a lógica já é determinística e separada da tela), versão PC.
 
-## Menu e personalização (realista 0.12)
+## Menu e personalização (realista 0.13)
 
 - **Itens:** Campanha (modo história, ainda vazio), Treino (nível do rival e mapa), Online (depois), Personalização, Configurações (gráfico Baixo, Médio ou Alto). O menu é a própria cena do campo, sem ninguém; o personagem só aparece na Personalização.
 - **Hora e clima:** sempre sorteados a cada luta. O jogador não escolhe em nenhum modo.
-- **Pessoas:** dez, cinco homens e cinco mulheres, de povos diferentes: Kenji, Tadao, Eirik, Kwame, Rodrigo, Aiko, Mei, Isolda, Zahra e Makena. Cada uma tem rosto, idade e marca próprios e chega com a sua figura. Samurai e ronin continuam, no meio de um elenco maior. Os mapas devem seguir o mesmo caminho.
+- **Pessoas:** dezoito, nove homens e nove mulheres, de povos diferentes: Kenji, Tadao, Eirik, Kwame, Rodrigo, Arjun, Bayar, Farid, Manu, Aiko, Mei, Isolda, Zahra, Makena, Citlali, Leila, Astrid e Nandi. Cada uma tem rosto, idade e marca próprios e chega com a sua figura. Qualquer pessoa pode ter qualquer cor de pele (15 tons, do mais claro ao mais escuro). O traje de samurai (armadura) saiu.
+- **Mapas:** onze, de regiões diferentes: Campo, Deserto, Savana, Fiorde, Castelo em ruínas, Mata alta, Cerejeiras, Neve, Espelho d'água, Ponte da garganta e Floresta na chuva. O portal japonês só existe no Espelho d'água.
 - **Arte das pessoas:** pele lisa pintada à mão, sombra avermelhada, planos do rosto marcados, sobrancelha grossa e olho delineado, cabelo em mechas esculpidas. Nada de poro de foto nem fio solto. O tom continua sério e apagado.
-- **Personalização:** pessoa, cabelo e barba com cor, traje (quimono, armadura, cota de malha, gibão, túnica, manto), cabeça, rosto, cores tingidas e gastas, e a espada (lâmina, tamanho, peso, guarda, cabo, acabamento). Só o modelo, o tamanho e o peso da espada mudam a luta.
+- **Personalização:** pessoa, cor da pele, cabelo e barba com cor, traje (quimono, cota de malha, gibão, túnica, manto), cabeça, rosto, cores tingidas e gastas, e a espada (lâmina, tamanho, peso, guarda, cabo, acabamento). Só o modelo, o tamanho e o peso da espada mudam a luta.
 
 ## Estética
 
