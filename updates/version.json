@@ -1,9 +1,9 @@
 {
- "build": 8,
- "name": "realista 0.8",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-8.pck",
- "sha256": "a0853ec49e152ae4c2dedea2d10c7fd759f9095193e9ce79dcaac5d43cafe92e",
- "size": 97828172,
+ "build": 9,
+ "name": "realista 0.9",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-9.pck",
+ "sha256": "276363c8d53f1a75e7748d43da0148645555248461f896210db18ce9e42ca38c",
+ "size": 103682576,
  "min_apk": 1,
- "notes": "Quatro lugares novos: mata alta, cerejeiras, neve e espelho d'água. Raios de sol corrigidos e braço do ronin arrumado antes da luta."
+ "notes": "Dois mapas novos: Ponte da garganta e Floresta na chuva. Neve mais macia e natural. Campo, cerejeiras e mata muito mais densos, com plantas que balancam com peso."
 }
