@@ -50,7 +50,7 @@ gg = np.stack([leg * 1000, row, col], 1).astype(float); T = cKDTree(gg)
 for l in range(2):
     Q = np.array([(l * 1000, r, c * 3) for r in rows for c in range(W)], float); dd, i = T.query(Q)
     y = P[i][:, 1]; pin = sst(.90, .97, y)
-    if who == "samurai": pin = np.maximum(pin, sst(.42, .385, y))
+    if who.startswith("samurai"): pin = np.maximum(pin, sst(.42, .385, y))
     pin = np.maximum(pin, np.where(dd > 0, 1., 0)); pin = np.maximum(pin, sst(.022, .010, np.abs(P[i][:, 0])) * (y > J("UpLegL")[1] - .17))  # costura do gancho
     path = np.zeros((H, W)); R = P[i].reshape(H, W, 3); path[1:] = np.cumsum(np.linalg.norm(np.diff(R, axis=0), axis=2), 0)
     top = int(np.argmax(np.median(pin.reshape(H, W), 1) < .6)); path = np.maximum(0, path - path[max(top - 1, 0)])
@@ -59,7 +59,7 @@ for l in range(2):
     patches.append((P[i], pin, JO[i], WE[i], path.ravel(), max(top - 1, 0), j2, w2)); print("perna", l, "falta", (dd > 0).sum(), "pende da linha", top - 1, "queda", path.max().round(3))
 
 # ---------------------------------------------- mangas largas do ronin: angulo em volta do antebraco x distancia do cotovelo
-if who == "ronin":
+if who.startswith("ronin"):
     at = prim("kosode")["attributes"]; P = acc(at["POSITION"]); JO = acc(at["JOINTS_0"]); WE = acc(at["WEIGHTS_0"])
     cu = np.zeros((len(P), 2), "f4"); u3 = np.zeros((len(P), 2), "f4")
     for l, (s, sg) in enumerate((("L", 1), ("R", -1))):

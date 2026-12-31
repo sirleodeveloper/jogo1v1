@@ -302,7 +302,7 @@ func menu() -> void:
 	v.add_theme_constant_override("separation", 6)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(v)
-	var t := Kit.label("Um Golpe", 76, Kit.CREAM, true)
+	var t := Kit.label("ONE HIT FINISH", 76, Kit.CREAM, true)
 	v.add_child(t)
 	v.add_child(Kit.rule(430))
 	var gap := Control.new()

@@ -2,9 +2,14 @@ extends "res://view/fighter_rig.gd"
 ## Lutador realista: mesmo esqueleto e mesma animacao, corpo e roupa novos, pano com fisica.
 
 const RM = preload("res://real/mats.gd")
+const Visual = preload("res://real/visual.gd")
+const Pecas = preload("res://real/pecas.gd")
 const T := "res://assets/real/tex/"
 
 var kind := "ronin"
+var visual := {}
+var parts := {} ## nome da peca -> malha
+var fios: Array[MeshInstance3D] = []
 static var _info := {}
 static var _take := []
 var nod := Vector3.ZERO
@@ -39,7 +44,7 @@ var low := 0.0 ## quadril acompanha o chao
 
 
 static func outfit(k: String) -> Dictionary:
-	if k == "ronin":
+	if k.begins_with("ronin"):
 		return {
 			"kosode": RM.cloth("linen", "2b3440", "424c56", {"pano": true, "scale": Vector2(4, 4), "bump": 1.6, "through": 0.10, "fuzz": 0.30}),
 			"juban": RM.cloth("linen", "9d9482", "857b68", {"scale": Vector2(5, 5), "bump": 1.2}),
@@ -73,8 +78,9 @@ static func outfit(k: String) -> Dictionary:
 
 func setup(b: Dictionary) -> void:
 	build = b
-	kind = b.get("real", "ronin")
-	armoured = kind == "samurai"
+	visual = Visual.of(b)
+	kind = Visual.kind(b)
+	armoured = kind.begins_with("samurai")
 	cuts.clear()
 	skins.clear()
 	lit.clear()
@@ -92,42 +98,13 @@ func setup(b: Dictionary) -> void:
 	skel = body.find_children("*", "Skeleton3D", true, false)[0]
 	for n in rest:
 		ids[n] = skel.find_bone(n)
-	var o := outfit(kind)
+	parts.clear()
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
-		var n := String(mi.name)
+		parts[String(mi.name)] = mi
 		mi.extra_cull_margin = 1.0
 		mi.lod_bias = 0.45 # a margem acima engana a conta de distancia: sem isto o celular desenha triangulos menores que um ponto
 		mi.layers = 3
-		match n:
-			"skin":
-				mi.material_override = RM.make("skin", {"tex": load(T + "skin_%s.jpg" % kind), "tex_n": load(T + "skin_%s_n.png" % kind)})
-			"eyes":
-				mi.material_override = RM.make("eye", {"tex": load(T + "eye.png")})
-			"hair":
-				mi.material_override = RM.make("hair", {"tex": load(T + "hair.png"), "color_a": Color("3d332c")})
-			"brows":
-				mi.material_override = RM.make("hair", {"tex": load(T + "brow_%s.png" % kind), "color_a": Color("15100e"), "cut": 0.22, "shine": 0.0})
-			"lashes":
-				mi.material_override = RM.make("hair", {"tex": load(T + "lash.png"), "color_a": Color("0c0a09"), "cut": 0.5, "shine": 0.0})
-			_:
-				mi.material_override = o[n]
-		mi.material_override.render_priority = -60 # desenhados primeiro: escondem o que esta' atras
-		if n in ["brows", "lashes", "eyes", "kyahan", "juban", "collar", "obi", "himo", "tabi", "tekko", "cord", "mask"]: # tapados por outra peca: nao mudam a sombra
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if not n in ["brows", "lashes", "eyes", "hair"]:
-			skins.append(mi.material_override)
-	sword = _katana()
-	add_child(sword)
-	var info := Arsenal.stats(b.sword, b.style)
-	cls = info.class
-	two_hands = info.two_hands
-	if pano and pano.ok:
-		for n in ["hakama", "kosode"]:
-			var mt: ShaderMaterial = o[n]
-			pano_mats.append(mt)
-			mt.set_shader_parameter("pano_off", pano.off_tex)
-			mt.set_shader_parameter("pano_rot", pano.rot_tex)
-			mt.set_shader_parameter("pano_row", float(slot))
+	dress(visual)
 	_springs(m)
 	placas = Placas.new()
 	placas.setup(m.extra, rest.duplicate(), skel)
@@ -146,21 +123,138 @@ func setup(b: Dictionary) -> void:
 	sword_drop = -1.0
 
 
-## Katana escaneada (Poly Haven, CC0). Origem na pegada, lamina em +Y, fio em +X: no arquivo ela vem de costas (a ponta curva para longe do fio).
-func _katana() -> Node3D:
+## Veste o corpo que ja' esta' montado. Pode ser chamado de novo enquanto o jogador escolhe.
+func dress(v: Dictionary) -> void:
+	visual = v
+	skins.clear()
+	pano_mats.clear()
+	for h in fios:
+		h.queue_free()
+	fios.clear()
+	var o := outfit(kind)
+	_colors(o, v)
+	var on := {"hair": false, v.head: true, v.face: true, "ombro": v.sode}
+	on.erase("")
+	var skin: String = Visual.skins(v)[v.skin]
+	for n: String in parts:
+		var mi: MeshInstance3D = parts[n]
+		var sub := n.get_slice("_", 1) if "_" in n else ""
+		mi.visible = on.get(sub if sub != "" else n, sub == "")
+		if not mi.visible:
+			continue
+		match n:
+			"skin":
+				mi.material_override = RM.make("skin", {"tex": load(T + "skin_%s.jpg" % skin), "tex_n": load(T + "skin_%s_n.png" % ("samurai" if skin == "samurai" else "f_jovem" if v.sex == "f" else "ronin"))})
+			"eyes":
+				mi.material_override = RM.make("eye", {"tex": load(T + "eye.png")})
+			"brows":
+				mi.material_override = RM.make("hair", {"tex": load(T + "brow_%s.png" % ("samurai" if skin == "samurai" else "ronin")), "color_a": Color("15100e").lerp(Color(Visual.HAIR_C[v.hair_c]), 0.35 if v.hair_c > 1 else 0.0), "cut": 0.40 if v.sex == "f" else 0.22, "shine": 0.0})
+			"lashes":
+				mi.material_override = RM.make("hair", {"tex": load(T + "lash.png"), "color_a": Color("0c0a09"), "cut": 0.5, "shine": 0.0})
+			_:
+				mi.material_override = o[n if o.has(n) else n.get_slice("_", 0)]
+		mi.material_override.render_priority = -60 # desenhados primeiro: escondem o que esta' atras
+		if n in ["brows", "lashes", "eyes", "kyahan", "juban", "collar", "obi", "himo", "tabi", "tekko", "cord", "mask"] or sub in ["menpo", "tapa"]: # tapados por outra peca: nao mudam a sombra
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not n in ["brows", "lashes", "eyes"] and not mi.material_override in skins:
+			skins.append(mi.material_override)
+	for id: String in ["" if v.head == "elmo" else v.hair, "" if v.sex == "f" or v.face in ["menpo", "pano"] else v.beard]:
+		if id == "":
+			continue
+		var h := Pecas.hair(kind, id, skel, v.head, parts)
+		if h:
+			h.material_override = RM.make("hair", {"tex": Pecas.hair_tex(id), "color_a": Color(Visual.HAIR_C[v.hair_c]), "cut": 0.42, "sway": 1.0})
+			h.material_override.render_priority = -60
+			h.extra_cull_margin = 1.0
+			h.layers = 3
+			fios.append(h)
+	if sword:
+		sword.queue_free()
+	build.sword = Visual.sword(v) if build.has("visual") else build.sword
+	sword = _blade(v)
+	add_child(sword)
+	cls = "duas" # todas as laminas daqui se seguram com as duas maos
+	two_hands = true
+	if pano and pano.ok:
+		for n in ["hakama", "kosode"]:
+			var mt: ShaderMaterial = o[n]
+			pano_mats.append(mt)
+			mt.set_shader_parameter("pano_off", pano.off_tex)
+			mt.set_shader_parameter("pano_rot", pano.rot_tex)
+			mt.set_shader_parameter("pano_row", float(slot))
+			mt.set_shader_parameter("pano_on", 1.0 if pano_on else 0.0)
+
+
+## Cores e estampas escolhidas por cima do traje.
+func _colors(o: Dictionary, v: Dictionary) -> void:
+	var paint := func(n: String, c: Color, far := 0.16) -> void:
+		if o.has(n):
+			o[n].set_shader_parameter("color_a", c)
+			o[n].set_shader_parameter("color_b", c.lerp(Color("b0a898"), far))
+	if v.c_top > 0:
+		var c := Color(Visual.CLOTH[v.c_top])
+		paint.call("kosode", c)
+		paint.call("collar", c.darkened(0.42))
+	if v.c_bottom > 0:
+		paint.call("hakama", Color(Visual.CLOTH[v.c_bottom]), 0.12)
+	if v.c_belt > 0:
+		var c := Color(Visual.CLOTH[v.c_belt])
+		for n in ["obi", "cord"]:
+			paint.call(n, c, 0.10)
+	if v.c_armor > 0:
+		paint.call("lames", Color(Visual.ARMOR[v.c_armor]), 0.0)
+		if o.has("lames"):
+			o.lames.set_shader_parameter("color_b", Color("121110"))
+	for k: Array in [["kosode", v.p_top], ["hakama", v.p_bottom]]:
+		o[k[0]].set_shader_parameter("stripe", 0.30 if k[1] == 1 and k[0] == "hakama" else 0.0)
+		if k[1] > 0 and not (k[1] == 1 and k[0] == "hakama"):
+			var c: Color = o[k[0]].get_shader_parameter("color_a")
+			o[k[0]].set_shader_parameter("pat", int(k[1]))
+			o[k[0]].set_shader_parameter("color_p", c.lerp(Color("c9c0ae"), 0.42) if c.get_luminance() < 0.42 else c.lerp(Color("2a2622"), 0.55))
+	# pecas de cabeca que este traje nao tem de origem
+	var arm := outfit("samurai") if not o.has("iron") else o
+	for n in ["iron", "gold", "lacquer", "lames", "mask"]:
+		if not o.has(n):
+			o[n] = arm[n]
+	if v.c_armor > 0:
+		paint.call("lames", Color(Visual.ARMOR[v.c_armor]), 0.0)
+		o.lames.set_shader_parameter("color_b", Color("121110"))
+	var cloth: Color = Color("1b1a1b") if v.c_top == 0 or Visual.CLOTH[v.c_top] == "1d1b1a" else Color(Visual.CLOTH[v.c_top]).darkened(0.25)
+	o["kosode_pano"] = RM.cloth("linen", cloth.to_html(false), cloth.lightened(0.10).to_html(false), {"scale": Vector2(5, 5), "bump": 1.4})
+	var belt: Color = o.obi.get_shader_parameter("color_a")
+	o["obi_faixa"] = RM.cloth("linen", belt.to_html(false), belt.lightened(0.10).to_html(false), {"scale": Vector2(6, 6), "bump": 1.2})
+	o["straw_palha"] = RM.cloth("hessian", "8d7448", "5f4a2c", {"scale": Vector2(7, 7), "bump": 1.8, "wear": 0.5})
+	o["cord_tapa"] = RM.cloth("hessian", "141212", "1f1b19", {"scale": Vector2(12, 12)})
+
+
+## Origem na pegada, lamina em +Y, fio em +X (no arquivo o fio olha para -X).
+func _blade(v: Dictionary) -> Node3D:
+	var s: Dictionary = Visual.SWORDS[v.model]
 	var root := Node3D.new()
 	var mi := MeshInstance3D.new()
-	var src: Node = load("res://assets/real/katana.glb").instantiate()
-	mi.mesh = src.find_children("*", "MeshInstance3D", true, false)[0].mesh
-	src.free()
+	var got: Array = Pecas.sword(v)
+	mi.mesh = got[0]
 	mi.position.y = 0.062
 	mi.rotation.y = PI
 	mi.layers = 3
-	steel = RM.make("steel", {"tex": load(T + "katana.jpg"), "tex_n": load(T + "katana_n.jpg"), "tex_m": load(T + "katana_m.jpg")})
+	var t: String = T + s.mesh
+	steel = RM.make("steel", {"tex": load(t + ".jpg"), "tex_n": load(t + "_n.jpg"), "tex_m": load(t + "_m.jpg"), "finish": v.finish, "tip": 0.062 + float(got[1])})
+	if v.wrap > 0:
+		steel.set_shader_parameter("wrap", Color(Visual.WRAP[v.wrap]))
+		steel.set_shader_parameter("wrap_k", 1.0)
 	mi.material_override = steel
 	steel.render_priority = -60
 	root.add_child(mi)
-	root.set_meta("tip", 0.062 + 0.696)
+	if v.tsuba != "" and s.mesh == "katana":
+		var g := MeshInstance3D.new()
+		g.mesh = Pecas.tsuba(v.tsuba)
+		g.position.y = 0.062 - 0.0008
+		g.layers = 3
+		var mt: Array = Visual.METAL[v.metal]
+		g.material_override = RM.cloth("leather", mt[1], Color(mt[1]).darkened(0.35).to_html(false), {"scale": Vector2(9, 9), "rough": mt[2], "metal": 1.0, "fuzz": 0.0, "bump": 0.4, "wear": 0.5, "hem_h": 0.0, "hem": -9.0})
+		g.material_override.render_priority = -60
+		root.add_child(g)
+	root.set_meta("tip", 0.062 + float(got[1]))
 	root.set_meta("base", 0.11)
 	root.set_meta("off_hand", -0.125)
 	root.set_meta("steel", steel)
@@ -230,7 +324,7 @@ func _swing(o: Sim.Fighter, st: Dictionary, t: float) -> Array:
 		cut = "back" if o.attack == "side" and not pose.is_empty() and pose.b.x > 0.30 else o.attack
 		cut_of = o.attack
 	last_cut = o.t
-	var heavy := 1.0 if kind == "samurai" else 0.0
+	var heavy := 1.0 if armoured else 0.0
 	var x := t / c if t < c else 1.0 + (t - c) / maxf(1.0, float(o.dur) - c)
 	var p: Dictionary
 	if t >= c and rebound > 0.0:
@@ -250,7 +344,7 @@ func _life(o: Sim.Fighter, p: Dictionary, r: Dictionary, tired: float, delta: fl
 	var calmer := r.duplicate()
 	calmer.sway = r.sway * 0.35
 	super(o, p, calmer, tired, delta)
-	var f := fposmod((time + (0.0 if kind == "ronin" else 4.3)) * 30.0 * lerpf(0.85, 1.25, tired), float(_take.size()))
+	var f := fposmod((time + (4.3 if armoured else 0.0)) * 30.0 * lerpf(0.85, 1.25, tired), float(_take.size()))
 	var i := int(f)
 	var a: Array = _take[i]
 	var b: Array = _take[(i + 1) % _take.size()]

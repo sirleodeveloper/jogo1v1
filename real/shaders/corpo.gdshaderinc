@@ -54,5 +54,7 @@ vec3 film(vec3 n_view, vec3 view, mat4 inv_view, float fosco, float k, float ao)
 	vec3 r = (inv_view * vec4(reflect(-view, n_view), 0.0)).xyz;
 	float f = 1.0 - max(dot(n_view, view), 0.0);
 	float f2 = f * f;
-	return mirror(r, fosco, 1.0) * (0.010 + 0.060 * smoothstep(0.15, 0.85, r.y) + 0.60 * f2 * f2 * f) * k * ao;
+	float m = (0.010 + 0.060 * smoothstep(0.15, 0.85, r.y) + 0.60 * f2 * f2 * f) * k * ao;
+	if (m < 0.016) { return vec3(0.0); } // de frente quase nao reflete: nao vale a conta
+	return mirror(r, fosco, 1.0) * (m - 0.016 * smoothstep(0.05, 0.016, m));
 }

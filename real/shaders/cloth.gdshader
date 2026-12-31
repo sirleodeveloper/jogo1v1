@@ -18,10 +18,75 @@ uniform float wear = 0.4; // quina gasta
 uniform float hem = 0.0;  // barra suja
 uniform float hem_h = 0.35;
 uniform float stripe = 0.0;
+uniform int pat = 0; // estampa: 1 listras, 2 xadrez, 3 ondas, 4 folha de canhamo, 5 cruzes, 6 flechas, 7 brasoes
+uniform vec3 color_p : source_color = vec3(0.5);
 uniform float through = 0.0; // luz que atravessa
 #include "res://shaders/wounds.gdshaderinc"
 #include "res://real/shaders/corpo.gdshaderinc"
 varying float v_fz;
+float hem_(float d, float w, float a) { return 1.0 - smoothstep(w - a, w + a, abs(d)); }
+// Estampas tingidas, em metros de pano. a = tamanho de um ponto da tela: de longe a linha some em vez de tremer.
+float motif(vec2 u, int k) {
+	float a = clamp(length(fwidth(u)) * 0.8, 0.0002, 0.02);
+	float s = 0.0;
+	if (k == 1) {
+		float x = abs(fract(u.x / 0.036) - 0.5) * 0.036;
+		s = max(hem_(x - 0.004, 0.0018, a), hem_(x - 0.0105, 0.0008, a) * 0.8);
+	} else if (k == 2) {
+		vec2 q = abs(fract(u / 0.10) - 0.5) - 0.25;
+		q *= 0.10;
+		s = 0.5 - 0.5 * clamp(q.x / a, -1.0, 1.0) * clamp(q.y / a, -1.0, 1.0);
+		s *= 0.75;
+	} else if (k == 3) { // seigaiha: arcos empilhados
+		float r = 0.034;
+		vec2 v = u / vec2(r * 2.0, r * 0.5);
+		float best = -1.0;
+		for (int j = 0; j < 4; j++) {
+			float row = floor(v.y) - float(j) + 0.0;
+			vec2 c = vec2((floor(v.x - 0.5 * mod(row, 2.0)) + 0.5 + 0.5 * mod(row, 2.0)) * r * 2.0, row * r * 0.5);
+			float d = distance(u, c);
+			if (d < r) { best = d; }
+		}
+		for (int i = 1; i < 4; i++) { s = max(s, hem_(best - r * float(i) * 0.32, 0.0013, a)); }
+	} else if (k == 4) { // asanoha: estrela de seis pontas em triangulos
+		float r = 0.055;
+		vec2 g = vec2(r, r * 1.7320508);
+		vec2 p1 = mod(u, g) - g * 0.5;
+		vec2 p2 = mod(u + g * 0.5, g) - g * 0.5;
+		vec2 h = dot(p1, p1) < dot(p2, p2) ? p1 : p2;
+		float an = mod(atan(h.y, h.x) + 0.5235988, 1.0471976) - 0.5235988;
+		vec2 z = length(h) * vec2(cos(an), abs(sin(an)));
+		float ed = r * 0.5 - z.x; // lado do hexagono
+		float ray = z.y; // raio ate' o meio do lado
+		float ray2 = abs(z.x * 0.5 - z.y * 0.8660254); // raio ate' o canto
+		vec2 cn = vec2(r * 0.5, r * 0.288675);
+		vec2 mid = vec2(r * 0.3333, 0.0);
+		vec2 dv = cn - mid;
+		float tt = clamp(dot(z - mid, dv) / dot(dv, dv), 0.0, 1.0);
+		float bra = distance(z, mid + dv * tt);
+		s = max(max(hem_(ed, 0.0009, a), hem_(ray2, 0.0009, a)), max(hem_(bra, 0.0009, a), hem_(ray, 0.0009, a) * step(z.x, r * 0.3333)));
+	} else if (k == 5) { // kasuri: cruzes de fio tingido
+		vec2 c = vec2(0.075, 0.075);
+		float row = mod(floor(u.y / c.y), 2.0);
+		vec2 q = abs((fract(u / c + vec2(row * 0.5, 0.0)) - 0.5) * c);
+		s = max(step(q.x, 0.013) * hem_(q.y, 0.0032, a), step(q.y, 0.013) * hem_(q.x, 0.0032, a)) * (0.7 + 0.3 * sin(u.x * 2600.0));
+	} else if (k == 6) { // yagasuri: penas de flecha
+		float w = 0.042;
+		float col = floor(u.x / w);
+		float x = abs(fract(u.x / w) - 0.5) * 2.0;
+		float y = fract((u.y + x * 0.022 * (mod(col, 2.0) * 2.0 - 1.0)) / 0.11 + mod(col, 2.0) * 0.5);
+		s = smoothstep(0.0, a / 0.11, y) * smoothstep(0.5, 0.5 - a / 0.11, y) * smoothstep(0.03, 0.03 + a / w, x) * 0.9;
+	} else if (k == 7) { // brasoes: circulo com tres folhas
+		vec2 c = vec2(0.15, 0.15);
+		float row = mod(floor(u.y / c.y), 2.0);
+		vec2 q = (fract(u / c + vec2(row * 0.5, 0.0)) - 0.5) * c;
+		float d = length(q);
+		float an = atan(q.y, q.x);
+		float leaf = 0.0135 * pow(abs(cos(1.5 * an)), 0.6) + 0.002;
+		s = max(hem_(d - 0.0205, 0.0016, a), (1.0 - smoothstep(leaf - a, leaf + a, d)));
+	}
+	return s * smoothstep(0.016, 0.004, a);
+}
 
 #ifdef PANO
 // Pano simulado: quanto cada ponto da gaiola saiu do lugar e girou. Textura vazia = roupa so' com os ossos.
@@ -74,6 +139,7 @@ void fragment() {
 	} else {
 		c *= mix(0.72, 1.28, m.r);
 	}
+	if (pat > 0) { c = mix(c, color_p * mix(0.72, 1.28, m.r), motif(UV, pat) * (0.62 + 0.30 * b2.b)); }
 	if (stripe > 0.0) {
 		float s = fract(UV.x * 34.0);
 		c = mix(c, c * 0.62, stripe * smoothstep(0.10, 0.14, abs(s - 0.5)) * smoothstep(0.24, 0.20, abs(s - 0.5)));

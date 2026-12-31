@@ -42,13 +42,13 @@ void vertex() {
 		float wide = max(real, dot_ * d * 1.1);
 		float veil = smoothstep(-0.55, 0.9, sin(x0 * 0.50 + z * 0.8 - real_wind * 1.5) * 0.6 + sin(x0 * 0.19 - z * 0.37 - real_wind * 0.8 + 1.0) * 0.5);
 		w += dir * q.y * len + vec3(q.x * wide, 0.0, 0.0);
-		a = mix(0.30, 0.62, size) * mix(0.30, 1.15, veil) * min(1.0, real / wide * 1.5);
+		a = mix(0.36, 0.70, size) * mix(0.30, 1.15, veil) * min(1.0, real / wide * 1.5);
 		a *= near ? 0.17 : smoothstep(1.4, 5.0, d);
 	} else if (kind > 4.5) { // pancada de chuva levanta uma fumacinha de agua rente ao chao
 		float z = mix(2.4, -7.0, VERTEX.z);
 		float x0 = cam.x * 0.6 + (VERTEX.x - 0.5) * 17.0 + sin(real_wind * 0.13 + own * 40.0) * 0.7;
 		w = vec3(x0 + q.x * 1.5, (UV.y) * 0.42 - 0.03, z);
-		a = 0.10 * (0.35 + 0.65 * gale()) * (0.6 + 0.4 * sin(real_wind * 0.9 + own * 30.0));
+		a = 0.15 * (0.35 + 0.65 * gale()) * (0.6 + 0.4 * sin(real_wind * 0.9 + own * 30.0));
 	} else if (kind > 2.5) { // goteira: incha na barra, solta e cai
 		int n = int(fract(own * 7.77) * 11.999);
 		vec4 o = drip[n];

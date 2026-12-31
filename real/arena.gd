@@ -57,7 +57,7 @@ static var _seen := {}
 
 
 func build(id: String) -> void:
-	place = id if Lugares.ALL.has(id) else "campo"
+	place = id if Lugares.ALL.has(id) or id == "inicio" else "campo"
 	Lugares.id = place
 	me = Lugares.now()
 	inf = Lugares.info()
@@ -215,7 +215,12 @@ func _back() -> void:
 		var u := Rect2(c.rect[0], c.rect[1], c.rect[2] - c.rect[0], c.rect[3] - c.rect[1])
 		var w: float = (RECT[1] - RECT[0]) * k
 		var h: float = (RECT[2] - RECT[3]) * k
-		_quad(Vector2(u.size.x * w, u.size.y * h), Vector3(RECT[0] * k + (u.position.x + u.size.x * 0.5) * w, CAM.y + RECT[2] * k - (u.position.y + u.size.y * 0.5) * h, z),
+		var far := 1.0
+		var side := 0.0
+		if me.has("menu"): # no menu o portal fica longe, a' direita dos dois
+			far = 0.56
+			side = 12.6
+		_quad(Vector2(u.size.x * w, u.size.y * h) * far, Vector3(side + RECT[0] * k + (u.position.x + u.size.x * 0.5) * w, (CAM.y + RECT[2] * k - (u.position.y + u.size.y * 0.5) * h) * lerpf(1.0, far, 0.9), z),
 			RM.make("layer", {"tex": load(c.tex), "tree": Vector2(c.tree[0], c.tree[1]), "root": c.root, "stiff": 0.3 if lift > 0.0 else me.get("stiff", 1.0)}), -5)
 
 
@@ -284,7 +289,7 @@ func _rain(q: Dictionary) -> void:
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 5
 	var kinds := [] # quantos de cada: fio, respingo no chao, no corpo, goteira, perto da lente, fumaca de agua
-	for k: Array in [[0.0, 700, 2100], [1.0, 100, 280], [2.0, 24, 70], [3.0, 14, 34], [4.0, 6, 14], [5.0, 0, 14]]:
+	for k: Array in [[0.0, 600, 1250], [1.0, 80, 170], [2.0, 20, 48], [3.0, 14, 34], [4.0, 5, 9], [5.0, 0, 7]]:
 		for i in k[1 if q.lite else 2]:
 			kinds.append(k[0])
 	for i in kinds.size():
@@ -515,15 +520,20 @@ func _field(q: Dictionary) -> void:
 	_trim = j.trim
 	_tops = j.tops
 	var hid := FileAccess.get_file_as_bytes(Lugares.path("oculta.bin")) if FileAccess.file_exists(Lugares.path("oculta.bin")) else PackedByteArray()
-	if hid.size() != f.size() / 10 * 4: # sem conta feita: nada e' escondido
+	if hid.size() != f.size() / 10 * 4 or me.has("menu"): # sem conta feita, ou outra camera: nada e' escondido
 		hid = PackedByteArray()
 		hid.resize(f.size() / 10 * 4)
 	var g := [[], [], []]
 	var mow := lush # aqui a lamina ceifa: o pe' das plantas em volta pode aparecer, entao nada dele e' escondido
 	for i in f.size() / 10:
+		if me.has("menu"): # menu: poucas plumas sobre capim escuro, sem flor vermelha
+			var kd := int(f[i * 10 + 6])
+			var rnd := fposmod(sin(i * 12.9898) * 43758.5, 1.0)
+			if kd > 21 or kd < 8 and rnd > 0.26 or kd < 16 and rnd > 0.6:
+				continue
 		if mow and absf(f[i * 10 + 2]) < 2.3:
-			hid[i * 4 + Quality.level] = 0
-		if f[i * 10 + 9] < q.grass and hid[i * 4 + Quality.level] < 255:
+			hid[i * 4 + q.hid] = 0
+		if f[i * 10 + 9] < q.grass and hid[i * 4 + q.hid] < 255:
 			var z := f[i * 10 + 2]
 			g[0 if z > 0.0 else (1 if z > -5.0 else 2)].append(i * 10)
 			if mow and absf(z) < 2.6:
@@ -551,7 +561,7 @@ func _tufts(f: PackedFloat32Array, hid: PackedByteArray, l: Array, defs: Array, 
 	for i in l.size():
 		var o: int = l[i]
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, f[o + 3]) * Basis.from_scale(Vector3(f[o + 4], f[o + 5], 1.0)), Vector3(f[o], f[o + 1], f[o + 2])))
-		mm.set_instance_custom_data(i, Color(f[o + 6] / 32.0, f[o + 7], f[o + 8], hid[o / 10 * 4 + Quality.level] / 254.0))
+		mm.set_instance_custom_data(i, Color(f[o + 6] / 32.0, f[o + 7], f[o + 8], hid[o / 10 * 4 + int(Quality.now().hid)] / 254.0))
 	var mat := RM.make("planta", _tones("plant", {"tex": Lugares.atlas(), "tex_l": Lugares.atlas(true), "marks": soil.tex, "cuts": cuts.tex, "flow": flow.tex, "trim": _trim.map(func(v: Array) -> Vector2: return Vector2(v[0], v[1])), "tops": _tops, "shrub_sway": 0.28 if place != "sakura" else 0.75}), defs + (["FROST"] if lift > 0.0 else []))
 	mat.render_priority = order
 	var mi := MultiMeshInstance3D.new()
@@ -660,7 +670,7 @@ func contact(rigs: Array) -> void:
 				dr.append(Vector4(h.x, h.y + (-0.10 if n.begins_with("H") else 0.12), h.z, 0.07 if n.begins_with("H") else 0.12))
 			var top: Vector3 = r.global_transform * r.pos.Head
 			dr.append(Vector4(top.x, top.y + 0.02, top.z, 0.15 if r.armoured else 0.05))
-			var tip: Vector3 = r.sword.global_transform * Vector3(0, 0.74, 0)
+			var tip: Vector3 = r.sword.global_transform * Vector3(0, float(r.sword.get_meta("tip")) - 0.02, 0)
 			dr.append(Vector4(tip.x, tip.y, tip.z, 0.01))
 		rain.set_shader_parameter("drip", dr)
 		rain.set_shader_parameter("bolt", bolt)

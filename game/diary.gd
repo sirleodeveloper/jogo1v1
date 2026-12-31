@@ -78,7 +78,7 @@ func _notification(w: int) -> void:
 
 
 func report() -> String:
-	var t := "Um Golpe %s\n%s, Android/SO %s\nVídeo: %s, %s\nTela: %s a %d Hz\nMemória do jogo: %d MB agora, %d MB ao abrir (há %d s), imagens: %d MB\n3D: escala %.2f, suavização %d\n" % [version, OS.get_model_name(), OS.get_version(),
+	var t := "ONE HIT FINISH %s\n%s, Android/SO %s\nVídeo: %s, %s\nTela: %s a %d Hz\nMemória do jogo: %d MB agora, %d MB ao abrir (há %d s), imagens: %d MB\n3D: escala %.2f, suavização %d\n" % [version, OS.get_model_name(), OS.get_version(),
 		RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(), DisplayServer.window_get_size(), roundi(DisplayServer.screen_get_refresh_rate()),
 		heap(), first, (Time.get_ticks_msec() - since) / 1000, int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) / 1048576,
 		get_tree().root.scaling_3d_scale, get_tree().root.msaa_3d]

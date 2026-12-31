@@ -1,5 +1,5 @@
 extends Node
-## Teste realista: um duelo so', com medidor de quadros e tres niveis de imagem.
+## ONE HIT FINISH: menu, treino, personalizacao, configuracoes e a luta. As telas estao em real/telas.gd.
 
 const Save = preload("res://game/save.gd")
 const Audio = preload("res://game/audio.gd")
@@ -7,7 +7,11 @@ const Duel = preload("res://real/duel.gd")
 const Hud = preload("res://ui/hud.gd")
 const Touch = preload("res://ui/touch.gd")
 const Kit = preload("res://ui/kit.gd")
-const KATANA := {"blade": "katana", "length": 2, "weight": 2, "guard": 0, "hilt": 2, "pommel": 0, "metal": 1, "fitting": 0, "wrap": 0, "engrave": 0, "ink": 0, "scab": 2, "weave": 0, "drawing": ""}
+const Visual = preload("res://real/visual.gd")
+const KATANA = Visual.KATANA
+const Telas = preload("res://real/telas.gd")
+const Fino = preload("res://ui/fino.gd")
+const Bot = preload("res://sim/bot.gd")
 const Clock = preload("res://real/clock.gd")
 const Atualiza = preload("res://real/atualiza.gd")
 const CFG := "user://real.json"
@@ -22,7 +26,10 @@ var duel: Node3D
 var fade := ColorRect.new()
 var fps := Label.new()
 var pausebox: Control
-var cfg := {"level": 3, "auto": true, "side": 0, "res": 1.0, "cap": 1.0, "hour": -1, "place": "campo"}
+var cfg := {"level": 2, "auto": true, "res": 1.0, "cap": 1.0, "place": "campo", "bot": 1, "fps": true}
+var me := {} ## a aparencia do jogador
+var foe := {}
+var telas: Telas
 var t := 0.0
 var n := 0
 var low := 0
@@ -47,13 +54,22 @@ func _ready() -> void:
 			cfg.merge(v, true)
 	if int(cfg.get("v", 0)) < 5: # cada lugar tem o seu peso: a nitidez passa a ser medida e guardada por lugar
 		cfg.merge({"level": 3, "auto": true, "v": 5, "calm": false, "by": {}}, true)
+	if int(cfg.v) < 6: # agora sao tres niveis: Baixo, Medio e Alto
+		var by := {}
+		for k: String in cfg.by:
+			if k.ends_with("0") or k.ends_with("3"):
+				by[k.left(-1) + ("0" if k.ends_with("0") else "2")] = cfg.by[k]
+		cfg.merge({"level": [0, 1, 1, 2][clampi(int(cfg.level), 0, 3)], "by": by, "v": 6}, true)
 	cfg.merge(force, true)
-	cfg.level = clampi(int(cfg.level), 0, 3)
-	cfg.side = clampi(int(cfg.side), 0, 1)
-	cfg.hour = clampi(int(cfg.hour), -1, Clima.HOURS.size() - 1)
-	Clima.hold = cfg.hour
+	cfg.level = clampi(int(cfg.level), 0, Quality.LEVELS.size() - 1)
+	cfg.bot = clampi(int(cfg.bot), 0, Bot.LEVELS.size() - 1)
+	Clima.hold = int(force.get("hour", -1)) # so' as fotos de trabalho param a hora; no jogo ela e' sorteada
 	if not Lugares.ALL.has(cfg.place):
 		cfg.place = "campo"
+	var v0: Variant = Save.data.get("visual")
+	me = Visual.fix(v0) if v0 is Dictionary else Visual.base("armadura" if int(cfg.get("side", 0)) == 1 else "kimono")
+	me.merge(force.get("visual", {}), true)
+	foe = Visual.fix({"hair": "rabo", "head": "palha", "c_top": 6, "c_bottom": 1, "c_belt": 1, "p_bottom": 0, "wrap": 1})
 	_tune()
 	add_child(clock)
 	add_child(fresh)
@@ -76,6 +92,7 @@ func _ready() -> void:
 	fps.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	fps.add_theme_constant_override("outline_size", 5)
 	top.add_child(fps)
+	fps.visible = false
 	_beat()
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	apply()
@@ -87,7 +104,7 @@ func _ready() -> void:
 
 ## Nitidez deste lugar neste nivel; lugar novo comeca num ponto seguro.
 func _tune() -> void:
-	var a: Array = cfg.by.get("%s%d" % [cfg.place, cfg.level], [0.70 if cfg.level > 1 else 1.0, 1.0])
+	var a: Array = cfg.by.get("%s%d" % [cfg.place, cfg.level], [0.70 if cfg.level > 0 else 1.0, 1.0])
 	if not force.has("res"):
 		cfg.res = float(a[0])
 		cfg.cap = float(a[1])
@@ -124,92 +141,46 @@ func _cut(cb: Callable) -> void:
 	tw.tween_property(fade, "color:a", 0.0, 0.45)
 
 
-func _btn(txt: String, cb: Callable, w := 300.0) -> Button:
-	return Kit.button(txt, func() -> void:
-		audio.play("ui_tap", 0.6)
-		cb.call(), true, int(w))
-
-
-func _world(training := false) -> void:
+func _world(a: Dictionary, b: Dictionary, where: String, training := false) -> void:
 	_clear()
 	duel = Duel.new()
 	duel.audio = null
 	add_child(duel)
-	var a := {"sword": KATANA.duplicate(), "style": "rio", "look": {}, "real": ["ronin", "samurai"][cfg.side]}
-	var b := {"sword": KATANA.duplicate(), "style": "pedra", "look": {}, "real": ["samurai", "ronin"][cfg.side]}
-	duel.start(a, b, cfg.place, 1, training, randi())
+	duel.start(a, b, where, cfg.bot, training, randi())
 
 
-func menu() -> void:
-	fps.position = Vector2(34, 6)
+## A cena do menu: o campo na bruma, voce e um desconhecido de chapeu de palha frente a frente.
+func menu(page := "") -> void:
+	fps.visible = false
 	_cut(func() -> void:
 		home = true
-		_world(true)
+		Clima.scene = Clima.BRUMA
+		_world(Visual.build(me), Visual.build(foe), "inicio", true)
 		duel.set_process(false)
 		for r in duel.rigs:
 			r.calm = true
 		audio.set_music("")
-		audio.set_ambience(Lugares.now().amb, 0.6)
-		var v := VBoxContainer.new()
-		v.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
-		v.offset_left = 90
-		v.offset_top = -280
-		v.add_theme_constant_override("separation", 14)
-		ui.add_child(v)
-		v.add_child(Kit.label("Um Golpe", 64, Kit.CREAM, true))
-		var sub := Kit.label("Teste de gráfico realista · %s" % fresh.title(), 24)
-		fresh.label = sub
-		sub.add_theme_color_override("font_outline_color", Color(0.10, 0.07, 0.05, 0.75))
-		sub.add_theme_constant_override("outline_size", 7)
-		v.add_child(sub)
-		if RenderingServer.get_current_rendering_method() == "gl_compatibility":
-			v.add_child(Kit.label("Este celular não tem Vulkan: a imagem sai simplificada.", 20))
-		v.add_child(_btn("LUTAR", fight))
-		var who := _btn("", func() -> void: pass)
-		var name_ := func() -> String: return "Você: %s" % ["Ronin", "Samurai"][cfg.side]
-		who.text = name_.call()
-		who.pressed.connect(func() -> void:
-			cfg.side = 1 - cfg.side
-			_store()
-			who.text = name_.call())
-		v.add_child(who)
-		var q := _btn("", func() -> void: pass)
-		q.text = "Imagem: %s" % Quality.LEVELS[cfg.level].name
-		q.pressed.connect(func() -> void:
-			cfg.level = (cfg.level + 1) % 4
-			cfg.auto = false
-			_tune()
-			cfg.calm = false
-			_beat()
-			_store()
-			pending = true # troca com a tela escura
-			menu())
-		v.add_child(q)
-		var p := _btn("", func() -> void: pass)
-		p.text = "Lugar: %s" % Lugares.now().name
-		p.pressed.connect(func() -> void:
-			cfg.place = Lugares.ORDER[(Lugares.ORDER.find(cfg.place) + 1) % Lugares.ORDER.size()]
-			_tune()
-			pending = true
-			_store()
-			menu())
-		v.add_child(p)
-		var h := _btn("", func() -> void: pass)
-		h.text = "Luz do dia: %s" % Clima.names()[cfg.hour + 1]
-		h.pressed.connect(func() -> void:
-			cfg.hour = -1 if cfg.hour >= Clima.HOURS.size() - 1 else cfg.hour + 1
-			_store()
-			h.text = "Luz do dia: %s" % Clima.names()[cfg.hour + 1]
-			Clima.go(cfg.hour))
-		v.add_child(h))
+		audio.set_ambience("amb_capim", 0.6)
+		telas = Telas.new()
+		telas.main = self
+		ui.add_child(telas)
+		telas.open(page))
+
+
+func keep() -> void:
+	Save.data.visual = me
+	Save.store()
 
 
 func fight() -> void:
 	fps.position = Vector2(34, 112)
+	fps.visible = cfg.fps
 	_cut(func() -> void:
 		home = false
-		Clima.skip(0.35) # cada luta pega outro pedaco do dia
-		_world()
+		Clima.draw()
+		var lv := int(cfg.bot)
+		foe = force.get("rival", Visual.rival(lv, randi()))
+		_world(Visual.build(me), Visual.build(foe), cfg.place)
 		duel.audio = audio
 		var hud := Hud.new()
 		hud.names = ["Você", "Rival"]
@@ -226,6 +197,7 @@ func fight() -> void:
 		b.position += Vector2(-32, 8)
 		b.custom_minimum_size.y = 44
 		ui.add_child(b)
+		audio.set_ambience(Lugares.now().amb, 0.6)
 		audio.refresh())
 
 
@@ -234,19 +206,28 @@ func _box(title: String) -> VBoxContainer:
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	c.process_mode = Node.PROCESS_MODE_ALWAYS
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.02, 0.03, 0.45)
+	dim.color = Color(0.028, 0.038, 0.050, 0.62)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.process_mode = Node.PROCESS_MODE_ALWAYS
 	ui.add_child(dim)
 	dim.add_child(c)
 	pausebox = dim
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 14)
+	v.add_theme_constant_override("separation", 6)
 	c.add_child(v)
-	var l := Kit.label(title, 52, Kit.CREAM, true)
+	var l := Fino.label(title.to_upper(), 44, Color("e3e4e5"), true, 5)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
 	return v
+
+
+func _opt(txt: String, cb: Callable) -> Button:
+	var b := Fino.word(txt.to_upper(), func() -> void:
+		audio.play("ui_tap", 0.6)
+		cb.call(), 28, 66)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	b.process_mode = Node.PROCESS_MODE_ALWAYS
+	return b
 
 
 func _pause() -> void:
@@ -254,41 +235,32 @@ func _pause() -> void:
 		return
 	get_tree().paused = true
 	var v := _box("Pausa")
-	v.add_child(_btn("Continuar", func() -> void:
+	v.add_child(_opt("Continuar", func() -> void:
 		get_tree().paused = false
 		pausebox.queue_free()
 		pausebox = null))
-	v.add_child(_btn("Menu", menu))
+	v.add_child(_opt("Menu", menu))
 
 
 func _result(w: int) -> void:
 	duel.touch.visible = false
 	var v := _box("Você venceu" if w == 0 else "Você caiu")
-	v.add_child(_btn("De novo", fight))
-	v.add_child(_btn("Menu", menu))
+	v.add_child(_opt("De novo", fight))
+	v.add_child(_opt("Menu", menu))
 
 
 func _notification(w: int) -> void:
 	if w in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_GO_BACK_REQUEST]:
 		if home and w == NOTIFICATION_WM_GO_BACK_REQUEST:
-			get_tree().quit()
+			if telas == null or not is_instance_valid(telas) or not telas.back():
+				get_tree().quit()
 		elif not home and (w == NOTIFICATION_WM_GO_BACK_REQUEST or OS.has_feature("mobile")):
 			_pause()
 
 
 func _process(d: float) -> void:
-	if home and duel: # vitrine: os dois parados no vento, camera que passeia devagar
-		spin += d
-		for i in 2:
-			duel.sim.f[i].x = [-0.15, 1.75][i]
-			duel.rigs[i].position = Vector3(duel.sim.f[i].x, 0, [0.25, -0.2][i])
-			duel.rigs[i].rotation.y = [0.55, -0.75][i]
-			duel.rigs[i].animate(duel.sim.f[i], 1.0, d, 0.0)
-		var c: Camera3D = duel.cam
-		c.fov = 30
-		c.position = Vector3(0.15 + sin(spin * 0.15) * 0.25, 1.25, 4.6)
-		c.look_at(Vector3(-0.15, 1.10, 0))
-		duel.arena.contact(duel.rigs)
+	if home and duel and is_instance_valid(telas):
+		telas.scene(d)
 	_govern(d)
 
 

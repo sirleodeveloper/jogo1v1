@@ -5,12 +5,19 @@ uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
 uniform vec3 color_a : source_color = vec3(0.03, 0.025, 0.022);
 uniform float cut = 0.35;
 uniform float shine = 1.0;
+uniform float sway = 0.0; // COLOR.g = quanto o fio esta' solto
 #include "res://real/shaders/corpo.gdshaderinc"
 
 varying vec3 tg;
 varying float strand;
 
-void vertex() { v_leaf = body_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz); }
+void vertex() {
+	if (sway > 0.0) {
+		vec3 q = VERTEX * vec3(9.0, 5.0, 9.0);
+		VERTEX += vec3(sin(real_wind * 2.6 + q.x + q.y) + 0.5, 0.1, 0.6 * sin(real_wind * 1.9 + q.z)) * 0.007 * COLOR.g * COLOR.g;
+	}
+	v_leaf = body_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
+}
 
 void fragment() {
 	tg = BINORMAL;

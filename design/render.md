@@ -62,6 +62,12 @@ Um só `arena.gd` monta os sete: a ficha de cada lugar diz arquivos, cores, folh
 
 Para refazer: `backdrop.py` (fundos no Blender) → `fundos.py` (recortes, `fundos.json`, raios) → `lugar.py` (chão e plantas) → `oculta.py` → `godot --import` → `importar.py` → `godot --import`. Ver um lugar: `real/dev_lugar.tscn`. O pacote não pode passar de 100 MiB (limite do GitHub).
 
+## Personalização (`real/visual.gd`, `real/pecas.gd`)
+- O visual é um dicionário simples, guardado em `save.gd` (`visual`). `Visual.fix()` conserta qualquer valor estranho; `Visual.build()` entrega o que o duelo e o corpo usam; `Visual.rival()` sorteia o rival pela semente.
+- Quatro corpos (`ronin`, `ronin_f`, `samurai`, `samurai_f`), cada um com todas as peças; `rig.dress(v)` só mostra, esconde e tinge. Corpo: `body.py` → `dress.py` → `gaiola.py`. Cabelos e barbas: `pelo.py`. Espadas e guardas: `espadas.py`.
+- Pacote novo de cabelo ou roupa: conferir a licença na página do pacote **e** na descrição de cada peça, e anotar em `CREDITOS.md`. Os cabelos "alpha 7" (hair03) ficaram de fora: a origem era GPL de autor desconhecido.
+- Olhar: `real/dev_visual.tscn` (fotos de um visual) e `real/dev_lugar.tscn ... tela=visual:traje` (telas).
+
 ## Atualização direta
 - APK atual: 0.9.2 (build 11, versionCode 11, mesma chave). `tools/slim.py` tira do pacote o que ele já tem igual (`tools/apk_base.json`), então o pacote leva só o que mudou. Por isso o aviso sai com `min_apk` 11. APK novo: refazer a base com `slim.py --base` e subir o `min_apk` em `release.sh`.
 - `boot.gd` (mora no APK) baixa em pedaços de 2 MB. Com 3 falhas seguidas ou 2 minutos, abre o jogo, e `real/atualiza.gd` continua do mesmo arquivo `user://parte_*.tmp`. A abertura grava `user://apk.json` com a versão do APK.

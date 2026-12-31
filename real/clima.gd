@@ -20,6 +20,11 @@ const HOURS := [
 		"earth": Vector3(0.34, 0.265, 0.19), "field": Vector3(0.46, 0.40, 0.26), "air": Vector3(0.375, 0.415, 0.455), "airsun": Vector3(0.66, 0.70, 0.74),
 		"hor": Vector3(0.88, 1.02, 1.18), "zen": Vector3(0.14, 0.32, 0.72), "cover": 0.0, "cloud": 0.8, "mist": 0.7, "rays": 0.30, "flare": 0.0, "soft": 0.7, "exp": 0.84},
 ]
+## Luz do menu, fora do sorteio das lutas: fim de tarde cinza-azulado, nevoa baixa.
+const BRUMA := {"name": "Bruma", "el": 34.0, "az": 32.0, "disc": 30.0, "sun": Vector3(0.46, 0.50, 0.56), "sky": Vector3(0.40, 0.47, 0.56), "glow": Vector3(0.26, 0.29, 0.33),
+	"earth": Vector3(0.075, 0.080, 0.082), "field": Vector3(0.115, 0.130, 0.128), "air": Vector3(0.255, 0.305, 0.365), "airsun": Vector3(0.34, 0.38, 0.43),
+	"hor": Vector3(0.50, 0.57, 0.66), "zen": Vector3(0.235, 0.285, 0.350), "cover": 1.0, "cloud": 0.25, "mist": 2.6, "rays": 0.0, "flare": 0.0, "soft": 6.0, "exp": 0.98}
+static var scene := {} ## preenchido = luz fixa de uma cena
 const STEP := 150.0 ## segundos de um momento ao seguinte
 static var t := 0.0
 static var hold := -1 ## -1 = o tempo passa; 0..4 = parado naquele momento
@@ -56,6 +61,14 @@ static func step(d: float) -> void:
 		skip(d / STEP)
 
 
+## Cada luta comeca numa hora qualquer: ninguem escolhe.
+static func draw() -> void:
+	scene = {}
+	_glide = 1.0
+	if hold < 0:
+		t = randf() * HOURS.size()
+
+
 static func skip(k: float) -> void:
 	if hold < 0:
 		t = fposmod(t + k, HOURS.size())
@@ -72,6 +85,8 @@ static func go(h: int) -> void:
 
 ## Mistura dos dois momentos vizinhos.
 static func state() -> Dictionary:
+	if not scene.is_empty():
+		return scene.duplicate()
 	var u := float(hold) if hold >= 0 else t
 	var a: Dictionary = HOURS[int(u) % HOURS.size()]
 	var b: Dictionary = HOURS[(int(u) + 1) % HOURS.size()]

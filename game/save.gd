@@ -27,6 +27,7 @@ static func load_all() -> void:
 		"light": clampi(int(raw.get("light", 1)), 0, 1),
 		"calm_fps": bool(raw.get("calm_fps", false)) and raw.has("sharp"),
 		"vibrate": bool(raw.get("vibrate", true)),
+		"visual": raw.get("visual"), ## aparencia no jogo realista (real/visual.gd confere)
 		"seen_help": bool(raw.get("seen_help", false)),
 		"wins": int(raw.get("wins", 0)), "losses": int(raw.get("losses", 0)),
 	}

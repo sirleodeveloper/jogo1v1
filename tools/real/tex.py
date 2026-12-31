@@ -44,6 +44,13 @@ def skin(who,srcs,beard,tone):
     cv2.imwrite(f'{O}/skin_{who}_n.png',cv2.resize(((nn*.5+.5)*255).astype(np.uint8)[...,::-1],(1024,1024),interpolation=cv2.INTER_AREA))
 skin('ronin',(('middleage_asian_male',.6),('old_asian_male',.15),('middleage_caucasian_male',.25)),.75,(.80,.84,.90))
 skin('samurai',(('middleage_asian_male',.45),('old_asian_male',.55)),.5,(.82,.86,.92))
+def tom(im,alvo): return tuple(np.array(alvo)) # so' para ler melhor
+if os.path.exists('ronin_f.pkl'): # escolhas da personalizacao; o relevo e' um so' por sexo
+    import shutil
+    for n,corpo,srcs,barba,t in (('jovem','ronin',(('young_asian_male',.8),('middleage_asian_male',.2)),.12,(.70,.74,.80)),('claro','ronin',(('middleage_caucasian_male',.7),('old_caucasian_male',.3)),.6,(.72,.75,.81)),('escuro','ronin',(('middleage_african_male',.75),('young_african_male',.25)),.35,(.92,.92,.94)),
+        ('f_jovem','ronin_f',(('young_asian_female',.75),('middleage_asian_female',.25)),0,(.68,.73,.80)),('f_madura','ronin_f',(('middleage_asian_female',.55),('old_asian_female',.45)),0,(.69,.74,.81)),('f_clara','ronin_f',(('young_caucasian_female',.6),('middleage_caucasian_female',.4)),0,(.72,.76,.82)),('f_escura','ronin_f',(('young_african_female',.6),('middleage_african_female',.4)),0,(.92,.92,.94))):
+        shutil.copy(corpo+'.pkl',n+'.pkl'); skin(n,srcs,barba,t); os.remove(n+'.pkl')
+        if n!='f_jovem': os.remove(f'{O}/skin_{n}_n.png')
 def rgba(src,dst,size,gray=0.):
     a=cv2.imread(src,-1); a=cv2.resize(a,size,interpolation=cv2.INTER_AREA)
     if a.shape[2]==3: a=np.dstack([a,np.full(a.shape[:2],255,np.uint8)])

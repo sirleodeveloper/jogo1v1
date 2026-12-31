@@ -36,12 +36,17 @@ const ALL := {
 	"agua": {"name": "Espelho d'água", "amb": "amb_torii", "dust": "a9b6bc", "leaves": 0.0, "water": 0.09, "foley": "step_agua", "far": -140.0,
 		"lum": {"earth": Vector3(0.75, 1.0, 1.35), "field": Vector3(0.72, 0.95, 1.45), "mist": 1.35}},
 }
+## O campo na bruma do comeco da noite: a cena do menu. Usa os arquivos do campo.
+const MENU := {"name": "", "amb": "amb_capim", "dust": "4d4a44", "atlas": "planta", "leaves": 0.0, "menu": true,
+	"plant": [Vector3(0.50, 0.58, 0.56), Vector3(0.92, 0.88, 0.82)], "blade": [Vector3(0.036, 0.054, 0.040), Vector3(0.100, 0.124, 0.084)],
+	"land": [Vector3(0.060, 0.062, 0.056), Vector3(0.19, 0.25, 0.17)],
+	"fall": {"n": 34, "color_a": "b98d90", "color_b": "8f5f66", "size": 0.036, "slim": 0.6, "fall": 0.30, "gale": Vector2(1.2, 0.14), "sway": 0.6, "box": Vector3(16, 5, 9), "mid": Vector3(1, 0.6, 1.0)}}
 static var id := "campo"
 static var _info := {}
 
 
 static func now() -> Dictionary:
-	return ALL[id]
+	return MENU if id == "inicio" else ALL[id]
 
 
 static func names() -> Array:
@@ -50,7 +55,7 @@ static func names() -> Array:
 
 ## Arquivo do lugar aberto; o campo guarda os seus nas pastas de antes.
 static func path(what: String) -> String:
-	if id == "campo":
+	if id == "campo" or id == "inicio":
 		return R + {"terreno.bin": "terreno.bin", "capim.bin": "capim.bin", "folhas.bin": "folhas.bin", "oculta.bin": "oculta.bin", "land.png": "tex/terreno.png", "chao_c.png": "tex/chao_c.png", "chao_n.png": "tex/chao_n.png", "chao_s.png": "tex/chao_s.png", "raios.png": "lugar/campo_raios.png", "tapete.png": "lugar/campo_tapete.png"}[what]
 	return L + id + "_" + what
 
@@ -68,7 +73,7 @@ static func trim() -> Dictionary:
 static func info() -> Dictionary:
 	if _info.is_empty():
 		_info = JSON.parse_string(FileAccess.get_file_as_string(L + "fundos.json"))
-	return _info.get(id, {})
+	return _info.get("campo" if id == "inicio" else id, {})
 
 
 ## A mesma hora do dia, vista daqui: a neve devolve luz branca, a mata devolve verde.

@@ -16,17 +16,8 @@ func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training:
 	sim.setup(a, b)
 	bot = Bot.new()
 	bot.setup(level, 1, sd)
-	if Pano.can():
-		pano = Pano.new()
-		add_child(pano)
-		pano.setup([a.get("real", "ronin"), b.get("real", "ronin")])
-	for d in [a, b]:
-		var r := RealRig.new()
-		r.pano = pano
-		r.slot = rigs.size()
-		add_child(r)
-		r.setup(d)
-		rigs.append(r)
+	_cast(a, b)
+	for i in 2:
 		var t := Trail.new()
 		add_child(t)
 		trails.append(t)
@@ -46,6 +37,35 @@ func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training:
 	for i in 2:
 		was[i] = Vector3(sim.f[i].x, 0, sim.f[i].lane)
 	_sync(0.0, 0.0)
+	arena.twins(rigs)
+
+
+func _cast(a: Dictionary, b: Dictionary) -> void:
+	if Pano.can():
+		pano = Pano.new()
+		add_child(pano)
+		pano.setup([RealRig.Visual.kind(a), RealRig.Visual.kind(b)])
+	for d in [a, b]:
+		var r := RealRig.new()
+		r.pano = pano
+		r.slot = rigs.size()
+		add_child(r)
+		r.setup(d)
+		rigs.append(r)
+
+
+## Troca os dois corpos sem desmontar o lugar (tela de personalizacao).
+func recast(a: Dictionary, b: Dictionary) -> void:
+	for r in rigs:
+		remove_child(r)
+		r.queue_free()
+	rigs.clear()
+	if pano:
+		remove_child(pano)
+		pano.queue_free()
+		pano = null
+	sim.setup(a, b)
+	_cast(a, b)
 	arena.twins(rigs)
 
 

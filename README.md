@@ -1,4 +1,4 @@
-# Um Golpe
+# ONE HIT FINISH
 
 Duelos de espada 1v1 em cenários sérios e enevoados, para Android, feitos em Godot 4.7. Sem barra de vida: um golpe bem colocado decide.
 
@@ -31,12 +31,18 @@ Baixe e instale o [um-golpe.apk](https://github.com/sirleodeveloper/jogo1v1/raw/
 - `tools/build_audio.py`: corta e mistura as gravações listadas em `assets/audio/CREDITOS.md`.
 - `tools/`: geradores de arte e som, testes e publicação. `design/brief.md`: o projeto em uma página.
 
+## Jogo realista (ramo `realista`)
+- `real/main.gd` e `real/telas.gd`: menu (Campanha, Treino, Online, Personalização, Configurações). `ui/fino.gd`: letras e linhas das telas.
+- `real/visual.gd`: catálogo do que se pode vestir e empunhar. `real/pecas.gd`: monta cabelo, barba e espada. Detalhes em `design/render.md`.
+
 ## Testar
 ```
 tools/dev/t.sh tools/dev/test_sim.gd            # regras e níveis do robô
 tools/dev/t.sh tools/dev/test_sim.gd balance    # vitórias por espada, estilo e peso
 tools/dev/t.sh tools/dev/test_touch.gd           # toques na tela
 tools/dev/t.sh tools/dev/test_motion.gd          # procura trancos na animação
+tools/dev/t.sh tools/dev/test_telas.gd           # aperta tudo nas telas do jogo realista
+tools/dev/t.sh tools/dev/arms_real.gd novos      # braços: corpos femininos, estilos e espadas novas
 tools/dev/t.sh tools/dev/fit.gd                  # encaixe da mão no cabo em cada golpe
 tools/dev/snap.sh res://tools/dev/walk.tscn -- andar.png   # tira de filme da passada
 ```

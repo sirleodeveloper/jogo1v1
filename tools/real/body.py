@@ -44,11 +44,13 @@ def mhclo(V, folder, name=None):
             sc[k] = abs(V[a][k] - V[b][k]) / d
         if t[0] == "verts":
             on = True; continue
+        if t[0] == "delete_verts":
+            break
         if on:
             try:
                 v = [float(x) for x in t]
             except ValueError:
-                on = False; continue
+                continue
             rows.append(v if len(v) >= 9 else [v[0], v[0], v[0], 1, 0, 0, 0, 0, 0])
     A = np.array([r[:9] for r in rows]); I = A[:, :3].astype(int)
     P = (V[I] * A[:, 3:6, None]).sum(1) + A[:, 6:9] * np.array(sc)

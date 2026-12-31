@@ -130,5 +130,5 @@ if __name__ == "__main__":
     TMP = sys.argv[3]; b = pickle.load(open(sys.argv[1], "rb")); bpy.ops.wm.read_factory_settings(use_empty=True)
     who, piece = sys.argv[2], sys.argv[4]
     A = {"ronin": {"kosode": dict(), "hakama": dict()},
-         "samurai": {"kosode": dict(sleeve=.86, flare=.12, r0=.056, big=.020), "hakama": dict(hem=.36, gather=.50, pleat=.75, wide=1.02)}}[who][piece]
+         "samurai": {"kosode": dict(sleeve=.86, flare=.12, r0=.056, big=.020), "hakama": dict(hem=.36, gather=.50, pleat=.75, wide=1.02)}}[who.split("_")[0]][piece]
     simcache(who + "_" + piece, {"kosode": kosode, "hakama": hakama}[piece], b, **A)

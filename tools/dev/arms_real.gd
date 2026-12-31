@@ -1,6 +1,6 @@
 extends SceneTree
 ## Os braços do corpo realista, golpe a golpe: a mão esquerda fica no cabo? punho, tronco e cabeça livres?
-## tools/dev/t.sh tools/dev/arms_real.gd [-- tudo]
+## tools/dev/t.sh tools/dev/arms_real.gd [tudo] [novos = corpos femininos, estilos e laminas da personalizacao]
 const Rig = preload("res://real/rig.gd")
 const Sim = preload("res://sim/duel_sim.gd")
 const A = preload("res://sim/arsenal.gd")
@@ -13,14 +13,23 @@ static func seg(p: Vector3, a: Vector3, b: Vector3) -> float:
 func _initialize() -> void:
 	await process_frame
 	if Rig.Arena._h.is_empty(): Rig.Arena._h.resize(Rig.Arena.HW * Rig.Arena.HH) # chao reto
-	var full := OS.get_cmdline_user_args().size() > 0
+	var full := "tudo" in OS.get_cmdline_user_args()
 	var bad := 0
-	for kind in ["ronin", "samurai"]:
+	var cases := [["ronin", "rio", {}], ["samurai", "pedra", {}]]
+	if "novos" in OS.get_cmdline_user_args():
+		cases = [["ronin f rio", "rio", {"sex": "f"}], ["ronin f pedra", "pedra", {"sex": "f"}], ["samurai f", "pedra", {"sex": "f", "outfit": "armadura"}], ["vento", "vento", {"model": 1}], ["agulha", "agulha", {"model": 5}], ["nodachi", "pedra", {"model": 2, "length": 4}], ["sabre", "rio", {"model": 4}]]
+	for ca: Array in cases:
+		var kind: String = ca[0]
 		var sw := A.default_sword(); sw.blade = "katana"
-		var style: String = "rio" if kind == "ronin" else "pedra"
+		var style: String = ca[1]
 		for a in ["over", "side", "back", "thrust", "low"]:
 			var r := Rig.new(); root.add_child(r)
-			r.setup({"sword": sw, "look": {}, "style": style, "real": kind})
+			if ca[2].is_empty():
+				r.setup({"sword": sw, "look": {}, "style": style, "real": kind})
+			else:
+				var vis: Dictionary = Rig.Visual.base(ca[2].get("outfit", "kimono"))
+				vis.merge(ca[2], true); vis.style = style
+				r.setup(Rig.Visual.build(vis))
 			var o := Sim.Fighter.new(); o.stats = A.stats(sw, style); o.wind = 20; o.act = 4; o.rec = 26; o.dur = 50; o.facing = 1
 			for n in 40: r.animate(o, 1.0, 1 / 60.0)
 			o.state = Sim.St.ATTACK; o.attack = "side" if a == "back" else a

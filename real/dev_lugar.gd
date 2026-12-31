@@ -1,6 +1,6 @@
 extends Node
 ## Um lugar visto do menu ou no meio de uma luta (so' para trabalhar).
-## godot --fixed-fps 60 res://real/dev_lugar.tscn -- saida.png lugar hora(0..4) nivel menu|luta quadros=60,200 [cam=x,y,z,ax,ay,az,fov] [semente=7] [golpe = fotos logo depois do primeiro ferimento] [vence = de perto em quem venceu] [fraco = o samurai costuma vencer] [tras = pelas costas] [mede]
+## godot --fixed-fps 60 res://real/dev_lugar.tscn -- saida.png lugar hora(0..4) nivel menu|luta quadros=60,200 [cam=x,y,z,ax,ay,az,fov] [semente=7] [golpe = fotos logo depois do primeiro ferimento] [vence = de perto em quem venceu] [fraco = o samurai costuma vencer] [tras = pelas costas] [mede] [tela=treino|config|visual:corpo]
 const Bot = preload("res://sim/bot.gd")
 
 
@@ -26,6 +26,13 @@ func _ready() -> void:
 	add_child(m)
 	while m.duel == null:
 		await get_tree().process_frame
+	for x in a:
+		if x.begins_with("tela="): # tela=visual:espada
+			while m.telas == null:
+				await get_tree().process_frame
+			m.telas.tab = x.get_slice(":", 1) if ":" in x else "corpo"
+			m.telas.open(x.trim_prefix("tela=").get_slice(":", 0))
+			m.telas.body.modulate.a = 1.0
 	print("montou ", Time.get_ticks_msec() - t0)
 	if a[4] == "luta":
 		m.fight()
@@ -36,6 +43,8 @@ func _ready() -> void:
 		m.duel.demo.setup(0 if "fraco" in a else 2, 0, sd)
 	m.fade.color.a = 0.0
 	m.process_mode = Node.PROCESS_MODE_DISABLED
+	if m.telas:
+		m.telas.body.modulate.a = 1.0
 	var d: Node3D = m.duel
 	var n := -1
 	while n < want.max():
@@ -44,6 +53,7 @@ func _ready() -> void:
 			d._process(1.0 / 60.0)
 		else:
 			m._process(1.0 / 60.0)
+			m.telas.body.modulate.a = 1.0
 			if d.pano:
 				d.pano.run()
 		d.arena._process(1.0 / 60.0)
