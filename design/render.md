@@ -58,6 +58,6 @@ Um só `arena.gd` monta os sete: a ficha de cada lugar diz arquivos, cores, folh
 Para refazer: `backdrop.py` (fundos no Blender) → `fundos.py` (recortes, `fundos.json`, raios) → `lugar.py` (chão e plantas) → `oculta.py` → `godot --import` → `importar.py` → `godot --import`. Ver um lugar: `real/dev_lugar.tscn`. O pacote não pode passar de 100 MiB (limite do GitHub).
 
 ## Atualização direta
-- `tools/slim.py` tira do pacote o que o APK 0.1 já tem igual (lista em `tools/apk_base.json`): 99 → 71 MiB. A abertura (`boot.gd`, mora no APK) desiste depois de 2 minutos, então pacote pequeno importa.
-- `real/atualiza.gd` baixa a versão seguinte em pedaços com o jogo aberto, continua de onde parou e avisa no menu.
+- APK atual: 0.9.2 (build 11, versionCode 11, mesma chave). `tools/slim.py` tira do pacote o que ele já tem igual (`tools/apk_base.json`), então o pacote leva só o que mudou. Por isso o aviso sai com `min_apk` 11. APK novo: refazer a base com `slim.py --base` e subir o `min_apk` em `release.sh`.
+- `boot.gd` (mora no APK) baixa em pedaços de 2 MB. Com 3 falhas seguidas ou 2 minutos, abre o jogo, e `real/atualiza.gd` continua do mesmo arquivo `user://parte_*.tmp`. A abertura grava `user://apk.json` com a versão do APK.
 - Física do pano desligada (`pano.can()` falso): `pano_on` fica 0 e a roupa segue os ossos. Sem isso a imagem vazia vem branca e joga a roupa 1 m para o lado. Testar com `dev_lugar.tscn ... liso`.

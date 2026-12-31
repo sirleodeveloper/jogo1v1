@@ -7,13 +7,12 @@ const FEED := "https://raw.githubusercontent.com/" + REPO + "/realista/updates/v
 const ALLOWED := ["https://raw.githubusercontent.com/" + REPO + "/", "https://github.com/" + REPO + "/releases/download/"]
 const STATE := "user://update.json"
 const OK_FLAG := "user://update_ok"
+const PIECE := 2097152
 
 var label := Label.new()
 var bar := ColorRect.new()
-var req: HTTPRequest
 var apk := {"build": 0}
 var state := {}
-var size_hint := 0
 
 
 func _ready() -> void:
@@ -37,6 +36,13 @@ func _ready() -> void:
 	apk = _json("res://version.json", {"build": 0})
 	state = _json(STATE, {})
 	_check_last_run()
+	# o jogo aberto precisa saber qual APK esta' por baixo do pacote
+	var fa := FileAccess.open("user://apk.json", FileAccess.WRITE)
+	if fa:
+		fa.store_string(JSON.stringify({"build": int(apk.build)}))
+		fa.close()
+	if FileAccess.file_exists("user://download.tmp"): # sobra do APK 0.1
+		DirAccess.remove_absolute("user://download.tmp")
 	if "--no-update" in OS.get_cmdline_user_args():
 		_play()
 		return
@@ -89,21 +95,16 @@ func _pack_path() -> String:
 	return "user://pack_%d.pck" % int(state.build) if state.has("build") else ""
 
 
-func _fetch(url: String, file := "", timeout := 5.0) -> Array:
-	req = HTTPRequest.new()
+func _fetch(url: String, timeout: float, head := "Accept: */*") -> Array:
+	var req := HTTPRequest.new()
 	req.timeout = timeout
 	req.use_threads = true
-	if file != "":
-		req.download_file = file
 	add_child(req)
-	if req.request(url, ["Cache-Control: no-cache"]) != OK:
-		req.queue_free()
-		req = null
-		return [false, PackedByteArray()]
-	var r: Array = await req.request_completed
+	var r: Array = [HTTPRequest.RESULT_CANT_CONNECT, 0, [], PackedByteArray()]
+	if req.request(url, ["Cache-Control: no-cache", head]) == OK:
+		r = await req.request_completed
 	req.queue_free()
-	req = null
-	return [r[0] == HTTPRequest.RESULT_SUCCESS and r[1] == 200, r[3]]
+	return [r[1] if r[0] == HTTPRequest.RESULT_SUCCESS else 0, r[3]]
 
 
 func _update() -> void:
@@ -112,8 +113,13 @@ func _update() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--feed=") and OS.is_debug_build() and not OS.has_feature("mobile"):
 			feed = a.trim_prefix("--feed=")
-	var r := await _fetch("%s?t=%d" % [feed, int(Time.get_unix_time_from_system() / 60)])
-	if not r[0]:
+	var r := []
+	for i in 2:
+		r = await _fetch("%s?t=%d" % [feed, int(Time.get_unix_time_from_system() / 60)], 8.0)
+		if r[0] == 200:
+			break
+	if r[0] != 200:
+		await _say("Sem resposta da internet. Abrindo a versão instalada.")
 		return
 	var v: Variant = JSON.parse_string(r[1].get_string_from_utf8())
 	if not (v is Dictionary) or not v.has_all(["build", "url", "sha256", "size"]):
@@ -131,28 +137,54 @@ func _update() -> void:
 		ok_url = ok_url or String(v.url).begins_with(p)
 	if not ok_url:
 		return
-	label.text = "Baixando a versão %s" % v.get("name", str(build))
-	size_hint = int(v.size)
-	var tmp := "user://download.tmp"
-	r = await _fetch(v.url, tmp, 120.0)
-	size_hint = 0
-	if r[0] and FileAccess.get_sha256(tmp) == String(v.sha256).to_lower():
-		_drop()
-		state = {"build": build, "sha256": String(v.sha256).to_lower(), "bad": state.get("bad", []), "trying": false}
-		if DirAccess.rename_absolute(tmp, _pack_path()) == OK:
-			_write()
+	await _download(v, build)
+
+
+## Baixa em pedaços. Se cair ou demorar, o jogo abre e real/atualiza.gd continua do mesmo ponto (mesmo arquivo "parte_").
+func _download(v: Dictionary, build: int) -> void:
+	var size := int(v.size)
+	var sha := String(v.sha256).to_lower()
+	var part := "user://parte_%s.tmp" % sha.left(16)
+	var f := FileAccess.open(part, FileAccess.READ_WRITE if FileAccess.file_exists(part) else FileAccess.WRITE)
+	if f == null:
+		await _say("Sem espaço para a atualização. Abrindo a versão instalada.")
+		return
+	var have := mini(int(f.get_length()), size)
+	var tries := 0
+	var t0 := Time.get_ticks_msec()
+	while have < size:
+		label.text = "Baixando a versão %s: %d%%" % [String(v.get("name", build)).trim_prefix("realista "), have * 100 / size]
+		bar.size.x = 400.0 * have / size
+		var to := mini(have + PIECE, size)
+		var r := await _fetch(String(v.url), 30.0, "Range: bytes=%d-%d" % [have, to - 1])
+		if r[0] == 206 and r[1].size() == to - have:
+			f.seek(have)
+			f.store_buffer(r[1])
+			f.flush()
+			have = to
+			tries = 0
+		else:
+			tries += 1
+			await get_tree().create_timer(1.0).timeout
+		if have < size and (tries >= 3 or Time.get_ticks_msec() - t0 > 120000):
+			f.close()
+			await _say("Internet lenta. O jogo vai abrir e o download continua no menu.")
 			return
+	f.close()
+	if FileAccess.get_sha256(part) != sha:
+		DirAccess.remove_absolute(part)
+		await _say("O download veio com defeito. Abrindo a versão instalada.")
+		return
+	_drop()
+	state = {"build": build, "sha256": sha, "bad": state.get("bad", []), "trying": false}
+	if DirAccess.rename_absolute(part, _pack_path()) != OK:
 		state.erase("build")
-		_write()
-	elif FileAccess.file_exists(tmp):
-		DirAccess.remove_absolute(tmp)
-	label.text = "Não deu para atualizar agora. Abrindo a versão instalada."
-	await get_tree().create_timer(1.2).timeout
+	_write()
 
 
-func _process(_d: float) -> void:
-	if req and size_hint > 0:
-		bar.size.x = 400.0 * clampf(float(req.get_downloaded_bytes()) / size_hint, 0, 1)
+func _say(t: String) -> void:
+	label.text = t
+	await get_tree().create_timer(2.0).timeout
 
 
 func _play() -> void:

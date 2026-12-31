@@ -1,6 +1,6 @@
 extends Node
 ## Baixa a versao nova com o jogo aberto, em pedacos: internet lenta ou queda continua de onde parou.
-## A abertura (boot.gd) tenta primeiro, mas desiste em 2 minutos. Aqui nao ha pressa: ao fechar e abrir, a versao nova entra.
+## A abertura (boot.gd) tenta primeiro, mas em 2 minutos abre o jogo. Aqui nao ha pressa: ao fechar e abrir, a versao nova entra.
 
 const Boot := "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/"
 const FEED := Boot + "realista/updates/version.json"
@@ -88,7 +88,7 @@ func _run() -> void:
 	var bad: Array = st.get("bad", [])
 	if build <= maxi(int(here.get("build", 0)), int(st.get("build", 0))) or bad.any(func(x: Variant) -> bool: return int(x) == build):
 		return
-	if int(v.get("min_apk", 1)) > 1: # precisa de app novo: quem avisa e' a abertura
+	if int(v.get("min_apk", 1)) > int(_json("user://apk.json").get("build", 1)): # precisa de app novo: quem avisa e' a abertura
 		return
 	if feed == FEED and not String(v.url).begins_with(Boot):
 		return

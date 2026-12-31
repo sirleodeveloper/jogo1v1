@@ -20,7 +20,7 @@ url=https://raw.githubusercontent.com/$REPO/downloads/$asset
 NOTES="$notes" python3 - "$build" "$name" "$url" "$sha" "$size" <<'P'
 import json,sys,os
 b,n,u,s,z=sys.argv[1:]
-json.dump({"build":int(b),"name":n,"url":u,"sha256":s,"size":int(z),"min_apk":1,"notes":os.environ["NOTES"]},open("updates/version.json","w"),indent=1,ensure_ascii=False)
+json.dump({"build":int(b),"name":n,"url":u,"sha256":s,"size":int(z),"min_apk":11,"notes":os.environ["NOTES"]},open("updates/version.json","w"),indent=1,ensure_ascii=False)
 P
 curl -fsSL "$url" | sha256sum | grep -q "$sha" || { echo "o pacote no ar nao confere"; exit 1; }
 # o aviso so muda depois que o pacote ja esta no ar

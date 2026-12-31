@@ -1,5 +1,5 @@
 """Tira do pacote o que o APK instalado ja' tem igual: python slim.py build/pack.pck
-A lista do APK (caminho, tamanho, md5) mora em tools/apk_base.json. Se um dia sair APK novo, refazer: python slim.py --base app.apk
+A lista do APK (caminho, tamanho, md5) mora em tools/apk_base.json. Saiu APK novo: refazer: python slim.py --base app.apk
 O pacote abre por cima do APK (load_resource_pack), entao o que falta nele vem de la'."""
 import hashlib, json, os, struct, sys, zipfile
 B = os.path.join(os.path.dirname(os.path.abspath(__file__)), "apk_base.json")

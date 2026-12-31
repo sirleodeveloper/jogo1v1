@@ -15,9 +15,25 @@
 8,
 "393edccab1b3701df5cb9b4f4cfc3775"
 ],
+".godot/imported/agua_longe.webp-1d4a1590b49ad13814430fc4e805a8f4.astc.ctex": [
+538948,
+"2f17809c6f159d339acb3647a33461e0"
+],
+".godot/imported/agua_onda.png-7553e6447531ecc2db5b80bb9c6a4052.etc2.ctex": [
+174828,
+"64abc1ed0e326eb3e2f19d8b455bf613"
+],
+".godot/imported/agua_raios.png-bb4c383c8a359be4da4f199ff0b265ec.ctex": [
+4008,
+"f7ccbbab9acf266ef42ce354f6a57918"
+],
 ".godot/imported/amb_capim.ogg-5774a9395c51bcbb7d903fec18c75e22.oggvorbisstr": [
 311367,
 "57ac1b48228d1d2777210a2ec4563e9b"
+],
+".godot/imported/amb_chuva.ogg-feb623cea2d1d31fe419850039fe1ed3.oggvorbisstr": [
+263539,
+"c965dd69d4d9feb52a27a277cfe3930b"
 ],
 ".godot/imported/amb_colina.ogg-be181ad731e30cb5d6d1dee6a0811e50.oggvorbisstr": [
 311611,
@@ -27,6 +43,10 @@
 308979,
 "e35e19934cb996470f4a557433748951"
 ],
+".godot/imported/amb_ponte.ogg-bfdf10739368fc45b57537bc2388eb0e.oggvorbisstr": [
+258491,
+"2fdf23fbce5540688d860bdff563ffc4"
+],
 ".godot/imported/amb_ruinas.ogg-44b92caf6a9d778f0a0c5984e7133403.oggvorbisstr": [
 345199,
 "6c0f739f67d872bec6bfae5ddd69f11c"
@@ -34,6 +54,10 @@
 ".godot/imported/amb_torii.ogg-e451d5e840061932cde0bc4dc6f2173e.oggvorbisstr": [
 295327,
 "930492fa288220a289102f5776704047"
+],
+".godot/imported/arvore.webp-2150147bb65aaa0885ba1921c31fe2f7.astc.ctex": [
+811316,
+"78b9e896ebb81bd81ef1e2841314b040"
 ],
 ".godot/imported/bg_432.png-a6770abe842684e50201341939caf2c3.ctex": [
 108,
@@ -83,6 +107,62 @@
 456150,
 "4d311270c1340ec329af8b4c32cc3c45"
 ],
+".godot/imported/campo_raios.png-ab0beb58a0c2fea8db8938388bbe367d.ctex": [
+43554,
+"3b8715864655da9f4dc336dd7f11dc34"
+],
+".godot/imported/campo_tapete.png-fe380d3c0bce9daa72074bb451696f8d.astc.ctex": [
+147620,
+"768785bc444218f58d4831042c87ca43"
+],
+".godot/imported/chao_c.png-554fca221a4502c20769e9c1426a50e1.astc.ctex": [
+3495364,
+"865b0db3aff71a9200fb569fbe707df3"
+],
+".godot/imported/chao_n.png-f30759f76e3b33adec619479f7f331b9.astc.ctex": [
+3495364,
+"f8f4accf484a93d45472d3bee35945ad"
+],
+".godot/imported/chao_s.png-e8771d97c98eba6967ab1e2419f2fc56.astc.ctex": [
+873924,
+"cf67d7810875b7e3cd53971f650acbde"
+],
+".godot/imported/chuva_chao_c.png-ab67fcd11ce25126cd3cd45db14e719b.etc2.ctex": [
+1747708,
+"54d52d2293c4bc25a0148bcd8380b913"
+],
+".godot/imported/chuva_chao_n.png-fcc4d6ced194ace6502d2e3d79a3335f.astc.ctex": [
+3495364,
+"a61566e6fd49978a54df568f0df7e467"
+],
+".godot/imported/chuva_chao_s.png-30a3cd1c42e0c89615736bd3ee69ee0e.etc2.ctex": [
+436988,
+"8449088faeb14d24e00e9300b34e0f03"
+],
+".godot/imported/chuva_land.png-985177d36c88e5c9d05fffd6196965d1.astc.ctex": [
+589988,
+"8684519d38f7bdaa7b66051bf70be2c9"
+],
+".godot/imported/chuva_longe.webp-fb7eddb4b5c76adf378bbe79984afec4.astc.ctex": [
+941252,
+"603e13049f0a3bcd2fed479a583e3630"
+],
+".godot/imported/chuva_perto0.webp-820839b7649533fabb8f18e0f67fab76.astc.ctex": [
+408436,
+"530abc9e1f2467a0012e86cd662af362"
+],
+".godot/imported/chuva_perto1.webp-12fd31a30fb099d3ba88831a7ed41b72.astc.ctex": [
+380516,
+"238650897d82d97a1cea490a714e0eea"
+],
+".godot/imported/chuva_raios.png-ed73211906d53df0ff254867f2595359.ctex": [
+39450,
+"5775859a71a6fc0f343136c3832b6d30"
+],
+".godot/imported/chuva_tapete.png-0d7a0bc411d008d6ed5afd94ad9fd2a3.astc.ctex": [
+147620,
+"8c6b7cdd0dc0fb85305032ab74dcb475"
+],
 ".godot/imported/clang_0.ogg-c73d1e8755af680cfb4be55c55e47653.oggvorbisstr": [
 14407,
 "9e4389ad490b273d405f61ae69072c08"
@@ -106,6 +186,10 @@
 ".godot/imported/clang_5.ogg-ca41331a2c255500ffc2454854db8efe.oggvorbisstr": [
 13875,
 "452a21b71eb5fd1270cc33c6aae1fc27"
+],
+".godot/imported/copa_luz.png-6b37f3e6c972e2a328e0042a25562a19.astc.ctex": [
+349604,
+"cd4ecc09dd513bd25c3399521adcf2c2"
 ],
 ".godot/imported/death_0.ogg-6ed0476082e4fced258e18b0386ccffc.oggvorbisstr": [
 17395,
@@ -143,14 +227,6 @@
 1398180,
 "b5afac932dba83000adf9c1260c10a2a"
 ],
-".godot/imported/dry_m.jpg-3285ba716f02934c69317b4c3b5ee972.astc.ctex": [
-1398180,
-"642e84926a7b8a8c02670398101b2556"
-],
-".godot/imported/dry_n.png-a5c4d417dccb2dd3b33b3b4754850a84.astc.ctex": [
-1398180,
-"8c4e17aab5f8e1d3574d314d73cd657f"
-],
 ".godot/imported/effort_0.ogg-1e202d4f1b99f3d1f1e97a8ae86d3f10.oggvorbisstr": [
 7231,
 "b38bb3c90f5ddc0ac55dc794bc181f83"
@@ -187,9 +263,13 @@
 72906,
 "cd3ed731cbbeb5ea99da3e2fff547101"
 ],
-".godot/imported/fundo.webp-06291976ea90954617129b286fe9cc25.astc.ctex": [
-2731364,
-"423f9495f4eb3ebdf9cc2e510b784d15"
+".godot/imported/flor.png-1d8ae515f54e9edac9990c4de156e0d5.astc.ctex": [
+2796292,
+"1021d443ec6411a46fd790ac3756faf5"
+],
+".godot/imported/flor_l.png-ba149cae3d990b014ae6ce998ce1593a.etc2.ctex": [
+349596,
+"3c60e0b3292f94c2f3a0e49df098fb18"
 ],
 ".godot/imported/guard_break.ogg-6acd00d3e406eb74ae0e1ec4bbe7c9e9.oggvorbisstr": [
 17323,
@@ -304,20 +384,80 @@
 "3d9a0c7015db11593a29ff44d43e8289"
 ],
 ".godot/imported/mata.webp-3ad1d28b9183a832e34a50fd6c4abde3.astc.ctex": [
-2731364,
-"d90d623c8e6919dc1efba0ae7ad4aaae"
+2295044,
+"a007949f4a0ddfa9c217eadb37814d26"
 ],
-".godot/imported/mud.jpg-a4c877252639b0fe9b8a20e1ebbc543f.astc.ctex": [
-1398180,
-"29de5783b8ef3ee14a7b821ecbd0e2c7"
+".godot/imported/mata_chao_c.png-bba9fe632d300e07a76f6b58fa78ed0f.etc2.ctex": [
+1121756,
+"9c9e3cf22cbc5979cfdb11444ae9b636"
 ],
-".godot/imported/mud_m.jpg-fdfdffe44d189517100e93bd4663614c.astc.ctex": [
-1398180,
-"2e9f0950cd7e52330a6f79116d1ad227"
+".godot/imported/mata_chao_n.png-d0d2834a3611c692427d92e13a352f47.astc.ctex": [
+2243460,
+"ee1a194860e06ba3ab63a1b43d816644"
 ],
-".godot/imported/mud_n.png-5274329440a24deb6086085799d07cc1.astc.ctex": [
-1398180,
-"25e68d2fbeb560d2160ea926a2c5d1d4"
+".godot/imported/mata_chao_s.png-29d98920ad4bab0a11b5da35b9de40b3.etc2.ctex": [
+279004,
+"b929b505aa294e6779d2a75fd1063c44"
+],
+".godot/imported/mata_land.png-5ff70f5384d52404cb0ed9a9e2bca3ea.astc.ctex": [
+589988,
+"d08ce72cea1c1f00b1c08ae5888320bd"
+],
+".godot/imported/mata_longe.webp-c97d04a67d7ad5f3ce6f930754c737e8.astc.ctex": [
+941252,
+"73a210fda36f34e6b1a981981e8ac0b4"
+],
+".godot/imported/mata_perto0.webp-e333d092ef2c97ec7991973639c81526.astc.ctex": [
+405908,
+"a4d47535169fda909fadde8773ea52c6"
+],
+".godot/imported/mata_perto1.webp-6f8db4e4979bb06cf429ab5cfad21934.astc.ctex": [
+490132,
+"1093dafafb8d3f40ac8900f976a97b5b"
+],
+".godot/imported/mata_raios.png-0cec001dd0abb663594ceb69e15eaafe.ctex": [
+56202,
+"7ad836798c711eed604ca85ba32f4ee8"
+],
+".godot/imported/mata_tapete.png-7183f02324210231f381d69d8adaa788.astc.ctex": [
+147620,
+"563b5b0042cca7e0cc17ac7d30f841fd"
+],
+".godot/imported/neve_chao_n.png-0f8e0783e87a52eb6bd1ac805e2fda5a.astc.ctex": [
+2243460,
+"4fb881390feae92bf5c1805974045fd9"
+],
+".godot/imported/neve_chao_s.png-e916557a8303f8506f7a4740163f03f0.etc2.ctex": [
+279004,
+"6a26ac884892215d3037dc4c6a534a39"
+],
+".godot/imported/neve_land.png-dbb7bb0ba2ff61e79531c41d35d36e67.astc.ctex": [
+589988,
+"6c24bef9ea8fd24db94587a30aee1b99"
+],
+".godot/imported/neve_longe.webp-1628d00d5851de12fe20e184e3c03cb3.astc.ctex": [
+941252,
+"f226242ef7963416a4e7714680166908"
+],
+".godot/imported/neve_perto0.webp-4a9018b07e8a0bd7fb732b6aa9306c05.astc.ctex": [
+259876,
+"6d7d99306c322d38a8e9a41f4241175a"
+],
+".godot/imported/neve_perto1.webp-8218721c22742d8cff624e4a42529b1a.astc.ctex": [
+196708,
+"9ab361695bffc5ccb62a3066ca4daa88"
+],
+".godot/imported/neve_raios.png-a56d28fde52039c9057831bfd1de7f34.ctex": [
+65256,
+"02868bb2f0e13829ccd186c0adb9629f"
+],
+".godot/imported/nuvens.png-b96f500080a45650863e26463d118069.astc.ctex": [
+2796356,
+"779c4352c5d765c9293a488a8447322b"
+],
+".godot/imported/pano.glsl-c1cb90502167f5e544182e55bce3b1f5.res": [
+40788,
+"4e9c73776e7e28e68b820c3e3fdb4fb4"
 ],
 ".godot/imported/parry_0.ogg-e40604cd4e02c9524fa13866a23dc53b.oggvorbisstr": [
 21323,
@@ -331,17 +471,89 @@
 25007,
 "d5ccfa3fc98c2d1961e124060a2c45f0"
 ],
-".godot/imported/perto.webp-913fb9f7dfb90bc424d946bef15d37e4.astc.ctex": [
-2731364,
-"ed07379eb60e1ff22b7d3a9c79a24270"
+".godot/imported/planta.png-66a0468db7ed0a9444577ff596134c41.astc.ctex": [
+2796292,
+"6c557300935b3d6de23f781395fc9dec"
+],
+".godot/imported/planta_l.png-ad9cf406437d965526dce5448625135f.astc.ctex": [
+2796292,
+"3315d5b42d21901d324bc261bd988e16"
+],
+".godot/imported/ponte_longe.webp-41ff16def87463ee3e49bd28ec51549d.astc.ctex": [
+1747844,
+"3f934e30ff70b172314afe1f56192c63"
+],
+".godot/imported/ponte_perto0.webp-57521fe61f5d547595a00c25d291f313.astc.ctex": [
+568388,
+"7c381c0ffe8b75f642bd85961428f3d6"
+],
+".godot/imported/ponte_perto1.webp-d1f826f7e3892797a7417d30aa5b51b7.astc.ctex": [
+611940,
+"cf7ee457fbf0893d24637a5bf243dd56"
+],
+".godot/imported/ponte_raios.png-2ee56aa92a2a3fc10dd62529c3e511e0.ctex": [
+28380,
+"b29461ab9b9815e49b73a3bcb7241c1d"
+],
+".godot/imported/ponte_tabua.png-7cae2c97cbc75125732e4cb20f888c2e.etc2.ctex": [
+699116,
+"257573a6b85990415a61a2d3fe9681c9"
+],
+".godot/imported/ponte_tabua_n.png-cbd2f7425f77c50ce3b838997dc4a958.etc2.ctex": [
+699116,
+"72f80cf3f88cdddebaa37ffecf2e319d"
+],
+".godot/imported/portal.webp-da552ee3c033291495893369e995719f.astc.ctex": [
+1256596,
+"5e2c434598f73bf1b94b5911191b2eea"
 ],
 ".godot/imported/ronin.glb-fdaf649b68043f8715c6e0f28123461d.scn": [
-2940628,
-"01ce166ad0c7326329acfdd82c5bd6e4"
+3030613,
+"a49bdc0b0f26d3f2c00775b6c7db3b3f"
+],
+".godot/imported/sakura_chao_c.png-b30b8f8e80071a6d5c1b9db6f7b682f6.etc2.ctex": [
+1747708,
+"77ab77f7defc35742446e0317b57e72c"
+],
+".godot/imported/sakura_chao_n.png-60968c108f6b92a78b8d70cd99e3671d.astc.ctex": [
+3495364,
+"784b9bd095330d6f979ced47ccc96ade"
+],
+".godot/imported/sakura_chao_s.png-0b4778a609995d3543e2d1c0fd404602.etc2.ctex": [
+436988,
+"3ef3882cc0d998b971005d749cc8cf8e"
+],
+".godot/imported/sakura_land.png-3ff6cf19bccd2fb2c6da04dae7cce97b.astc.ctex": [
+589988,
+"2f3e9485a5eef8a17bbbbf3ed399b3f6"
+],
+".godot/imported/sakura_longe.webp-8b9e17e6796c34418fd2e82735d0979e.astc.ctex": [
+678724,
+"54d077aa1b341527763d906be644904a"
+],
+".godot/imported/sakura_perto0.webp-4c57466574e3b052eadccfc396803faa.astc.ctex": [
+372548,
+"b4540659c121c572d668a5866bd2e1e9"
+],
+".godot/imported/sakura_perto1.webp-8eb45a1398cecf6b43afb0a076a54607.astc.ctex": [
+441780,
+"2fbee7fd20c83c3ee3d032a549ef1c82"
+],
+".godot/imported/sakura_raios.png-49644531582416ea689c195493b35ef6.ctex": [
+51566,
+"208efea4c1eda3887965a10ed5eb7d2e"
+],
+".godot/imported/sakura_tapete.png-ed09c45abdb0c66e2a0a8b2bedaba23c.astc.ctex": [
+147620,
+"647f096c4da3d74ba571c948c4f8affb"
 ],
 ".godot/imported/samurai.glb-6b6328530b0944dcbc6628e58dd1c363.scn": [
-3817589,
-"743ecabceff5c47de48cf4703ccfcf8d"
+3871794,
+"e540e68e615cbaa2a1ed26362060c7c0"
+],
+".godot/imported/serra.png-8f518fecf82764ee01885b332105d56b.astc.ctex": [
+838164,
+"817276cf3f51db13efea9cf791997f40"
 ],
 ".godot/imported/sheathe.ogg-cb4a1beb1c61a42268662f45e0069322.oggvorbisstr": [
 11743,
@@ -363,10 +575,6 @@
 1398180,
 "7ce2f47b10bc3701bcb872708cf6fd06"
 ],
-".godot/imported/sky.hdr-a32eadd0f5caa6f5d79dc6970480f2f0.ctex": [
-2097204,
-"6a4d6071ca0daf10bcddcee0df68a09a"
-],
 ".godot/imported/step_0.ogg-bdb7d3d458c721e68a949bdf4b14f3cc.oggvorbisstr": [
 7315,
 "c6f41d3ab58be4d67226eae0df667b1a"
@@ -383,13 +591,13 @@
 7391,
 "c5277f96b054baadeee86d059c08a3bf"
 ],
-".godot/imported/susuki.png-ee03e3a6f1422094e321000b2a9f3214.astc.ctex": [
-2796292,
-"ea37a228997a2f27f68d301d0726ac5c"
-],
 ".godot/imported/sword_drop.ogg-d6f5953234d6efacb9b56f36b7fe594d.oggvorbisstr": [
 14131,
 "9c71ffc649c9be5263e11850a030f272"
+],
+".godot/imported/terreno.png-34190c48c7c4785c4ccffca33c3e0fa8.astc.ctex": [
+2359460,
+"7a78270f3b16f276f9e7e9eef3854220"
 ],
 ".godot/imported/tired.ogg-9981363c8fef79fc8ffed6acf9bea260.oggvorbisstr": [
 25347,
@@ -406,6 +614,14 @@
 ".godot/imported/ui_tap.ogg-69c2ac5ecadd43b76c4c4a8a3018f9bd.oggvorbisstr": [
 5183,
 "3fc4b14a429055d51d98bd1115e3dcb1"
+],
+".godot/imported/verde.png-4f56aca200f0823d4595f2e37422c18d.astc.ctex": [
+2796292,
+"aacee3e27040ce5eea9e108dfb193149"
+],
+".godot/imported/verde_l.png-f91e601209776d498792ccc2900da7d9.etc2.ctex": [
+349596,
+"46e103c54b610151e5e9e07844210ca6"
 ],
 ".godot/imported/whoosh_0_0.ogg-108b9f61115579e5fde8650a9aee6cbc.oggvorbisstr": [
 14187,
@@ -456,20 +672,24 @@
 "4a79b9fff6b9e1314e203bac04178212"
 ],
 ".godot/uid_cache.bin": [
-6850,
-"08f86afe95fb31e349332dd7ece53f3b"
+10642,
+"e8f6c94e8704516cd69200b3a2529394"
 ],
 "_cl_": [
 94,
 "2e7defcd658f0d622c6b79e09b26e4df"
 ],
 "assets.sparsepck": [
-27120,
-"9e9660d174d8ddf5b904aadfccd07d43"
+41988,
+"3fa54627930c013c674d8d540b6c6ddb"
 ],
 "assets/audio/amb_capim.ogg.import": [
 176,
 "0e243cd755857f454bb1222db1e79864"
+],
+"assets/audio/amb_chuva.ogg.import": [
+176,
+"e7d75e42049e89939043ebff800a66f1"
 ],
 "assets/audio/amb_colina.ogg.import": [
 177,
@@ -478,6 +698,10 @@
 "assets/audio/amb_lirios.ogg.import": [
 177,
 "22f18d963fd786b81c5943db6e3859db"
+],
+"assets/audio/amb_ponte.ogg.import": [
+176,
+"d291f76b942e166c1ad6f837b08cd55e"
 ],
 "assets/audio/amb_ruinas.ogg.import": [
 177,
@@ -771,6 +995,14 @@
 197,
 "6d30aeeb4b799e98fc9cf50a203fd63f"
 ],
+"assets/real/capim.bin": [
+243600,
+"04dfbd60b315dfe0b1c100f51fdfa2fd"
+],
+"assets/real/folhas.bin": [
+198400,
+"80694f38de29305206ad298f652f0dcd"
+],
 "assets/real/guarda.json": [
 38354,
 "c0645696202af69f59c1cfd14d5e1023"
@@ -778,6 +1010,278 @@
 "assets/real/katana.glb.import": [
 167,
 "19886b76e175658f76fad2a6e1bc5f2a"
+],
+"assets/real/lugar/agua_longe.webp.import": [
+257,
+"2e0bd0fee50508a46f55da8b46fdf0dd"
+],
+"assets/real/lugar/agua_onda.png.import": [
+255,
+"cbd24188c2cf62e3f280561fe5033000"
+],
+"assets/real/lugar/agua_raios.png.import": [
+199,
+"a4156f4dbbb90d8cb61422680b465aa2"
+],
+"assets/real/lugar/campo_raios.png.import": [
+200,
+"4ca9f8484de70f9d73cd181819c0b209"
+],
+"assets/real/lugar/campo_tapete.png.import": [
+257,
+"168124e9d1ee74e9333df7a8920ed087"
+],
+"assets/real/lugar/chuva_capim.bin": [
+181600,
+"502c11927d1af85eb49373d19b57a7ec"
+],
+"assets/real/lugar/chuva_chao_c.png.import": [
+258,
+"ab97a5bf8c18c4220dd58d33c4fa2476"
+],
+"assets/real/lugar/chuva_chao_n.png.import": [
+258,
+"a54d072c5ad03311ad7d6bb79a2d404c"
+],
+"assets/real/lugar/chuva_chao_s.png.import": [
+258,
+"70bc88df41b27ec90144f97695b841e5"
+],
+"assets/real/lugar/chuva_folhas.bin": [
+134400,
+"3a98282e344a395cd3f2f5fca154029a"
+],
+"assets/real/lugar/chuva_land.png.import": [
+255,
+"bbd22b2d0c0cb862d04982dcd1be18b2"
+],
+"assets/real/lugar/chuva_longe.webp.import": [
+258,
+"d60e7e4b46d57a402b80feca52d1011b"
+],
+"assets/real/lugar/chuva_oculta.bin": [
+18160,
+"a598e86d53647ea2f03339a052747a22"
+],
+"assets/real/lugar/chuva_perto0.webp.import": [
+259,
+"7998dccf551e0260a63aae0355f9dc2c"
+],
+"assets/real/lugar/chuva_perto1.webp.import": [
+259,
+"331c4039b51195e7809d38345c684298"
+],
+"assets/real/lugar/chuva_raios.png.import": [
+200,
+"b4bd205ba9fc6761c17e47e7e8145ddb"
+],
+"assets/real/lugar/chuva_tapete.png.import": [
+257,
+"998cc05d1d91b88cee3709d4e6d3f9ee"
+],
+"assets/real/lugar/chuva_terreno.bin": [
+442368,
+"dfad7fe0133321ad68838cdf6a21627f"
+],
+"assets/real/lugar/flor.json": [
+1960,
+"49cde792e7d5d515b0f5661fa0232d29"
+],
+"assets/real/lugar/flor.png.import": [
+250,
+"c58ead41bd7075a918b297a3db8816cf"
+],
+"assets/real/lugar/flor_l.png.import": [
+252,
+"02dfa5642c0ba75a5d433a751554ba0f"
+],
+"assets/real/lugar/fundos.json": [
+49792,
+"de17dec8788e1716308943c4675fc1cd"
+],
+"assets/real/lugar/mata_capim.bin": [
+185600,
+"d4d14f3381855560c3889b71b02706ed"
+],
+"assets/real/lugar/mata_chao_c.png.import": [
+256,
+"dc4458707909f723543089d9bdc8c190"
+],
+"assets/real/lugar/mata_chao_n.png.import": [
+257,
+"a9ff588116da1615ea830f9b1863ed20"
+],
+"assets/real/lugar/mata_chao_s.png.import": [
+257,
+"a18d6ea5e2afb8010c3e22eac570476c"
+],
+"assets/real/lugar/mata_folhas.bin": [
+179200,
+"75763026c18aa6c33dfeaf3c156b06e8"
+],
+"assets/real/lugar/mata_land.png.import": [
+255,
+"9e7d00750cf64487e201204c308dc401"
+],
+"assets/real/lugar/mata_longe.webp.import": [
+257,
+"38d5eed27ffdaadbe221c58a4cfa9984"
+],
+"assets/real/lugar/mata_oculta.bin": [
+18560,
+"40bc6862ccc63e4fc233b09f0e8ee126"
+],
+"assets/real/lugar/mata_perto0.webp.import": [
+258,
+"3bb97395ab7c2311d97e5c62d3d7d733"
+],
+"assets/real/lugar/mata_perto1.webp.import": [
+258,
+"4fd7a06f096b43d1093c072530f04be9"
+],
+"assets/real/lugar/mata_raios.png.import": [
+199,
+"12904e4f4abd0acd60998b4c0fb7e267"
+],
+"assets/real/lugar/mata_tapete.png.import": [
+257,
+"4eb64794b46aec761ecb3a63f4139ce9"
+],
+"assets/real/lugar/mata_terreno.bin": [
+442368,
+"b46cbcb6208e49992abd596e0a68f921"
+],
+"assets/real/lugar/neve_capim.bin": [
+4480,
+"9dbbb79cdf9aeceeae681ff243b232f1"
+],
+"assets/real/lugar/neve_chao_n.png.import": [
+257,
+"ccc862429b295e0d09cf60b0894bfa66"
+],
+"assets/real/lugar/neve_chao_s.png.import": [
+257,
+"a77d7b48d7a9e9983b4c6984af78451f"
+],
+"assets/real/lugar/neve_land.png.import": [
+255,
+"37b116cb3f0dfc17124a7069a3ca9c25"
+],
+"assets/real/lugar/neve_longe.webp.import": [
+256,
+"2542c6852d0360bd576da739851d6afe"
+],
+"assets/real/lugar/neve_perto0.webp.import": [
+258,
+"bc10192b1422ded0a8860cb17fdbeac1"
+],
+"assets/real/lugar/neve_perto1.webp.import": [
+258,
+"fd36dd8f11f9b65a572c4e9c52bc5d33"
+],
+"assets/real/lugar/neve_raios.png.import": [
+199,
+"3cf2444c2f50ee288b624dc45b379425"
+],
+"assets/real/lugar/neve_terreno.bin": [
+442368,
+"8ab17432927b3a16ca7de48dd282c92c"
+],
+"assets/real/lugar/ponte_longe.webp.import": [
+258,
+"2835aced3ea1b1852b73fd1370a706a8"
+],
+"assets/real/lugar/ponte_perto0.webp.import": [
+259,
+"9abef904a6af51dd1bd5b06cecac7b47"
+],
+"assets/real/lugar/ponte_perto1.webp.import": [
+259,
+"64bca678c5b2837a6f3f264492536ea6"
+],
+"assets/real/lugar/ponte_raios.png.import": [
+200,
+"98954c272a383d3fe62fa2aac785f827"
+],
+"assets/real/lugar/ponte_tabua.png.import": [
+257,
+"a1d1d2a09c954a192d7bb2366fa670af"
+],
+"assets/real/lugar/ponte_tabua_n.png.import": [
+259,
+"c03a97166b6c69261f6c463040395549"
+],
+"assets/real/lugar/sakura_capim.bin": [
+232800,
+"14c9ec77902a8b5b71fca2f7a3fb76e1"
+],
+"assets/real/lugar/sakura_chao_c.png.import": [
+259,
+"c07a117e4e723deaea9ccc753ed0b6f4"
+],
+"assets/real/lugar/sakura_chao_n.png.import": [
+259,
+"ef1ed58501bfefed18717c3587bbf811"
+],
+"assets/real/lugar/sakura_chao_s.png.import": [
+258,
+"3e75b05b62f7cdae375f681de3c6ed0a"
+],
+"assets/real/lugar/sakura_folhas.bin": [
+160000,
+"ef383071129d03e85f327ec374e498cd"
+],
+"assets/real/lugar/sakura_land.png.import": [
+257,
+"95b8b31c4fbca881728bca200d5a4cff"
+],
+"assets/real/lugar/sakura_longe.webp.import": [
+259,
+"3708981184d0f6b7c7120055d2d5750e"
+],
+"assets/real/lugar/sakura_oculta.bin": [
+23280,
+"9722fca83f3a4622de5b284dbac5f3d0"
+],
+"assets/real/lugar/sakura_perto0.webp.import": [
+259,
+"ad677786209231c801791d960672b075"
+],
+"assets/real/lugar/sakura_perto1.webp.import": [
+260,
+"c9289a69e624f2f7f13904aa810d9f99"
+],
+"assets/real/lugar/sakura_raios.png.import": [
+200,
+"2eb4d3087756b40fd231f0eff9e0b978"
+],
+"assets/real/lugar/sakura_tapete.png.import": [
+259,
+"39c2badf2cd60a12b66a77d8d82a5b4b"
+],
+"assets/real/lugar/sakura_terreno.bin": [
+442368,
+"9f9eb2306b7aa20f7b19fe6a69894b2a"
+],
+"assets/real/lugar/verde.json": [
+2141,
+"b30d7f34f0d839d0b60aa9112669f3e6"
+],
+"assets/real/lugar/verde.png.import": [
+251,
+"1722c8ed35f4c57f1d8d66d846a817be"
+],
+"assets/real/lugar/verde_l.png.import": [
+253,
+"7f88fd7a1c2af6716e4446f4b7e3d863"
+],
+"assets/real/oculta.bin": [
+24360,
+"08586e688cf329db3b518cf267c5eed9"
+],
+"assets/real/planta.json": [
+2148,
+"bade5d96133656361a5db1efc434d3df"
 ],
 "assets/real/ronin.glb.import": [
 167,
@@ -787,6 +1291,10 @@
 4262,
 "232d0a12a073c4da27993cd1bd286f6f"
 ],
+"assets/real/ronin.pano.bin": [
+307430,
+"2669bdbceaf0ac1ab6e8591bb19747ca"
+],
 "assets/real/samurai.glb.import": [
 169,
 "d15e9f8aa169b6311e2f3115104f0d9a"
@@ -795,21 +1303,37 @@
 3746,
 "756a5e3937803a5c5c911eafaead82bf"
 ],
-"assets/real/scene/fundo.webp.import": [
+"assets/real/samurai.pano.bin": [
+153648,
+"2bc559c94f8c31ce47e29e9a490dc1e8"
+],
+"assets/real/scene/arvore.webp.import": [
 252,
-"467260eb90ba3b0e8dd37af014f7e74f"
+"e2047daafbac2c442516bc4a7a779cad"
 ],
 "assets/real/scene/mata.webp.import": [
 251,
 "2c8375d5e40be93f847f9646eb5fb39e"
 ],
-"assets/real/scene/perto.webp.import": [
-251,
-"a76e41db9e5e5f998929b0b405606db0"
+"assets/real/scene/nuvens.png.import": [
+252,
+"19d9acb5026776cb8a47b7cfd2a1bc63"
 ],
-"assets/real/sky.hdr.import": [
-192,
-"029f7786a38cc97f0ca8133a2ddebb68"
+"assets/real/scene/portal.webp.import": [
+252,
+"4d6dcaea5d345f3979e9fa2be6780bd6"
+],
+"assets/real/scene/serra.png.import": [
+251,
+"3c6254ca215d1255cfd0f4c498d08c7a"
+],
+"assets/real/sol.json": [
+7938,
+"358d6b5420f91aa7e80979b7d43516b3"
+],
+"assets/real/terreno.bin": [
+442368,
+"96bd358f7fc14eca7b8946ff76d89874"
 ],
 "assets/real/tex/brow_ronin.png.import": [
 256,
@@ -819,17 +1343,25 @@
 257,
 "89632a23a4c28265566a9f244111340c"
 ],
+"assets/real/tex/chao_c.png.import": [
+252,
+"440a810cd544cdda8e109cfc562ca333"
+],
+"assets/real/tex/chao_n.png.import": [
+250,
+"ed6120e373e774db88e206bbe847650e"
+],
+"assets/real/tex/chao_s.png.import": [
+252,
+"d84cc4de70f6b1e2ea817123eb811090"
+],
+"assets/real/tex/copa_luz.png.import": [
+253,
+"4cb4226aba1965c9c438e8294dc15908"
+],
 "assets/real/tex/dry.jpg.import": [
 249,
 "bce60d6fa435f507719a24de63d28439"
-],
-"assets/real/tex/dry_m.jpg.import": [
-250,
-"d1ad20daf8fa1d1232401e7383b91559"
-],
-"assets/real/tex/dry_n.png.import": [
-251,
-"cbdf52a5c70d51c696048ec64f1ee067"
 ],
 "assets/real/tex/eye.png.import": [
 249,
@@ -887,17 +1419,13 @@
 252,
 "de23cdd1aab5398738276a28185a9e60"
 ],
-"assets/real/tex/mud.jpg.import": [
-248,
-"1265c333a97dda8cd56527d8561c83cd"
+"assets/real/tex/planta.png.import": [
+252,
+"fe7605a3c7fe634ca8a908f0b443c3f1"
 ],
-"assets/real/tex/mud_m.jpg.import": [
-250,
-"fbb62df80b0d9d26e49c65978f475c6d"
-],
-"assets/real/tex/mud_n.png.import": [
-251,
-"a0bfe087fca9314cbc45b2973fa1ec64"
+"assets/real/tex/planta_l.png.import": [
+253,
+"fc3e0bdba33f422bb87ea02189b60c7d"
 ],
 "assets/real/tex/skin_ronin.jpg.import": [
 256,
@@ -915,9 +1443,9 @@
 260,
 "4ad16b2af8fd616601abd004451f67d6"
 ],
-"assets/real/tex/susuki.png.import": [
-251,
-"dcb1af9411d8b60000264682051f0939"
+"assets/real/tex/terreno.png.import": [
+253,
+"bdd807404490d1775013b86b72fbf166"
 ],
 "assets/real/tex/wool_m.png.import": [
 251,
@@ -936,8 +1464,8 @@
 "1a7c822fc99b2e55b56c5ce1cfc17450"
 ],
 "boot.gdc": [
-5821,
-"22f3ab9a4f91592a99195e3d417d3ddb"
+6814,
+"50d286f0cb1f5521ebb7348a094e29ca"
 ],
 "boot.tscn.remap": [
 97,
@@ -1012,88 +1540,252 @@
 "e6574b2e4c31fc10966a02635956cc79"
 ],
 "real/arena.gdc": [
-7467,
-"c0d4e15ae2f01cb87ec693345002a2cf"
+27444,
+"2d7274138c60244f1c0a5410f245f24b"
+],
+"real/atualiza.gd.remap": [
+40,
+"ec9e401abb4c050bbd5a781d1b8b4cc5"
+],
+"real/atualiza.gdc": [
+4594,
+"184700ef15b13e0641ccd726ffbf825a"
+],
+"real/clima.gd.remap": [
+37,
+"a09d1ea83a02e54e30d296b58bb3eda6"
+],
+"real/clima.gdc": [
+4231,
+"31f9691dd17a1dc18acaf967eb9550dc"
+],
+"real/clock.gd.remap": [
+37,
+"e858675e63116d7e34cd2af8bdee61d6"
+],
+"real/clock.gdc": [
+540,
+"1ba192db9028b245e6c56cca3443089c"
+],
+"real/corte.gd.remap": [
+37,
+"8027b9d6bfac7927b401dcd881a82f1e"
+],
+"real/corte.gdc": [
+1649,
+"8ef69c826487074e812a5e8cd6bb338a"
 ],
 "real/duel.gd.remap": [
 36,
 "a0e8d132c90c05afb9f7a80707fdb529"
 ],
 "real/duel.gdc": [
-1257,
-"0d2a9c65890d3ed0070435429ecae24d"
+2660,
+"0c134ad5b579773676e2b7b1c1d13427"
+],
+"real/flow.gd.remap": [
+36,
+"22325fb0c694a3fe8e232f38f37d48fa"
+],
+"real/flow.gdc": [
+2632,
+"8ce902d7234c2db83f512f5618686dbc"
+],
+"real/fx.gd.remap": [
+34,
+"c9d8e0062ef8bf74e052ea3d539d6f55"
+],
+"real/fx.gdc": [
+513,
+"d4ea68d01492c246ddc9716ecd19f93c"
+],
+"real/golpes.gd.remap": [
+38,
+"a5f9b04a0e51c86f0614bb702f8d55ac"
+],
+"real/golpes.gdc": [
+9172,
+"0a535490d9cef590e295c7515f32333c"
+],
+"real/leaves.gd.remap": [
+38,
+"f6071594dacd723c80846af6c8c057d3"
+],
+"real/leaves.gdc": [
+2834,
+"7dd152f2dd6bd13ee71c698b8c02f80f"
+],
+"real/lugares.gd.remap": [
+39,
+"4cede0734705fae0b88ad6436f08d7b6"
+],
+"real/lugares.gdc": [
+4696,
+"252d2a450c41ac948d0f0f240f8871b2"
 ],
 "real/main.gd.remap": [
 36,
 "fdd492da914415dd648af6836d269fc8"
 ],
 "real/main.gdc": [
-8410,
-"fde275df3232976f92db9276b00fb825"
+11175,
+"8aafa434dae61de4761c0d3c13f480ed"
 ],
 "real/main.tscn.remap": [
 97,
 "0c6462db5030668785a674fcfcdd5814"
+],
+"real/marks.gd.remap": [
+37,
+"06a8b860bfead83182b428eb84b98c2e"
+],
+"real/marks.gdc": [
+3431,
+"6cec56cdc8ef349093cb1603ed4b46d6"
 ],
 "real/mats.gd.remap": [
 36,
 "324c7ae6d9a3ec7787313e582234bdcb"
 ],
 "real/mats.gdc": [
-833,
-"55cbc02d5d2140a624bbd06b2fa8de8b"
+1766,
+"21457c0d1d011089fd868a05bf444184"
+],
+"real/pano.gd.remap": [
+36,
+"d137fab5d8b664e1040172cbec6017fe"
+],
+"real/pano.gdc": [
+7591,
+"8e7335e6247a557ef80d77264fcb136f"
+],
+"real/ponte.gd.remap": [
+37,
+"0e2ea5bb23984f2742233260a0586a13"
+],
+"real/ponte.gdc": [
+6892,
+"ef5d4ed8b158e33e4b602aa2924ac328"
+],
+"real/quality.gd.remap": [
+39,
+"e99bb95aee4e3f3b5cf10294db17ed1f"
+],
+"real/quality.gdc": [
+1927,
+"07abaac83b959688e6cb1c511378ab3d"
 ],
 "real/rig.gd.remap": [
 35,
 "61d189544c7451d60864a346eee41446"
 ],
 "real/rig.gdc": [
-8729,
-"27ac94231068bbca2d432b8e884a3cb1"
+16345,
+"2f5bbb72a753b403745a6096a4eaf45c"
 ],
-"real/shaders/back.gdshader": [
-478,
-"14e24e2423096b359981f1642a19586e"
+"real/shaders/agua.gdshader": [
+4683,
+"0c5dd38a2bab7b65683cc0b79169e6b9"
+],
+"real/shaders/air.gdshader": [
+2953,
+"5056831be88aa4b9667f62a60fdef5b5"
+],
+"real/shaders/backdrop.gdshader": [
+3918,
+"ea15fb099bcd6e71224ebbca17811b1d"
+],
+"real/shaders/campo.gdshader": [
+1925,
+"cb6d85b5bf2089e90dd0c876899534c0"
+],
+"real/shaders/chuva.gdshader": [
+2260,
+"e9be7c254d76970b3e461e562ff62586"
 ],
 "real/shaders/cloth.gdshader": [
-2766,
-"cfa5c6745b1948cf3d1971d50654acf3"
+5356,
+"42d6014b74588e3b80c14a841977bde0"
+],
+"real/shaders/corda.gdshader": [
+1639,
+"338125be71da92dc406ff160b3075148"
+],
+"real/shaders/corpo.gdshaderinc": [
+2156,
+"65ec45e505dc054909fe1f928a07b738"
 ],
 "real/shaders/eye.gdshader": [
-326,
-"4ef0d3684a7563b02127d2802d7b3556"
+716,
+"310e03d77855615227fbf1a5b790ca02"
+],
+"real/shaders/flare.gdshader": [
+1846,
+"c49953a28a9aa8270c9b3c9d076444a1"
 ],
 "real/shaders/fleck.gdshader": [
 508,
 "95a66497fd062984ed88f6693e0154f7"
 ],
-"real/shaders/glare.gdshader": [
-522,
-"80a0716ec9a341f451fed0036f1e8242"
+"real/shaders/folha.gdshader": [
+3687,
+"c4f185c19ff0fe7a3506d8edfd71357b"
 ],
 "real/shaders/ground.gdshader": [
-1735,
-"7ecd5a60000bbcfba45e4cdaf4616a50"
+8855,
+"6bfdb036196244f58824c4844f31bdf1"
 ],
 "real/shaders/hair.gdshader": [
-1025,
-"c02d685846f2c0883f907ecd9a73e2fd"
+1253,
+"c5579a833673887b1520dddefe4906e9"
 ],
 "real/shaders/layer.gdshader": [
-500,
-"5f12c83d04218a398ffb56a6c4dfa87d"
+1364,
+"ab6c70127b6cfb9284a4fda1045ba620"
+],
+"real/shaders/leaf.gdshader": [
+1211,
+"a0c979ab36efd0b897f0755876f3ed47"
+],
+"real/shaders/luz.gdshaderinc": [
+3589,
+"441c625faef2eba816a80d74e848bca9"
+],
+"real/shaders/nevoa.gdshader": [
+1144,
+"8fff4e9c4b003824d5b5a97fcabd5120"
+],
+"real/shaders/onda.gdshaderinc": [
+487,
+"57c61cb072a252b4f1153c34a8caeb33"
+],
+"real/shaders/pano.glsl.import": [
+147,
+"208f569e5a715ecc32814fd89ed0b65f"
+],
+"real/shaders/planta.gdshader": [
+5171,
+"7ea5dd2d5c6f14e0408ef789bdf26d9f"
+],
+"real/shaders/poeira.gdshader": [
+1954,
+"bff22906ceaf07dec70816d868d278ca"
 ],
 "real/shaders/skin.gdshader": [
-1633,
-"8c9605dc62ac49b26818299e02774a37"
+1900,
+"52503dc46b5017363ec7efb6e172cd09"
 ],
 "real/shaders/steel.gdshader": [
-935,
-"a9ad336fbdc1975eb01e9dc258c2b6af"
+1645,
+"f775c999e19dcea8d42a6b1b2741f37b"
 ],
-"real/shaders/susuki.gdshader": [
-1992,
-"bbc235a2f0b2b58de2477a26f0339199"
+"real/shaders/tabua.gdshader": [
+2787,
+"92434b4dc1bdeec64a4c3184195c2534"
+],
+"real/shaders/vento.gdshaderinc": [
+1532,
+"fc1c1fec43538b17ab6b5dc9e660a498"
 ],
 "shaders/back.gdshader": [
 979,
@@ -1232,8 +1924,8 @@
 "2073957b31294cd7946a2d2d9b52c042"
 ],
 "version.json": [
-37,
-"5ea0667c006be22d50cf28cd172756eb"
+40,
+"eb26e6f53f12f6c4ed92cf19789fdd35"
 ],
 "view/arena.gd.remap": [
 37,
@@ -1264,16 +1956,16 @@
 "574e7c676d2569f493867817f8e822d0"
 ],
 "view/fighter_rig.gdc": [
-39621,
-"9341da0ac92c394691904ce5c3d533de"
+40673,
+"0edc971b696b92bc96d0cda09b2f328e"
 ],
 "view/fx.gd.remap": [
 34,
 "9a9e3be042790cd780673f1ad633d364"
 ],
 "view/fx.gdc": [
-4138,
-"8f3de670eec3ee0de8f0bfb46c8f6614"
+4167,
+"49783843530d6982a1db7fcf54f3497e"
 ],
 "view/grass.gd.remap": [
 37,

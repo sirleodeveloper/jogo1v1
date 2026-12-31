@@ -1,13 +1,8 @@
 {
-  "5": "numpy",
-  "10": "build",
-  "17": "duel_sim.gd",
-  "27": "lugar.py",
-  "28": "bot.gd",
-  "29": "cv2",
-  "30": "lugares.gd",
-  "31": "animate",
-  "32": "field.py",
-  "37": "cloth.py",
-  "45": "view/arena.gd"
+  "24": ".__init__",
+  "44": "build_scene.py",
+  "49": "lugar.py",
+  "50": "Scene",
+  "51": "leaves.gd",
+  "52": "sakura"
 }
