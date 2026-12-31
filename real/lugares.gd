@@ -1,4 +1,5 @@
 extends RefCounted
+const Foto = preload("res://real/foto.gd")
 const Clima = preload("res://real/clima.gd")
 ## Os lugares do jogo: o que cada um tem de chao, planta, ar e cor. A luz do dia (clima.gd) e' a mesma; `lum` so' diz o que o lugar devolve dela.
 
@@ -86,7 +87,10 @@ static func path(what: String) -> String:
 
 static func atlas(small := false) -> Texture2D:
 	var a: String = now().get("atlas", "planta")
-	return load((R + "tex/planta" if a == "planta" else L + a) + ("_l.png" if small else ".png"))
+	var at: String = R + "tex/planta" if a == "planta" else L + a
+	if not small and FileAccess.file_exists(at + ".astc.bin"):
+		return Foto.astc(at + ".astc.bin")
+	return load(at + ("_l.png" if small else ".png"))
 
 
 static func trim() -> Dictionary:

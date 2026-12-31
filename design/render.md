@@ -85,5 +85,6 @@ No celular de teste (Adreno 642L, Godot 4.7.2, Vulkan) as peças com o material 
 
 ## Atualização direta
 - APK atual: ONE HIT FINISH 0.11.1 (build 14, versionCode 14, mesma chave). `tools/slim.py` tira do pacote o que ele já tem igual (`tools/apk_base.json`), então o pacote leva só o que mudou. Por isso o aviso sai com `min_apk` 14. APK novo: refazer a base com `slim.py --base` e subir o `min_apk` em `release.sh`.
+- O pacote tem de ficar abaixo de 100 MiB (limite do GitHub por arquivo) sem baixar a qualidade: os atlas de plantas (4096×2048) viajam em ASTC comprimido com brotli, sem perda, e `Foto.astc` abre. `slim.py` precisa do pip `brotli` (`PY=caminho/python tools/release.sh ...`). Se um dia não couber, dividir o download; não reduzir textura (pedido do dono do jogo).
 - `boot.gd` (mora no APK) baixa em pedaços de 2 MB. Com 3 falhas seguidas ou 2 minutos, abre o jogo, e `real/atualiza.gd` continua do mesmo arquivo `user://parte_*.tmp`. A abertura grava `user://apk.json` com a versão do APK.
 - Física do pano desligada (`pano.can()` falso): `pano_on` fica 0 e a roupa segue os ossos. Sem isso a imagem vazia vem branca e joga a roupa 1 m para o lado. Testar com `dev_lugar.tscn ... liso`.

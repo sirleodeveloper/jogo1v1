@@ -32,7 +32,7 @@ def grava(P, N, UV, C2, J, W, F, fino=1):
     e_ = 1 if fino else .25; W = np.round(W * 255 * e_) / 255 / e_; W[:, 0] += 1 - W.sum(1); T = np.hstack([fio_dir(P, N, UV, F), np.ones((len(P), 1))]); L = lods(P, F)
     F = F[:, ::-1]; L = [(e, x.reshape(-1, 3)[:, ::-1].ravel()) for e, x in L]  # o motor olha a face pelo outro lado
     d = q(P, 16384 if fino else 8192) + q(N, 128 * e_) + q(T, 64 * e_) + q(UV, 4096 if fino else 256) + q(P[:, :2], 512 * e_) + q(np.hstack([C2, P[:, 2:] + .5, np.ones((len(P), 1))]), 256 * e_) + J.astype("<i4").tobytes() + q(W, 1020 * e_) + F.astype("<i4").tobytes() + b"".join(x.tobytes() for _, x in L)
-    z = brotli.compress(d, quality=9, lgwin=22); a = len(BIN); BIN.extend(z); return [a, len(z), len(P), len(F), [[round(e, 6), len(x) // 3] for e, x in L]]
+    z = brotli.compress(d, quality=11, lgwin=22); a = len(BIN); BIN.extend(z); return [a, len(z), len(P), len(F), [[round(e, 6), len(x) // 3] for e, x in L]]
 
 
 base = {}
@@ -49,7 +49,7 @@ def fio(m, k): # no cabelo: tom claro/escuro e quanto a ponta esta' solta; ossos
 IX["ossos"] = [x[0] for x in base["m"]["BONES"]]; assert IX["ossos"] == [x[0] for x in base["f"]["BONES"]]
 for i, g in GENTE.items():
     d = pickle.load(open(GE + "/pessoa_%s.pkl" % i, "rb")); J, w = quatro(torce(base[g["sx"]], d["P"], d["W"])); IX["pessoas"][i] = grava(d["P"], d["N"], d["UV"], d["C"], J, w, d["F"])
-    if "sem_pintura" not in sys.argv: im = cv2.imread(GE + "/pessoa_%s.png" % i, -1); Image.fromarray(cv2.cvtColor(im, cv2.COLOR_BGRA2RGBA)).save(OUT + "/tex/pessoa_%s.bin" % i, "WEBP", quality=94, exact=True, method=4)  # exact: a cor fica mesmo onde o alfa e' zero
+    if "sem_pintura" not in sys.argv: im = cv2.imread(GE + "/pessoa_%s.png" % i, -1); Image.fromarray(cv2.cvtColor(im, cv2.COLOR_BGRA2RGBA)).save(OUT + "/tex/pessoa_%s.bin" % i, "WEBP", quality=114, exact=True, method=4)  # exact: a cor fica mesmo onde o alfa e' zero
     IX["pele"][i] = "%02x%02x%02x" % tuple(g["pele"])
     if "barbas" in d: IX["barba"][i] = {k: fio(v, k) for k, v in d["barbas"].items()}
 for s in "mf":

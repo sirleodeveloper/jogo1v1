@@ -17,3 +17,15 @@ static func tex(at: String) -> Texture2D:
 	var t := ImageTexture.create_from_image(im)
 	_open[at] = weakref(t)
 	return t
+
+
+## Folhagem na atualizacao: tools/slim.py guarda o formato de video (ASTC) comprimido, e aqui ele abre como estava.
+static func astc(at: String) -> Texture2D:
+	var w: WeakRef = _open.get(at)
+	if w and w.get_ref():
+		return w.get_ref()
+	var b := FileAccess.get_file_as_bytes(at)
+	var im := Image.create_from_data(b.decode_u32(0), b.decode_u32(4), true, b.decode_u32(8) as Image.Format, b.slice(16).decompress(b.decode_u32(12), FileAccess.COMPRESSION_BROTLI))
+	var t := ImageTexture.create_from_image(im)
+	_open[at] = weakref(t)
+	return t

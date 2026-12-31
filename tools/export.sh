@@ -9,5 +9,5 @@ if [ "$1" = apk ]; then
   godot --headless --export-release Android build/um-golpe.apk </dev/null
 else
   godot --headless --export-pack Android build/pack.pck </dev/null
-  python3 tools/slim.py build/pack.pck
+  "${PY:-python3}" tools/slim.py build/pack.pck # precisa do pip brotli
 fi
