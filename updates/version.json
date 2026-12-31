@@ -1,9 +1,9 @@
 {
- "build": 18,
- "name": "realista 0.15",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-18.pck",
- "sha256": "a66959dc13200d4f7622ce89859d4a7987f1e1b1d97347aceace717d1f609591",
- "size": 103711124,
+ "build": 19,
+ "name": "realista 0.15.1",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-19.pck",
+ "sha256": "bbd1a333899683ef783821d10cf3da5c4d8cd3adf6102cab6289fe491af8f770",
+ "size": 104024628,
  "min_apk": 14,
- "notes": "Corpos com proporção nova e 5 tipos de corpo e 3 alturas para escolher; mangas e saias mais soltas; som de passo e de vento próprio de cada lugar; jogo mais leve, principalmente na chuva; pele clara corrigida."
+ "notes": "Mãos refeitas: dedos com ossos, pegada calculada para cada espada, mão de trás no fim do cabo e a da frente junto da guarda. Punhos retos na guarda e dobra natural nos golpes. Mão vazia solta."
 }
