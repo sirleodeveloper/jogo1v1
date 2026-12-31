@@ -40,7 +40,10 @@ var cut_of := ""
 var last_cut := 0
 const CALM := {"hip": Vector3(0, -0.01, 0), "hr": Vector3(0, 0.10, 0), "ch": Vector3(0.0, 0.10, 0), "fl": Vector3(0.12, 0, -0.04), "fr": Vector3(-0.12, 0, 0.06), "yl": 0.35, "yr": -0.25,
 	"h": Vector3(-0.285, 0.775, 0.10), "b": Vector3(-0.22, -0.80, 0.50), "e": Vector3(0, -0.6, -0.8), "o": Vector3(0.265, 0.775, 0.045), "two": 0.0}
-const REACH := 1.05 ## braco esquerdo quase esticado, contando a palma
+static var _maos := {} ## pegadas calculadas por tools/real/maos.py
+var pull := Vector3.ZERO ## a espada cede para a mao de tras alcancar o cabo
+var dedo := {} ## mao -> ossos dos dedos, pegada desta espada e o ultimo angulo do cabo na palma
+const REACH := 1.05 ## quanto o braco esquerdo alcanca, contando a palma
 var hang := {"L": 0.0, "R": 0.0} ## giro da manga em volta do antebraco
 ## corpo por dentro do pano: osso, osso, raio, peca que mora em volta (-1 = nenhuma)
 const TUBES := [["UpLegL", "LoLegL", 0.080, 0], ["LoLegL", "FootL", 0.056, 0], ["UpLegR", "LoLegR", 0.080, 1], ["LoLegR", "FootR", 0.056, 1],
@@ -134,6 +137,7 @@ func setup(b: Dictionary) -> void:
 	skel = body.find_children("*", "Skeleton3D", true, false)[0]
 	for n in rest:
 		ids[n] = skel.find_bone(n)
+	_hands(sx)
 	corpo.bones(skel)
 	parts.clear()
 	# elmos, chapeus e mascaras moram num arquivo a' parte e entram no mesmo esqueleto
@@ -242,6 +246,7 @@ func dress(v: Dictionary) -> void:
 	build.sword = Visual.sword(v) if build.has("visual") else build.sword
 	sword = _blade(v)
 	add_child(sword)
+	_grasp(Visual.sex(v))
 	cls = "duas" # todas as laminas daqui se seguram com as duas maos
 	two_hands = true
 	if pano and pano.ok:
@@ -329,7 +334,12 @@ func _blade(v: Dictionary) -> Node3D:
 		root.add_child(g)
 	root.set_meta("tip", 0.062 + float(got[1]))
 	root.set_meta("base", 0.11)
-	root.set_meta("off_hand", -0.125)
+	var e: Dictionary = maos().espadas[s.mesh]
+	for c: Node3D in root.get_children():
+		c.position.x -= float(e.eixo[0]) # o meio do cabo passa na palma
+	root.set_meta("off_hand", float(e.off[1]))
+	root.set_meta("off_x", float(e.off[0]) - float(e.eixo[0])) # o cabo e' curvo: onde e para onde ele vai na mao de tras
+	root.set_meta("off_tilt", float(e.off[2]))
 	root.set_meta("steel", steel)
 	return root
 
@@ -443,6 +453,7 @@ func _solve(p: Dictionary, live: bool, delta: float) -> void:
 	for s in ["L", "R"]:
 		if ids.has("Slv" + s):
 			_sleeve(s, delta)
+	_fingers(delta)
 	if live and ids.has("Head"):
 		skel.set_bone_pose_rotation(ids.Head, skel.get_bone_pose_rotation(ids.Head) * Quaternion.from_euler(nod))
 
@@ -461,8 +472,227 @@ func _arm(s: String, g: Vector3, axis: Vector3, free: float, edge := Vector3.ZER
 			g -= d.normalized() * maxf(0.0, d.length() - most) * k
 			g += _clear(g + off, 0.19) * k
 	elif s == "L" and free <= 0.0:
-		g = pos.hold + axis * float(sword.get_meta("off_hand"))
-	super(s, g, axis, free, edge)
+		g = pos.hold + axis * float(sword.get_meta("off_hand")) + edge * float(sword.get_meta("off_x"))
+		axis = (axis + edge * float(sword.get_meta("off_tilt"))).normalized()
+	var e: Dictionary = dedo[s]
+	if free > 0.0 or not dead.is_empty():
+		e.novo = true
+		e.want = 1.0 - smoothstep(0.0, 0.25, free) if s == "L" else float(sword_drop < 0.0)
+		super(s, g, axis, free, edge)
+		return
+	e.want = 1.0
+	if s == "R" and float(pose.get("two", 0.0)) > 0.99:
+		g += (bones.Chest as Basis) * pull
+	_grip_arm(s, g, axis, edge)
+
+
+static func maos() -> Dictionary:
+	if _maos.is_empty():
+		_maos = JSON.parse_string(FileAccess.get_file_as_string("res://assets/real/maos.json"))
+	return _maos
+
+
+## Ossos dos dedos: a roupa nao os conhece, entram depois do esqueleto do traje.
+func _hands(sx: String) -> void:
+	var m: Dictionary = maos()[sx]
+	var extra := []
+	dedo.clear()
+	for i in 2:
+		var s: String = ["L", "R"][i]
+		var k := Vector3(1 if i == 0 else -1, 1, 1)
+		var from := {}
+		dedo[s] = {"ids": [], "a": Vector3(m.eixo[0], m.eixo[1], m.eixo[2]) * k, "d": Vector3(m.dedos[0], m.dedos[1], m.dedos[2]) * k, "tomba": 0.0, "giro": 0.3, "tem": 0.0, "feito": Vector3.INF, "solta": _quats(m.solta, i == 1)}
+		for n: String in maos().ossos:
+			var up := "Hand" + s if n.ends_with("1") else n.left(5) + str(int(n.right(1)) - 1) + s
+			var b := skel.find_bone(n + s)
+			if b < 0:
+				b = skel.add_bone(n + s)
+				skel.set_bone_parent(b, skel.find_bone(up))
+			dedo[s].ids.append(b)
+			extra.append([n + s, up, m.juntas[n][i]])
+	corpo.hang(extra)
+
+
+## Numeros da mao esquerda; a direita e' o espelho.
+static func _quats(a: Array, mirror: bool) -> Array:
+	return a.map(func(q: Array) -> Quaternion: return Quaternion(q[0], -q[1] if mirror else q[1], -q[2] if mirror else q[2], q[3]).normalized())
+
+
+## A pegada desta espada nas duas maos.
+func _grasp(sx: String) -> void:
+	for s: String in dedo:
+		var t: Dictionary = maos()[sx][Visual.SWORDS[visual.model].mesh + s]
+		var k := Vector3(1 if s == "L" else -1, 1, 1)
+		dedo[s].q = t.q.map(func(a: Array) -> Array: return _quats(a, s == "R"))
+		dedo[s].c = t.c.map(func(c: Array) -> Vector3: return Vector3(c[0], c[1], c[2]) * k)
+		dedo[s].feito = Vector3.INF
+		grip[s].axis = dedo[s].a
+		_seat(s)
+
+
+## Casas vizinhas na tabela de angulos: [casa, quanto da seguinte].
+static func _slot(l: Array, v: float) -> Array:
+	for i in l.size() - 1:
+		if v < float(l[i + 1]) or i == l.size() - 2:
+			return [i, clampf((v - float(l[i])) / (float(l[i + 1]) - float(l[i])), 0.0, 1.0)]
+	return [0, 0.0]
+
+
+func _corner(s: String) -> Array:
+	var t := _slot(maos().tomba, rad_to_deg(dedo[s].tomba))
+	var g := _slot(maos().giro, fposmod(rad_to_deg(dedo[s].giro) + 30.0, 180.0) - 30.0)
+	var n: int = maos().tomba.size()
+	return [g[0] * n + t[0], g[0] * n + t[0] + 1, (g[0] + 1) * n + t[0], (g[0] + 1) * n + t[0] + 1, t[1], g[1]]
+
+
+## Onde o cabo assenta na palma neste angulo.
+func _seat(s: String) -> void:
+	var k := _corner(s)
+	var c: Array = dedo[s].c
+	grip[s].pos = rest["Hand" + s] + (c[k[0]] as Vector3).lerp(c[k[1]], k[4]).lerp((c[k[2]] as Vector3).lerp(c[k[3]], k[4]), k[5])
+
+
+## Limites de um punho humano, em radianos: para o mindinho, para o polegar, para a palma ou para as costas.
+const ULNAR := 0.52
+const RADIAL := 0.33
+const FLEX := 0.80
+const PALM := {"L": 0.45, "R": 0.20} ## giro natural do cabo na palma; ele e' livre para rolar a volta inteira
+
+
+## A mao no cabo para um tombo e um giro.
+func _hold(e: Dictionary, k: float, tomba: float, giro: float, cabo: Basis) -> Basis:
+	var ax: Vector3 = e.a * cos(tomba) + e.d * sin(tomba)
+	var f: Vector3 = e.d * cos(tomba) - e.a * sin(tomba)
+	var z := ax.cross(f) * k
+	var ed := f * cos(giro) + z * sin(giro)
+	return cabo * Basis(ax, ed, ax.cross(ed)).transposed()
+
+
+## Quanto esta mao forca o punho. lo: antebraco | fore: rumo dele
+func _strain(e: Dictionary, s: String, tomba: float, giro: float, h: Basis, lo: Basis, fore: Vector3) -> float:
+	var v := h.transposed() * fore
+	var u := atan2(v.dot(e.x), v.dot(e.y))
+	var f := atan2(v.dot(e.n), v.dot(e.y))
+	var c := pow(u / (ULNAR if u > 0.0 else RADIAL), 2.0) + pow(f / FLEX, 2.0)
+	var q := (h * lo.transposed()).get_rotation_quaternion()
+	var tw := wrapf(2.0 * atan2(Vector3(q.x, q.y, q.z).dot(fore), q.w), -PI, PI) * (1.0 if s == "L" else -1.0)
+	c += pow(maxf(0.0, absf(wrapf(tw + 1.0, -PI, PI)) - 1.2) / 0.6, 2.0) # o antebraco so' roda ate' certo ponto
+	return c + pow((tomba - 0.25) / 0.6, 2.0) * 0.4 + pow(wrapf(giro - float(PALM[s]), -PI, PI) / 1.2, 2.0) * 0.6
+
+
+## Braco cuja mao segura o cabo. A mao obedece a' espada; tombo e giro do cabo na palma andam, quadro a quadro,
+## para onde o punho sofre menos. Como partem sempre do quadro anterior, a mao nunca vira de repente.
+func _grip_arm(s: String, g: Vector3, axis: Vector3, edge: Vector3) -> void:
+	var k := 1.0 if s == "L" else -1.0
+	var e: Dictionary = dedo[s]
+	var cl := "Clav" + s
+	var up := "UpArm" + s
+	var lo := "LoArm" + s
+	var hd := "Hand" + s
+	pos[cl] = _child(cl)
+	bones[cl] = bones.Chest
+	var to: Vector3 = (bones.Chest as Basis).transposed() * (g - _child(up))
+	bones[cl] = bones.Chest * Basis(Vector3.BACK, clampf(to.y * 0.7, -0.05, 0.42) * k) * Basis(Vector3.UP, -clampf(to.z * 0.35 - 0.05, -0.15, 0.30) * k)
+	pos[up] = _child(up)
+	if s == "R": # a mao nunca fica colada no ombro com o braco todo dobrado
+		var away: Vector3 = g - pos[up]
+		var least := 0.36 * k_size
+		if away.length() < least:
+			g = pos[up] + (away + bones.Chest * Vector3(k * 0.12, -0.24, 0.15) * (1.0 - away.length() / least)).normalized() * least
+	var r1: Vector3 = rest[lo] - rest[up]
+	var r2: Vector3 = rest[hd] - rest[lo]
+	var rn := r1.cross(r2).normalized()
+	var pole: Vector3 = bones.Chest * (Vector3(k * 0.25, -0.3, -1.0) if calm else Vector3(k * 0.50, -1.0, -0.22))
+	pole = (pole.normalized() - edge * 0.55).normalized()
+	edge = (edge - axis * edge.dot(axis)).normalized()
+	var cabo := Basis(axis, edge, axis.cross(edge))
+	if not e.has("y"):
+		e.y = r2.normalized() # punho reto
+		e.x = (e.a - e.y * e.a.dot(e.y)).normalized() # do mindinho para o indicador
+		e.n = e.x.cross(e.y)
+	var first: bool = e.get("novo", true)
+	e.novo = false
+	if first:
+		e.tomba = 0.25
+		e.giro = PALM[s]
+	var rel: Vector3 = grip[s].pos - rest[hd]
+	var elbow: Vector3 = pos.get(lo, Vector3.ZERO) # do quadro anterior
+	var fore := Vector3.ZERO
+	var nn := Vector3.ZERO
+	var h := Basis.IDENTITY
+	for it in (14 if first else 3):
+		h = _hold(e, k, e.tomba, e.giro, cabo)
+		var w := g - h * rel
+		if it == 0 and not first or it == 1: # antebraco dentro do tronco: abre o cotovelo
+			pole += _clear((elbow + w) * 0.5, 0.17) * 6.0
+		var ik: Array = _ik(pos[up], w, r1.length(), r2.length(), pole)
+		elbow = ik[2]
+		fore = ik[1]
+		if s == "R": # alem do alcance, a espada vem com a mao
+			g = elbow + fore * r2.length() + h * rel
+		var d1: Vector3 = (elbow - pos[up]).normalized()
+		nn = d1.cross(fore)
+		nn = nn.normalized() if nn.length() > 0.02 else d1.cross(-pole).normalized()
+		bones[up] = _frame(d1, nn) * _frame(r1, rn).transposed()
+		bones[lo] = _frame(fore, nn) * _frame(r2, rn).transposed()
+		if it == (13 if first else 2):
+			break
+		var c := _strain(e, s, e.tomba, e.giro, h, bones[lo], fore)
+		if it == 1 and c < 1.2 and not first: # confortavel: uma volta por quadro basta
+			break
+		var step := 0.12 if c < 2.0 else 0.22 # punho sofrendo: a mao rola mais depressa
+		for ax in 2:
+			var a: float = [e.tomba, e.giro][ax]
+			var best := a
+			for sg: float in [-step, step]:
+				var v: float = clampf(a + sg, -0.12, 0.62) if ax == 0 else a + sg
+				var t: float = v if ax == 0 else e.tomba
+				var r: float = v if ax == 1 else e.giro
+				var hh := _hold(e, k, t, r, cabo)
+				var n := _strain(e, s, t, r, hh, bones[lo], (g - hh * rel - elbow).normalized())
+				if n < c - 0.004:
+					best = a + (v - a) * minf(1.0, (c - n) * 3.0) # perto do fundo, passos curtos
+					c = n
+			if ax == 0:
+				e.tomba = best
+			else:
+				e.giro = best
+	bones[hd] = h
+	pos[lo] = _child(lo)
+	pos[hd] = _child(hd)
+	var q := (h * (bones[lo] as Basis).transposed()).get_rotation_quaternion()
+	var tw := wrapf(2.0 * atan2(Vector3(q.x, q.y, q.z).dot(fore), q.w), -PI, PI)
+	bones["LoTw" + s] = Basis(fore, clampf(tw, -2.2, 2.2) * 0.62) * bones[lo]
+	pos["LoTw" + s] = _child("LoTw" + s)
+	var sw: Basis = bones[cl] * Basis(Quaternion(r1.normalized(), ((bones[cl] as Basis).transposed() * (pos[lo] - pos[up])).normalized()))
+	bones["UpTw" + s] = Basis(sw.get_rotation_quaternion().slerp((bones[up] as Basis).get_rotation_quaternion(), 0.5))
+	pos["UpTw" + s] = pos[up]
+	if s == "R":
+		pos["hold"] = pos[hd] + bones[hd] * rel
+	else: # o que faltou para a mao de tras chegar ao cabo, a espada anda no quadro seguinte
+		pull = (Vector3.ZERO if first else pull * 0.96) + (bones.Chest as Basis).transposed() * (pos[hd] + h * rel - g) * 0.4
+	_seat(s)
+
+
+func _fingers(delta: float) -> void:
+	for s: String in dedo:
+		var e: Dictionary = dedo[s]
+		if s == "R" and sword_drop >= 0.0:
+			e.want = 0.0
+		e.tem = e.get("want", 1.0) if delta > 0.5 else move_toward(e.tem, e.get("want", 1.0), delta * 9.0)
+		var now := Vector3(e.tomba, e.giro, e.tem)
+		if now.distance_squared_to(e.feito) < 0.0001:
+			continue
+		e.feito = now
+		var k := _corner(s)
+		var hold := smoothstep(0.0, 1.0, float(e.tem))
+		for i in 15:
+			var q: Quaternion = e.solta[i]
+			if hold > 0.0:
+				var g0: Quaternion = (e.q[k[0]][i] as Quaternion).slerp(e.q[k[1]][i], k[4])
+				var g1: Quaternion = (e.q[k[2]][i] as Quaternion).slerp(e.q[k[3]][i], k[4])
+				q = q.slerp(g0.slerp(g1, k[5]), hold)
+			skel.set_bone_pose_rotation(e.ids[i], q)
 
 
 ## A boca da manga cai para o chao, seja qual for o giro do punho: pano nao roda junto com o antebraco.

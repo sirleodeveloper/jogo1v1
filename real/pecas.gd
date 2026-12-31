@@ -200,6 +200,10 @@ static func sword(v: Dictionary) -> Array:
 	for i in P.size():
 		var part := X[i * 4 + 2]
 		C[i] = Color(X[i * 4] * 0.5 + 0.5, part * 0.5, 0.5)
+		if s.mesh == "estoque" and part < 1.5: # o cabo veio com 45 mm: afina para caber na mao (o mesmo em tools/real/maos.py)
+			var fino := 1.0 - 0.26 * smoothstep(-0.307, -0.277, P[i].y) * smoothstep(-0.022, -0.042, P[i].y)
+			P[i].x *= fino
+			P[i].z *= fino
 		if part > 1.5:
 			P[i].y = 0.02 + (P[i].y - 0.02) * (want - 0.02) / (float(e.tip) - 0.02)
 			if s.has("straight"):

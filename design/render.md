@@ -103,3 +103,9 @@ No celular de teste (Adreno 642L, Godot 4.7.2, Vulkan) as peças com o material 
 - Capim em canteiros de 5 m com caixa justa (`_beds`): fora da tela, não é desenhado. Fotos de perto viram quadrinhos (`tools/real/quadrinhos.py`, rodar depois de refazer uma foto): vazio não é desenhado, cheio sai antes do céu.
 - Raios e clarão do sol só existem com sol; ondinha de poça só onde há poça. Mudança de desempenho se confere comparando a imagem com a versão anterior: só os bonecos podem mudar.
 - Som: cada lugar tem `amb`, `foley` (pisada) e `blow` (força do vento). `audio.blow()` segue a mesma rajada que deita o capim. Celular quase não toca abaixo de 200 Hz: pisada só com grave some no aparelho.
+
+## Mãos e punhos (0.15.1)
+- `tools/real/maos.py data corpos pessoas assets/real` roda **depois** de `pessoas.py`/`mechas.py` e **antes** de `exporta.py`: abre a mão das pessoas, cria 15 ossos de dedo por mão e grava `maos.json` com a pegada de cada espada (pele contra a seção real do cabo), para vários tombos (cabo na diagonal da palma) e giros (fio contra os dedos). `exporta.py ... sem_pintura so_pessoas` refaz só as pessoas.
+- `real/rig.gd`: `_grip_arm` escolhe, a partir do quadro anterior, o tombo e o giro que menos forçam o punho (`_strain`: mindinho, polegar, palma e torção do antebraço). `_fingers` mistura as poses vizinhas; mão sem espada usa `solta`. `pull` aproxima a espada quando a mão de trás não alcança.
+- A mão de trás fica no fim do cabo (`OFF`), a da frente encosta na guarda sem atravessar. O cabo do estoque é afinado em `pecas.gd` e em `maos.py`: mudar nos dois. Espada nova: entrar em `OFF` e `GUARDA`.
+- Conferir: `tools/dev/t.sh tools/dev/maos.gd` (graus de dobra por golpe) e `dev_visual.tscn ... luta ... maos [de_cima|de_tras]` (foto de perto).

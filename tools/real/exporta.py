@@ -7,6 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cloth import sst, norms, unit
 from pessoas import GENTE
 from mechas import NOMES, BARBAS
+from maos import DEDOS
 GE, OUT = sys.argv[1:3]; BIN = bytearray(); IX = {"pessoas": {}, "pele": {}, "cabelo": {"m": {}, "f": {}}, "barba": {}, "nomes": {"cabelo": NOMES, "barba": BARBAS}}
 q = lambda a, k: (np.round(np.asarray(a, float) * k) / k).astype("<f4").tobytes()  # numeros redondos ocupam menos
 
@@ -55,11 +56,17 @@ def torce(b, P, W):
 def fio(m, k): # no cabelo: tom claro/escuro e quanto a ponta esta' solta; ossos fixos Head, Neck, Chest
     J = np.tile([0, 1, 2, 0], (len(m["P"]), 1)); return grava(m["P"], m["N"], m["UV"], np.stack([m["C"], m["S"]], 1), J, m["W"], m["F"], 0)
 IX["ossos"] = [x[0] for x in base["m"]["BONES"]]; assert IX["ossos"] == [x[0] for x in base["f"]["BONES"]]
+IX["ossos"] += [n + s for s in "LR" for n in DEDOS]  # as pessoas passam por maos.py antes daqui
+SO = "so_pessoas" in sys.argv  # cabelo e barba iguais aos que ja' estao em OUT
+if SO: VB, VX = open(OUT + "/pessoas.bin", "rb").read(), json.load(open(OUT + "/pessoas.json"))
+def copia(e): a = len(BIN); BIN.extend(VB[e[0]:e[0] + e[1]]); return [a] + e[1:]
 for i, g in GENTE.items():
     d = pickle.load(open(GE + "/pessoa_%s.pkl" % i, "rb")); J, w = quatro(torce(base[g["sx"]], d["P"], d["W"])); IX["pessoas"][i] = grava(d["P"], d["N"], d["UV"], d["C"], J, w, d["F"])
     if "sem_pintura" not in sys.argv: im = cv2.imread(GE + "/pessoa_%s.png" % i, -1); Image.fromarray(cv2.cvtColor(im, cv2.COLOR_BGRA2RGBA)).save(OUT + "/tex/pessoa_%s.bin" % i, "WEBP", quality=95, exact=True, method=4)  # exact: a cor fica mesmo onde o alfa e' zero
     IX["pele"][i] = "%02x%02x%02x" % tuple(g["pele"])
-    if "barbas" in d: IX["barba"][i] = {k: fio(v, k) for k, v in d["barbas"].items()}
-for s in "mf":
+    if SO and i in VX["barba"]: IX["barba"][i] = {k: copia(v) for k, v in VX["barba"][i].items()}
+    elif "barbas" in d: IX["barba"][i] = {k: fio(v, k) for k, v in d["barbas"].items()}
+if SO: IX["cabelo"] = {s: {k: copia(v) for k, v in VX["cabelo"][s].items()} for s in "mf"}
+for s in "" if SO else "mf":
     for k, v in pickle.load(open(GE + "/mechas_%s.pkl" % s, "rb")).items(): IX["cabelo"][s][k] = fio(v, k)
 open(OUT + "/pessoas.bin", "wb").write(BIN); json.dump(IX, open(OUT + "/pessoas.json", "w"), separators=(",", ":")); print("pessoas.bin", len(BIN) // 1024, "KB", {k: v[1] // 1024 for k, v in IX["cabelo"]["f"].items()}, IX["pessoas"]["kenji"])

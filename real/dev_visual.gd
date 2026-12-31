@@ -58,6 +58,15 @@ func _ready() -> void:
 			c.fov = 14
 			c.position = Vector3(0, 0.9, 4.2)
 			c.look_at(Vector3(0, 0.62, 0))
+		if "maos" in a: # as duas maos no cabo, de perto (lutador n%2; "costas"/"lado" mudam a vista)
+			var sw: Node3D = d.rigs[0].sword
+			var at_: Vector3 = sw.global_transform * Vector3(0, -0.05, 0)
+			c.fov = 13
+			var dir := Vector3(0.0, 0.15, 1.0)
+			if "de_cima" in a: dir = Vector3(0.2, 1.0, 0.35)
+			if "de_tras" in a: dir = Vector3(0.0, 0.15, -1.0)
+			c.position = at_ + dir.normalized() * 1.7
+			c.look_at(at_)
 		if a[3] == "espada":
 			var s: Node3D = d.rigs[0].sword
 			var m: Vector3 = s.global_transform * Vector3(0, 0.16, 0)
