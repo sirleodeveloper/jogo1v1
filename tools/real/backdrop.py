@@ -566,7 +566,7 @@ elif layer in ("fiorde_longe", "fiorde_perto"):
     hide(fir); sc.render.film_transparent = True
 elif layer in ("castelo_longe", "castelo_perto"):
     # fortaleza de fronteira: muralha e torres na colina, oliveiras, e ruina de pedra perto
-    far = layer == "castelo_longe"; haze.__defaults__ = ((.82, .74, .62), (.54, .61, .66)); kh = .0028 if far else .006; ped = skin("cantaria", "castle_brick_07" if far else "medieval_blocks_02", 3.2 if far else 2.6, kh, (.060, .072, .030), up=(.55, .95), val=1.25 if far else .95); esc = plain("vao", (.016, .014, .012), k=kh)
+    far = layer == "castelo_longe"; haze.__defaults__ = ((.82, .74, .62), (.54, .61, .66)); kh = .0028 if far else .006; ped = skin("cantaria", "castle_brick_07" if far else "medieval_blocks_02", 3.2 if far else 2.6, kh, (.060, .072, .030), up=(.55, .95), val=1.25 if far else .66); esc = plain("vao", (.016, .014, .012), k=kh)
     ol = model("tree_small_02", ((.022, .030, .014), (.17, .19, .095)), kh); ci = model("island_tree_02", ((.018, .026, .010), (.11, .135, .050)), kh)
     if far:
         hill = lambda X, Z, n=None: 11. * np.exp(-((X + 24) / 34) ** 2 - ((Z + 112) / 30) ** 2) + np.maximum(0, (-Z - 44) * .045) * (1 + .5 * np.sin(X * .026 + 1.3) + .25 * np.sin(X * .08)) - .25; hy = lambda x, z: float(hill(np.array(float(x)), np.array(float(z))))

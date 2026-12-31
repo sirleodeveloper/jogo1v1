@@ -115,7 +115,7 @@ void vertex() {
 		v_press = o.w * CUSTOM0.z;
 	}
 #endif
-	VERTEX -= NORMAL * smoothstep(tuck, tuck + 0.10, UV2.y) * 0.040;
+	VERTEX += NORMAL * smoothstep(tuck, tuck + 0.08, UV2.y) * 0.035; // a calca tem a normal para dentro
 	VERTEX.y -= smoothstep(neck, neck + 0.022, UV2.y) * 0.016;
 	v_leaf = body_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }

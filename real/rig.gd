@@ -93,7 +93,7 @@ static func outfit(k: String) -> Dictionary:
 	return {
 		"kosode": RM.cloth("linen", "4f4a42", "625b50", {"pano": true, "scale": Vector2(4, 4), "bump": 1.4, "through": 0.10, "hem": 0.55, "hem_h": 0.20}),
 		"collar": RM.cloth("linen", "8b7a5c", "75664c", {"scale": Vector2(5, 5), "bump": 1.4}),
-		"hakama": RM.cloth("linen", "39332b", "4a4338", {"pano": true, "scale": Vector2(4, 4), "bump": 1.1, "hem": 0.22, "hem_h": 0.22, "through": 0.05, "tuck": 0.60}),
+		"hakama": RM.cloth("linen", "39332b", "4a4338", {"pano": true, "scale": Vector2(4, 4), "bump": 1.1, "hem": 0.22, "hem_h": 0.22, "through": 0.05, "tuck": 0.59}),
 		"obi": RM.cloth("wool", "5a2f1d", "432418", {"scale": Vector2(6, 6)}),
 		"couro": RM.cloth("leather", "35241a", "231811", {"scale": Vector2(6, 6), "rough": 0.80, "fuzz": 0.0, "wear": 0.6}),
 		"tekko": RM.cloth("leather", "3a271a", "241810", {"scale": Vector2(5, 5), "rough": 0.80, "fuzz": 0.0, "wear": 0.6}),

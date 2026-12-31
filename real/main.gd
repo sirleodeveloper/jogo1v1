@@ -62,6 +62,8 @@ func _ready() -> void:
 			if k.ends_with("0") or k.ends_with("3"):
 				by[k.left(-1) + ("0" if k.ends_with("0") else "2")] = cfg.by[k]
 		cfg.merge({"level": [0, 1, 1, 2][clampi(int(cfg.level), 0, 3)], "by": by, "v": 6}, true)
+	if int(cfg.v) < 7: # bordas e texturas novas pesam diferente: a medida de cada lugar recomeca
+		cfg.merge({"by": {}, "v": 7}, true)
 	cfg.merge(force, true)
 	cfg.level = clampi(int(cfg.level), 0, Quality.LEVELS.size() - 1)
 	cfg.bot = clampi(int(cfg.bot), 0, Bot.LEVELS.size() - 1)

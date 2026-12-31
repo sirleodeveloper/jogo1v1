@@ -62,7 +62,7 @@ void fragment() {
 	vec3 c = mix(sky, mix(m.rgb * wood, vfar, clamp((MIST - 1.0) * 0.28, 0.0, 0.4)), m.a);
 	c = mix(c, vfar, clamp(exp(-max(0.457 - u.y, 0.0) * fog) * 0.80, 0.0, 1.0));
 	c += SUN_C * pow(s, 900.0) * 2.2 * (1.0 - COVER);
-	if (gain > 0.0 && wp.z > -9.0) {
+	if (gain > 0.0 && wp.z > -13.55) {
 		vec2 q = vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y) + vec2(g.x * 0.40, g.y * -0.95) * 3.4 / l;
 		vec4 b = textureLod(twin, q, 0.0);
 		c = mix(c, b.rgb / max(b.a, 0.01) * gain, b.a);

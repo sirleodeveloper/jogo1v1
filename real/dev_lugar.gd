@@ -1,6 +1,6 @@
 extends Node
 ## Um lugar visto do menu ou no meio de uma luta (so' para trabalhar).
-## godot --fixed-fps 60 res://real/dev_lugar.tscn -- saida.png lugar hora(0..4) nivel menu|luta quadros=60,200 [cam=x,y,z,ax,ay,az,fov] [semente=7] [golpe = fotos logo depois do primeiro ferimento] [vence = de perto em quem venceu] [fraco = o samurai costuma vencer] [tras = pelas costas] [mede] [tela=treino|config|visual:corpo]
+## godot --fixed-fps 60 res://real/dev_lugar.tscn -- saida.png lugar hora(0..4) nivel menu|luta quadros=60,200 [cam=x,y,z,ax,ay,az,fov] [semente=7] [golpe = fotos logo depois do primeiro ferimento] [vence = de perto em quem venceu] [fraco = o samurai costuma vencer] [tras = pelas costas] [mede] [semui] [tela=treino|config|visual:corpo]
 const Bot = preload("res://sim/bot.gd")
 
 
@@ -82,6 +82,9 @@ func _ready() -> void:
 				var w: Vector3 = d.rigs[m.get_meta("fim")].global_position
 				d.cam.position = w + Vector3(0.5, 1.1, 3.3 if not "tras" in a else -3.3)
 				d.cam.look_at(w + Vector3(0, 0.85, 0))
+				m.ui.visible = false
+				m.fps.visible = false
+			if "semui" in a:
 				m.ui.visible = false
 				m.fps.visible = false
 			if not cam.is_empty():
