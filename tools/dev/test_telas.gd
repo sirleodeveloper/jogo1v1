@@ -63,6 +63,10 @@ func _initialize() -> void:
 					break
 			await _wait(1)
 			_check(str(Visual.fix(m.me)) == str(m.me), "sorteio")
+	for p in ["", "treino", "config", "campanha"]:
+		m.telas.open(p)
+		await _wait(3)
+		_check(not m.duel.rigs[0].visible and not m.duel.rigs[1].visible, "menu sem bonecos: " + p)
 	for i in 200:
 		var v := Visual.rival(i % 4, i)
 		_check(str(Visual.fix(v)) == str(v), "rival %d" % i)
@@ -70,6 +74,11 @@ func _initialize() -> void:
 		m.fight()
 		await _wait(60)
 		_check(not m.home and m.duel.sim != null, "lutou")
+		for r: Node3D in m.duel.rigs: # nenhuma peca pode depender da posicao da malha (Adreno troca uma pela outra)
+			for mi: MeshInstance3D in r.skel.find_children("*", "MeshInstance3D", true, false) + r.parts.values():
+				_check(mi.global_transform.is_equal_approx(Transform3D.IDENTITY), "malha fora da origem: " + mi.name)
+			var hd: Vector3 = r.skel.global_transform * r.skel.get_bone_global_pose(r.ids.Head).origin
+			_check(hd.distance_to(r.global_transform * r.pos.Head) < 0.02, "cabeca no lugar do lutador")
 		m._pause()
 		_check(m.pausebox != null, "pausou")
 		m.menu()

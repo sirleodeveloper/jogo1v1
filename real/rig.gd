@@ -95,6 +95,8 @@ func setup(b: Dictionary) -> void:
 		grip[s] = {"pos": Vector3(g.pos[0], g.pos[1], g.pos[2]), "axis": Vector3(g.axis[0], g.axis[1], g.axis[2]).normalized()}
 	var body: Node3D = load("res://assets/real/%s.glb" % kind).instantiate()
 	add_child(body)
+	body.top_level = true # as malhas ficam na origem do mundo: ver _root()
+	body.global_transform = Transform3D.IDENTITY
 	skel = body.find_children("*", "Skeleton3D", true, false)[0]
 	for n in rest:
 		ids[n] = skel.find_bone(n)
@@ -468,6 +470,16 @@ func _pelvis(delta: float) -> float:
 func _floor(l: Vector3) -> float:
 	var w := global_transform * l
 	return Arena.height(w.x, w.z) - global_position.y
+
+
+## O lugar do lutador entra no osso da bacia, e nao na malha. No Adreno do celular (Godot 4.7.2, Vulkan) pecas com o mesmo
+## material as vezes sao desenhadas com a posicao de outra malha: a roupa de um aparecia no corpo do outro.
+## Com todas as malhas na origem, trocar uma posicao pela outra nao muda nada.
+func animate(o: Sim.Fighter, intro: float, delta: float, frac := 0.0) -> void:
+	super(o, intro, delta, frac)
+	var g := global_transform
+	skel.set_bone_pose_position(ids.Hips, g * (pos.Hips as Vector3))
+	skel.set_bone_pose_rotation(ids.Hips, (g.basis * (bones.Hips as Basis)).get_rotation_quaternion())
 
 
 func _cloth(delta: float, _live: bool) -> void:

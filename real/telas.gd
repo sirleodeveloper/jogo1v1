@@ -467,18 +467,21 @@ func scene(d: float) -> void:
 	var near := page == "visual"
 	var at := [Vector3(1.10 if near else 0.55, 0, 0), Vector3(3.05, 0, -0.1)]
 	var yaw := [turn if near else PI * 0.40, -PI * 0.40]
-	for i in 2:
+	for i in 2: # so' a personalizacao mostra alguem; nas outras telas o campo fica vazio
+		if not near:
+			duel.rigs[i].visible = false
+			continue
 		duel.sim.f[i].x = at[i].x
 		duel.rigs[i].position = at[i]
 		duel.rigs[i].rotation.y = yaw[i]
 		duel.rigs[i].animate(duel.sim.f[i], 1.0, d, 0.0)
-	duel.rigs[1].visible = not near
+	duel.rigs[1].visible = false
 	if near and tab == "espada":
 		duel.rigs[0].visible = false
 		if is_instance_valid(show_blade):
 			_place_blade()
 	else:
-		duel.rigs[0].visible = true
+		duel.rigs[0].visible = near
 	var w := _want()
 	if now.is_empty():
 		now = w.duplicate()
@@ -494,4 +497,5 @@ func scene(d: float) -> void:
 	var asp := size.x / maxf(1.0, size.y)
 	var free := (LEFT + 490.0) / maxf(1.0, size.x)
 	c.h_offset = -(free * 0.5) * 2.0 * asp * tan(deg_to_rad(c.fov) * 0.5) * now[0].distance_to(now[1]) * 1.0 if near else lerpf(c.h_offset, 0.0, k)
-	duel.arena.contact(duel.rigs)
+	if near:
+		duel.arena.contact(duel.rigs)

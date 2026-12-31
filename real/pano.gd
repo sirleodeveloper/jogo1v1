@@ -163,7 +163,7 @@ func feed(f: int, root: Transform3D, xf: Array, caps: Array, wind: Vector3, t: f
 		_vec(c + (CAPS * 2 + i) * 4, k[2], 0.0)
 		_vec(c + (CAPS * 3 + i) * 4, k[3], 0.0)
 	var m := c + CAPS * 24
-	_mat(m, root.affine_inverse())
+	_mat(m, Transform3D.IDENTITY) # a malha mora na origem do mundo (rig.gd, animate)
 	_vec(m + 16, wind, t)
 	data[m + 20] = ground
 	data[m + 22] = 1.0 if fresh[f] else 0.0

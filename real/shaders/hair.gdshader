@@ -13,7 +13,7 @@ varying float strand;
 
 void vertex() {
 	if (sway > 0.0) {
-		vec3 q = VERTEX * vec3(9.0, 5.0, 9.0);
+		vec3 q = vec3(UV.x * 9.0, UV.y * 5.0, UV.x * 7.0 + 1.0); // preso ao fio, nao ao mundo: andar nao pode tremer o cabelo
 		VERTEX += vec3(sin(real_wind * 2.6 + q.x + q.y) + 0.5, 0.1, 0.6 * sin(real_wind * 1.9 + q.z)) * 0.007 * COLOR.g * COLOR.g;
 	}
 	v_leaf = body_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);

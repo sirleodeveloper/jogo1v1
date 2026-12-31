@@ -1,18 +1,12 @@
 {
-  "6": "build",
-  "10": "numpy",
-  "31": "contact",
-  "32": "field.py",
-  "40": "Jogo realista (ramo `realista`)",
-  "42": "pelo.py",
-  "45": "cv2",
-  "48": "cloth.py",
-  "49": "duel.gd",
-  "50": "sons_corte.py",
-  "53": "json",
-  "54": "lugar.py",
-  "57": "real/arena.gd",
-  "59": "engrave.gd",
-  "60": "view/fx.gd",
-  "61": "stress.gd"
+  "8": "sys",
+  "15": "build",
+  "35": "numpy",
+  "41": "build_character.py",
+  "42": "cv2",
+  "43": "mapa.py",
+  "44": "real/arena.gd",
+  "45": "grass.gd",
+  "46": "lugares.gd",
+  "47": "test_touch.gd"
 }

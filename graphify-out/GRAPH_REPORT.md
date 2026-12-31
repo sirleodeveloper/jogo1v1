@@ -4,66 +4,70 @@
 - cluster-only mode — file stats not available
 
 ## Summary
-- 1261 nodes · 3085 edges · 51 communities (39 shown, 12 thin omitted)
+- 1266 nodes · 3098 edges · 55 communities (43 shown, 12 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 127 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1e9e3101`
+- Built from commit: `ff08e127`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - build_audio.py
-- real/main.gd
-- duel_sim.gd
+- fighter_rig.gd
+- game/main.gd
 - build
 - Um Golpe
-- game/main.gd
+- real/main.gd
+- duel_sim.gd
 - duel.gd
-- rig.gd
-- numpy
+- sys
 - Um Golpe (nome provisório)
-- build
+- rig.gd
 - snap.sh
 - t.sh
 - export.sh
 - release.sh
 - build
 - CLAUDE.md
-- arsenal.gd
-- duel_view.gd
-- math
+- view/arena.gd
+- real/arena.gd
+- _mount
 - shots.sh
 - Motor corrigido para Android
 - vistas.sh
 - template.sh
 - build_scene.py
-- fighter_rig.gd
-- tufts.py
-- view/arena.gd
-- animate
-- real/arena.gd
 - clima.gd
+- tufts.py
+- duel_view.gd
+- scenes.py
+- grass.gd
+- lugares.gd
 - boot.gd
 - lugar.py
+- build
 - corte.gd
+- numpy
 - ponte.gd
-- _water
-- flow.gd
 - cloth.py
 - Imagem realista: o que cada técnica pedida virou
 - backdrop.py
 - Jogo realista (ramo `realista`)
-- lin
-- os
-- marks.gd
-- _ground_
-- contact
-- _ready
-- dress.py
-- sons_corte.py
+- pad.gd
+- cv2
+- atualiza.gd
+- make
 - espadas.py
+- flow.gd
+- marks.gd
+- math
+- test_touch.gd
+- sons_corte.py
+- engrave.gd
+- view/fx.gd
+- nuvens
 - Glb
 
 ## God Nodes (most connected - your core abstractions)
@@ -81,10 +85,10 @@
 ## Surprising Connections (you probably didn't know these)
 - `keep()` --calls--> `store()`  [EXTRACTED]
   real/main.gd → game/save.gd
-- `disc()` --indirect_call--> `T()`  [INFERRED]
-  tools/real/field.py → tools/real/sons_chao.py
 - `tex()` --calls--> `lin()`  [INFERRED]
   tools/real/lugar.py → tools/build_scene.py
+- `disc()` --indirect_call--> `T()`  [INFERRED]
+  tools/real/field.py → tools/real/sons_chao.py
 - `_sword_part()` --calls--> `set_rows()`  [EXTRACTED]
   game/main.gd → ui/bars.gd
 - `_done()` --calls--> `encode()`  [EXTRACTED]
@@ -93,19 +97,19 @@
 ## Import Cycles
 - None detected.
 
-## Communities (51 total, 12 thin omitted)
+## Communities (55 total, 12 thin omitted)
 
 ### Community 0 - "build_audio.py"
-Cohesion: 0.19
-Nodes (26): air(), ambience(), cut(), filt(), flesh(), head(), loop(), misc() (+18 more)
+Cohesion: 0.28
+Nodes (21): air(), ambience(), cut(), filt(), flesh(), head(), loop(), misc() (+13 more)
 
-### Community 1 - "real/main.gd"
+### Community 1 - "fighter_rig.gd"
 Cohesion: 0.06
-Nodes (79): play(), _get_piece(), _init(), _json(), _ready(), _run(), _say(), _sweep() (+71 more)
+Nodes (64): load_all(), default_look(), default_sword(), fix(), migrate_look(), stats(), _ready(), _initialize() (+56 more)
 
-### Community 2 - "duel_sim.gd"
-Cohesion: 0.05
-Nodes (68): _ready(), _attack(), _choose_defense(), think(), _advance_passive(), attack_from_dir(), can_combine(), _clash() (+60 more)
+### Community 2 - "game/main.gd"
+Cohesion: 0.08
+Nodes (73): _loop(), play(), refresh(), set_ambience(), set_music(), heap(), mark(), _notification() (+65 more)
 
 ### Community 3 - "build"
 Cohesion: 0.06
@@ -115,73 +119,69 @@ Nodes (43): build(), add(), cap(), clip(), cloak(), wf(), cloth(), cost() (+35 m
 Cohesion: 0.25
 Nodes (7): Créditos, Jogar, Jogo realista (ramo `realista`), ONE HIT FINISH, Pastas, Publicar uma atualização, Testar
 
-### Community 5 - "game/main.gd"
-Cohesion: 0.08
-Nodes (72): _loop(), refresh(), set_ambience(), set_music(), heap(), mark(), _notification(), _process() (+64 more)
+### Community 5 - "real/main.gd"
+Cohesion: 0.06
+Nodes (72): _ready(), _wait(), _ready(), apply(), _beat(), _box(), _clear(), _cut() (+64 more)
 
-### Community 6 - "duel.gd"
+### Community 6 - "duel_sim.gd"
+Cohesion: 0.06
+Nodes (64): _ready(), animate(), _attack(), _choose_defense(), think(), _advance_passive(), attack_from_dir(), can_combine() (+56 more)
+
+### Community 7 - "duel.gd"
 Cohesion: 0.05
 Nodes (46): twins(), _ok(), _photo(), _photos(), _ready(), _wait(), _cpu(), _one() (+38 more)
-
-### Community 7 - "rig.gd"
-Cohesion: 0.06
-Nodes (37): _at(), _blade(), hermite(), pose(), _quats(), _s1(), _slope(), _turn() (+29 more)
-
-### Community 8 - "numpy"
-Cohesion: 0.07
-Nodes (20): bar(), blobs(), strokes(), exr(), load(), strip(), place(), raios() (+12 more)
 
 ### Community 9 - "Um Golpe (nome provisório)"
 Cohesion: 0.20
 Nodes (9): Armas e corpo, Efeitos, Estética, Fôlego, Menu e personalização (realista 0.11), Morte, ONE HIT FINISH, Personagens (v0.5.0) (+1 more)
 
-### Community 10 - "build"
-Cohesion: 0.08
-Nodes (33): _ready(), wait(), clear(), _count(), _done(), _gui_input(), _sheet(), undo() (+25 more)
+### Community 10 - "rig.gd"
+Cohesion: 0.06
+Nodes (39): _at(), _blade(), hermite(), pose(), _quats(), _s1(), _slope(), _turn() (+31 more)
 
 ### Community 15 - "build"
-Cohesion: 0.10
-Nodes (24): _air(), _blades(), build(), _dust_(), _field(), _flare(), _look_up(), _rain() (+16 more)
+Cohesion: 0.16
+Nodes (14): _air(), _back(), _bridge(), build(), _dust_(), _flare(), _ground_(), _quad() (+6 more)
 
-### Community 17 - "arsenal.gd"
-Cohesion: 0.13
-Nodes (19): load_all(), default_look(), default_sword(), fix(), migrate_look(), stats(), _ready(), _initialize() (+11 more)
-
-### Community 18 - "duel_view.gd"
+### Community 17 - "view/arena.gd"
 Cohesion: 0.14
-Nodes (25): _bleed(), _blood(), _buzz(), _camera(), _dust(), _event(), _falls(), _float() (+17 more)
+Nodes (12): build(), _dots(), _embers(), _fall(), info(), _lake(), light(), _lin() (+4 more)
 
-### Community 19 - "math"
-Cohesion: 0.08
-Nodes (22): capim(), colina(), sky(), _go(), _k(), _kd(), lirios(), menu() (+14 more)
+### Community 18 - "real/arena.gd"
+Cohesion: 0.18
+Nodes (19): brush_(), contact(), _drag(), _drops(), height(), _legs(), _relief(), ripple() (+11 more)
+
+### Community 19 - "_mount"
+Cohesion: 0.12
+Nodes (12): _kd(), menu(), sky(), _mount(), neve(), sky(), sky(), _over() (+4 more)
 
 ### Community 24 - "build_scene.py"
 Cohesion: 0.06
-Nodes (26): arch_wall(), bleed(), branch(), go(), column(), G(), grass(), kuwahara() (+18 more)
+Nodes (34): arch_wall(), bleed(), branch(), go(), column(), disc(), fbm(), fog() (+26 more)
 
-### Community 25 - "fighter_rig.gd"
+### Community 25 - "clima.gd"
 Cohesion: 0.15
-Nodes (23): add_wound(), _arm(), _child(), _clear(), clear_wounds(), ease_io(), _euler(), _feet() (+15 more)
+Nodes (14): _hour(), _look_up(), _process(), _sun_open(), _weather(), aim(), born(), draw() (+6 more)
 
 ### Community 26 - "tufts.py"
 Cohesion: 0.13
 Nodes (19): ajisai(), bed(), blade(), bloom(), chao(), cosmos(), feto(), fuki() (+11 more)
 
-### Community 27 - "view/arena.gd"
-Cohesion: 0.13
-Nodes (13): build(), _dots(), _embers(), _fall(), info(), _lake(), light(), _lin() (+5 more)
-
-### Community 28 - "animate"
-Cohesion: 0.18
-Nodes (18): animate(), _carry(), _cloth(), ease_out(), _life(), _place_hat(), _self_shade(), _spring() (+10 more)
-
-### Community 29 - "real/arena.gd"
-Cohesion: 0.24
-Nodes (15): brush_(), contact(), _drag(), _drops(), _legs(), ripple(), _snowy(), _splash() (+7 more)
-
-### Community 30 - "clima.gd"
+### Community 27 - "duel_view.gd"
 Cohesion: 0.22
-Nodes (11): _hour(), _process(), _sun_open(), _weather(), aim(), born(), go(), put() (+3 more)
+Nodes (19): _bleed(), _blood(), _buzz(), _camera(), _dust(), _event(), _falls(), _float() (+11 more)
+
+### Community 28 - "scenes.py"
+Cohesion: 0.15
+Nodes (7): capim(), colina(), sky(), _go(), _k(), lirios(), ruinas()
+
+### Community 29 - "grass.gd"
+Cohesion: 0.20
+Nodes (10): _process(), _ready(), wait(), contact(), build(), _ground(), part(), tall() (+2 more)
+
+### Community 30 - "lugares.gd"
+Cohesion: 0.19
+Nodes (10): _blades(), _field(), _tones(), _tuft(), _tufts(), grown(), atlas(), info() (+2 more)
 
 ### Community 31 - "boot.gd"
 Cohesion: 0.41
@@ -191,65 +191,85 @@ Nodes (12): _check_last_run(), _download(), _drop(), _fetch(), _json(), _pack_pa
 Cohesion: 0.09
 Nodes (18): spread(), disc(), noise(), nz(), over(), tex(), tint(), at() (+10 more)
 
-### Community 33 - "corte.gd"
+### Community 33 - "build"
+Cohesion: 0.36
+Nodes (11): setup(), _ball(), _blade(), _bow(), _box(), build(), _crescent(), _merge() (+3 more)
+
+### Community 34 - "corte.gd"
 Cohesion: 0.24
 Nodes (9): _mow(), clear(), cut(), _init(), _pack(), fill(), _put(), step() (+1 more)
 
-### Community 34 - "ponte.gd"
+### Community 35 - "numpy"
+Cohesion: 0.10
+Nodes (19): bar(), blobs(), strokes(), strip(), charts(), decimate(), place(), raios() (+11 more)
+
+### Community 36 - "ponte.gd"
 Cohesion: 0.36
 Nodes (6): build(), _planks(), _ropes(), sag(), _show(), _tube()
 
-### Community 35 - "_water"
-Cohesion: 0.29
-Nodes (4): _back(), _bridge(), _quad(), _water()
+### Community 37 - "cloth.py"
+Cohesion: 0.07
+Nodes (40): mhclo(), ao(), closest_weights(), compact(), hit(), join(), lap(), norms() (+32 more)
 
-### Community 36 - "flow.gd"
+### Community 38 - "Imagem realista: o que cada técnica pedida virou"
+Cohesion: 0.22
+Nodes (8): Atualização direta, Contato dos pés (`tools/dev/test_feet.gd`, 3 lutas), Golpes (`real/golpes.gd`), Imagem realista: o que cada técnica pedida virou, Lugares (`real/lugares.gd`), Malhas dos lutadores na origem do mundo, Pano (`real/pano.gd`, `real/shaders/pano.glsl`), Personalização (`real/visual.gd`, `real/pecas.gd`)
+
+### Community 39 - "backdrop.py"
+Cohesion: 0.10
+Nodes (18): bamboo(), bar(), beam(), fn(), haze(), model(), noise(), pillar() (+10 more)
+
+### Community 41 - "pad.gd"
+Cohesion: 0.31
+Nodes (7): clear(), _count(), _done(), _gui_input(), _sheet(), undo(), encode()
+
+### Community 42 - "cv2"
+Cohesion: 0.15
+Nodes (8): caster(), view(), image(), ground(), pack(), rgba(), skin(), tom()
+
+### Community 43 - "atualiza.gd"
+Cohesion: 0.42
+Nodes (7): _get_piece(), _init(), _json(), _ready(), _run(), _say(), _sweep()
+
+### Community 44 - "make"
+Cohesion: 0.28
+Nodes (4): reflect(), flat(), make(), _ready()
+
+### Community 45 - "espadas.py"
+Cohesion: 0.28
+Nodes (4): load(), put(), tang(), tsuba()
+
+### Community 46 - "flow.gd"
 Cohesion: 0.46
 Nodes (5): _stir(), body(), gust(), _ix(), _iz()
 
-### Community 37 - "cloth.py"
-Cohesion: 0.11
-Nodes (21): charts(), closest_weights(), compact(), decimate(), lap(), norms(), read(), resample() (+13 more)
-
-### Community 38 - "Imagem realista: o que cada técnica pedida virou"
-Cohesion: 0.25
-Nodes (7): Atualização direta, Contato dos pés (`tools/dev/test_feet.gd`, 3 lutas), Golpes (`real/golpes.gd`), Imagem realista: o que cada técnica pedida virou, Lugares (`real/lugares.gd`), Pano (`real/pano.gd`, `real/shaders/pano.glsl`), Personalização (`real/visual.gd`, `real/pecas.gd`)
-
-### Community 39 - "backdrop.py"
-Cohesion: 0.09
-Nodes (21): bamboo(), bar(), beam(), fn(), haze(), model(), noise(), pillar() (+13 more)
-
-### Community 41 - "lin"
-Cohesion: 0.33
-Nodes (8): disc(), fbm(), fog(), lin(), ray(), ridges(), sky(), stars()
-
-### Community 42 - "os"
-Cohesion: 0.12
-Nodes (3): mhclo(), caster(), image()
-
-### Community 43 - "marks.gd"
+### Community 47 - "marks.gd"
 Cohesion: 0.39
 Nodes (6): clear(), drag(), flush(), foot(), _row(), stamp()
 
-### Community 44 - "_ground_"
-Cohesion: 0.33
-Nodes (4): _ground_(), height(), _relief(), _pelvis()
+### Community 48 - "math"
+Cohesion: 0.29
+Nodes (3): put(), spruce(), stand()
 
-### Community 45 - "contact"
-Cohesion: 0.67
-Nodes (3): _process(), contact(), part()
-
-### Community 48 - "dress.py"
-Cohesion: 0.11
-Nodes (21): ao(), hit(), join(), ribbon(), ringpath(), spline(), tube(), unit() (+13 more)
+### Community 49 - "test_touch.gd"
+Cohesion: 0.48
+Nodes (5): dr(), fr(), ok(), run(), t()
 
 ### Community 50 - "sons_corte.py"
 Cohesion: 0.19
-Nodes (13): add(), bub(), filt(), grains(), hiss(), save(), T(), thump() (+5 more)
+Nodes (14): add(), add(), bub(), filt(), grains(), hiss(), save(), T() (+6 more)
 
-### Community 53 - "espadas.py"
-Cohesion: 0.12
-Nodes (4): load(), put(), tang(), tsuba()
+### Community 51 - "engrave.gd"
+Cohesion: 0.60
+Nodes (5): any(), decode(), paint(), preset(), texture()
+
+### Community 52 - "view/fx.gd"
+Cohesion: 0.47
+Nodes (4): _make(), _ready(), stain(), step()
+
+### Community 53 - "nuvens"
+Cohesion: 0.67
+Nodes (3): nuvens(), spire(), f()
 
 ## Knowledge Gaps
 - **12 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
@@ -257,17 +277,17 @@ Nodes (4): load(), put(), tang(), tsuba()
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `build()` connect `build` to `numpy`, `lugar.py`?**
-  _High betweenness centrality (0.024) - this node is a cross-community bridge._
+- **Why does `build()` connect `build` to `lugar.py`, `numpy`?**
+  _High betweenness centrality (0.028) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `build()` (e.g. with `.mesh()` and `.save()`) actually correct?**
   _`build()` has 3 INFERRED edges - model-reasoned connections that need verification._
-- **Should `real/main.gd` be split into smaller, more focused modules?**
-  _Cohesion score 0.05567765567765568 - nodes in this community are weakly interconnected._
-- **Why does `lin()` connect `lin` to `numpy`, `build_scene.py`, `lugar.py`?**
-  _High betweenness centrality (0.007) - this node is a cross-community bridge._
-- **Should `duel_sim.gd` be split into smaller, more focused modules?**
-  _Cohesion score 0.05220883534136546 - nodes in this community are weakly interconnected._
+- **Should `fighter_rig.gd` be split into smaller, more focused modules?**
+  _Cohesion score 0.057703081232493 - nodes in this community are weakly interconnected._
+- **Why does `build()` connect `ponte.gd` to `build`?**
+  _High betweenness centrality (0.006) - this node is a cross-community bridge._
+- **Should `game/main.gd` be split into smaller, more focused modules?**
+  _Cohesion score 0.07699089039083162 - nodes in this community are weakly interconnected._
+- **Why does `nuvens()` connect `nuvens` to `_mount`, `scenes.py`, `numpy`, `math`?**
+  _High betweenness centrality (0.006) - this node is a cross-community bridge._
 - **Should `build` be split into smaller, more focused modules?**
   _Cohesion score 0.05827505827505827 - nodes in this community are weakly interconnected._
-- **Should `game/main.gd` be split into smaller, more focused modules?**
-  _Cohesion score 0.07828967178560675 - nodes in this community are weakly interconnected._

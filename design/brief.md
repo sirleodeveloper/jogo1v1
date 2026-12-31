@@ -33,7 +33,7 @@ No treino há ainda campo de lírios, capim branco e abadia caída.
 
 ## Menu e personalização (realista 0.11)
 
-- **Itens:** Campanha (modo história, ainda vazio), Treino (nível do rival e mapa), Online (depois), Personalização, Configurações (gráfico Baixo, Médio ou Alto). O menu é a própria cena do campo, com o personagem do jogador de costas e o rival do outro lado.
+- **Itens:** Campanha (modo história, ainda vazio), Treino (nível do rival e mapa), Online (depois), Personalização, Configurações (gráfico Baixo, Médio ou Alto). O menu é a própria cena do campo, sem ninguém; o personagem só aparece na Personalização.
 - **Hora e clima:** sempre sorteados a cada luta. O jogador não escolhe em nenhum modo.
 - **Personalização:** homem ou mulher, roupa ou armadura, pele, cabelo, barba, chapéu ou elmo, máscara, tecidos com estampa, cores tingidas e gastas, e a espada (lâmina, comprimento, peso, guarda, cabo, acabamento). Só o tipo, o comprimento e o peso da espada e o estilo mudam a luta; o resto é aparência.
 

@@ -68,6 +68,9 @@ Para refazer: `backdrop.py` (fundos no Blender) → `fundos.py` (recortes, `fund
 - Pacote novo de cabelo ou roupa: conferir a licença na página do pacote **e** na descrição de cada peça, e anotar em `CREDITOS.md`. Os cabelos "alpha 7" (hair03) ficaram de fora: a origem era GPL de autor desconhecido.
 - Olhar: `real/dev_visual.tscn` (fotos de um visual) e `real/dev_lugar.tscn ... tela=visual:traje` (telas).
 
+## Malhas dos lutadores na origem do mundo
+No celular de teste (Adreno 642L, Godot 4.7.2, Vulkan) as peças com o material `cloth` de um lutador foram desenhadas com a posição do outro: a roupa andava no corpo errado. No PC não acontece. Por isso `real/rig.gd` deixa todas as malhas na origem e põe a posição do lutador no osso da bacia (`animate`): trocar uma posição pela outra não muda nada. Nos shaders do corpo, `VERTEX` já é o mundo. `tools/dev/test_telas.gd` confere.
+
 ## Atualização direta
 - APK atual: 0.9.2 (build 11, versionCode 11, mesma chave). `tools/slim.py` tira do pacote o que ele já tem igual (`tools/apk_base.json`), então o pacote leva só o que mudou. Por isso o aviso sai com `min_apk` 11. APK novo: refazer a base com `slim.py --base` e subir o `min_apk` em `release.sh`.
 - `boot.gd` (mora no APK) baixa em pedaços de 2 MB. Com 3 falhas seguidas ou 2 minutos, abre o jogo, e `real/atualiza.gd` continua do mesmo arquivo `user://parte_*.tmp`. A abertura grava `user://apk.json` com a versão do APK.
