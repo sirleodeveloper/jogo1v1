@@ -1,9 +1,9 @@
 {
- "build": 7,
- "name": "realista 0.7",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-7.pck",
- "sha256": "76045db25969496e3455bd728fb06c04807577f91ce0882f3c00464ace0e1016",
- "size": 82116564,
+ "build": 8,
+ "name": "realista 0.8",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-8.pck",
+ "sha256": "a0853ec49e152ae4c2dedea2d10c7fd759f9095193e9ce79dcaac5d43cafe92e",
+ "size": 97828172,
  "min_apk": 1,
- "notes": "Golpes refeitos: cada corte tem preparação, passo, contato e saída, com o corpo puxando a espada. As duas mãos nunca soltam o cabo. Hakama e mangas agora são tecido de verdade, com peso, vento e dobras."
+ "notes": "Quatro lugares novos: mata alta, cerejeiras, neve e espelho d'água. Raios de sol corrigidos e braço do ronin arrumado antes da luta."
 }
