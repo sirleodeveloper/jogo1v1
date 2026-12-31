@@ -38,7 +38,7 @@ func _ready() -> void:
 		for k in 40:
 			for i in 2:
 				d.rigs[i].position = Vector3([-0.55, 0.55][i], 0, 0)
-				d.rigs[i].rotation.y = [0.25, -0.25][i] + (PI if "costas" in a else 0.0)
+				d.rigs[i].rotation.y = ([1.35, -1.35][i] if "lado" in a else [0.25, -0.25][i]) + (PI if "costas" in a else 0.0)
 				d.rigs[i].animate(d.sim.f[i], 1.0, 1.0 / 60.0, 0.0)
 			if d.pano:
 				d.pano.run()

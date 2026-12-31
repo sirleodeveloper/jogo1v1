@@ -9,7 +9,15 @@ Quase tudo é gravação real em domínio público (CC0), cortada e misturada po
 
 A música do menu foi composta e tocada por código neste projeto, com esse tambor, um dos ventos e uma das notas graves acima.
 
-Pisadas por tipo de chão, mato, corte no capim, rajada, trovão e respingo (`step_*_`, `mato`, `corte`, `rajada`, `trovao`, `sangue`) foram feitos por código em `tools/real/sons_chao.py`, sem gravação de terceiros.
+Mato, corte no capim, rajada, trovão e respingo (`mato`, `corte`, `rajada`, `trovao`, `sangue`) foram feitos por código em `tools/real/sons_chao.py`, sem gravação de terceiros.
+
+Pisadas por terreno (`step_grama`, `step_seca`, `step_folhas`, `step_areia`, `step_pedra`, `step_neve`, `step_madeira`, `step_lama`, `step_agua`) e som de cada lugar (`amb_campo`, `amb_deserto`, `amb_savana`, `amb_fiorde`, `amb_castelo`, `amb_mata`, `amb_sakura`, `amb_neve`, `amb_garganta`, `amb_lago`) saem de `tools/real/sons_passos.py`, que corta, filtra e mistura:
+
+- Pacote Footfall Sounds, todo CC0: "Impact Sounds" de Kenney (www.kenney.nl); "Different steps on wood, stone, leaves, gravel and mud", de TinyWorlds; "Fantozzi's Footsteps (Grass/Sand & Stone)", de Fantozzi.
+- Água: gravação 197023 de Yuval no Freesound (CC0), pelo env_sounds do Minetest Game.
+- Vento: 217506, de felix.blume (CC0). Pássaros: 156826, de kvgarlic (CC0). Riacho: 333987, de gluckose (CC0). Noite de verão: "Crickets Chirping At Night", de Lisa Redfern (domínio público).
+- Ondas (só em `amb_fiorde`): "Waves", de Luftrum (https://freesound.org/people/Luftrum/sounds/48412/), licença CC BY, na edição de Porrumentzio para o aplicativo Blanket; aqui recortada, filtrada e somada ao vento.
+- Grilos, corvo, pingos e baques graves: feitos por código.
 
 Golpe no corpo (`carne`, `carnef`, `placa`, `placaf`): baque grave das gravações acima (CC0) com corte de tecido e estalo de couro feitos por código em `tools/real/sons_corte.py`.
 

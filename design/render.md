@@ -94,3 +94,12 @@ No celular de teste (Adreno 642L, Godot 4.7.2, Vulkan) as peças com o material 
 - Física do pano desligada (`pano.can()` falso): `pano_on` fica 0 e a roupa segue os ossos. Sem isso a imagem vazia vem branca e joga a roupa 1 m para o lado. Testar com `dev_lugar.tscn ... liso`.
 
 - Pacote abaixo de 100 MiB sem perder qualidade: `exporta.py` guarda pontos e índices de cabelo e barba como diferença (volta igual) e `slim.py` comprime atlas, chão, tecido e couro (`Foto.img` abre).
+
+## Corpos, mangas, desempenho e som do lugar (0.15)
+- `real/corpo.gd`: tipo de corpo e altura são medidas por osso aplicadas no encaixe da malha (`Skin`), sem custo por quadro e sem mexer na luta (`sim/` não sabe disso). Traje novo pode precisar de um fator em `MANGA`. Capuz: `HOOD` em `real/rig.gd`.
+- `tools/real/mangas.py`: roda **depois** de `gaiola.py` e põe as mangas da cota e da túnica na simulação (peças 2 e 3; a 1 fica vazia, porque 0 e 1 são tratadas como perna).
+- Pele: `skin.gdshader` abaixa o contraste ao clarear uma pintura escura; sem isso o rosto estoura em branco.
+- `world_vertex_coords` entrega `VERTEX` já no mundo. Quem usa o lugar local do ponto guarda em `UV2` (`folha.gdshader`).
+- Capim em canteiros de 5 m com caixa justa (`_beds`): fora da tela, não é desenhado. Fotos de perto viram quadrinhos (`tools/real/quadrinhos.py`, rodar depois de refazer uma foto): vazio não é desenhado, cheio sai antes do céu.
+- Raios e clarão do sol só existem com sol; ondinha de poça só onde há poça. Mudança de desempenho se confere comparando a imagem com a versão anterior: só os bonecos podem mudar.
+- Som: cada lugar tem `amb`, `foley` (pisada) e `blow` (força do vento). `audio.blow()` segue a mesma rajada que deita o capim. Celular quase não toca abaixo de 200 Hz: pisada só com grave some no aparelho.

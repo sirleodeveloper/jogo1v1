@@ -5,27 +5,28 @@ extends RefCounted
 const Arsenal = preload("res://sim/arsenal.gd")
 ## As pessoas: rosto proprio (tools/real/pessoas.py) e a figura com que cada uma chega. O jogador muda o resto.
 const GENTE := [
-	{"id": "kenji", "sx": "m", "name": "Kenji", "de": "Ronin errante do Japão", "v": {"hair": "coque", "hair_c": 0, "outfit": "kimono", "p_bottom": 1}},
-	{"id": "aiko", "sx": "f", "name": "Aiko", "de": "Guerreira de um clã do Japão", "v": {"hair": "rabo", "hair_c": 0, "outfit": "kimono", "c_top": 12, "c_bottom": 1, "c_belt": 8, "p_bottom": 0}},
-	{"id": "eirik", "sx": "m", "name": "Eirik", "de": "Veterano dos fiordes do norte", "v": {"hair": "nordico", "hair_c": 4, "beard": "longa", "outfit": "cota"}},
-	{"id": "isolda", "sx": "f", "name": "Isolda", "de": "Escudeira das ilhas do oeste", "v": {"hair": "tranca", "hair_c": 3, "outfit": "cota", "c_top": 4, "c_belt": 10}},
-	{"id": "kwame", "sx": "m", "name": "Kwame", "de": "Guarda das caravanas de ouro", "v": {"hair": "rente", "hair_c": 0, "beard": "cavanhaque", "outfit": "tunica", "c_top": 7, "c_det": 9, "c_belt": 11}},
-	{"id": "zahra", "sx": "f", "name": "Zahra", "de": "Guia das dunas do Saara", "v": {"hair": "tranca", "hair_c": 0, "outfit": "manto", "head": "turbante", "c_top": 3, "c_det": 2}},
-	{"id": "rodrigo", "sx": "m", "name": "Rodrigo", "de": "Soldado da fronteira ibérica", "v": {"hair": "espetado", "hair_c": 1, "beard": "cheia", "outfit": "gibao"}},
-	{"id": "mei", "sx": "f", "name": "Mei", "de": "Mestra de armas da China", "v": {"hair": "nuca", "hair_c": 5, "outfit": "tunica", "c_top": 2, "c_det": 7, "c_belt": 6}},
-	{"id": "tadao", "sx": "m", "name": "Tadao", "de": "Velho samurai do Japão", "v": {"hair": "coque", "hair_c": 6, "beard": "bigode", "outfit": "kimono", "c_top": 1, "c_bottom": 6, "c_belt": 8, "p_top": 7}},
-	{"id": "makena", "sx": "f", "name": "Makena", "de": "Guardiã da costa leste africana", "v": {"hair": "trancinhas", "hair_c": 0, "outfit": "manto", "c_top": 10, "c_bottom": 1, "c_det": 9}},
-	{"id": "arjun", "sx": "m", "name": "Arjun", "de": "Guerreiro dos fortes do Rajastão", "v": {"hair": "nuca", "hair_c": 0, "beard": "cheia", "outfit": "tunica", "head": "turbante", "c_top": 8, "c_det": 11, "c_belt": 11}},
-	{"id": "citlali", "sx": "f", "name": "Citlali", "de": "Filha das cidades do lago, no México", "v": {"hair": "tranca", "hair_c": 9, "outfit": "tunica", "c_top": 11, "c_det": 9, "c_belt": 1}},
-	{"id": "bayar", "sx": "m", "name": "Bayar", "de": "Cavaleiro das estepes mongóis", "v": {"hair": "tranca", "hair_c": 0, "beard": "bigode", "outfit": "gibao", "c_armor": 5, "c_top": 3}},
-	{"id": "leila", "sx": "f", "name": "Leila", "de": "Esgrimista de Granada, em Al-Andalus", "v": {"hair": "ondas", "hair_c": 1, "outfit": "tunica", "c_top": 4, "c_det": 9, "c_belt": 10}},
-	{"id": "farid", "sx": "m", "name": "Farid", "de": "Mestre de espada da Pérsia", "v": {"hair": "tras", "hair_c": 5, "beard": "cheia", "outfit": "tunica", "c_top": 13, "c_det": 7, "c_belt": 6}},
-	{"id": "astrid", "sx": "f", "name": "Astrid", "de": "Veterana das terras geladas", "v": {"hair": "coroa", "hair_c": 6, "outfit": "gibao", "c_top": 6}},
-	{"id": "manu", "sx": "m", "name": "Manu", "de": "Navegador das ilhas do Pacífico", "v": {"hair": "coque", "hair_c": 9, "outfit": "manto", "c_top": 9, "c_det": 1}},
-	{"id": "nandi", "sx": "f", "name": "Nandi", "de": "Guerreira do sul da África", "v": {"hair": "rasteira", "hair_c": 9, "outfit": "manto", "c_top": 11, "c_det": 9, "c_bottom": 10}},
+	{"id": "kenji", "sx": "m", "name": "Kenji", "de": "Ronin errante do Japão", "v": {"corpo": "atletico", "altura": "media", "hair": "coque", "hair_c": 0, "outfit": "kimono", "p_bottom": 1}},
+	{"id": "aiko", "sx": "f", "name": "Aiko", "de": "Guerreira de um clã do Japão", "v": {"corpo": "medio", "altura": "media", "hair": "rabo", "hair_c": 0, "outfit": "kimono", "c_top": 12, "c_bottom": 1, "c_belt": 8, "p_bottom": 0}},
+	{"id": "eirik", "sx": "m", "name": "Eirik", "de": "Veterano dos fiordes do norte", "v": {"corpo": "robusto", "altura": "alta", "hair": "nordico", "hair_c": 4, "beard": "longa", "outfit": "cota"}},
+	{"id": "isolda", "sx": "f", "name": "Isolda", "de": "Escudeira das ilhas do oeste", "v": {"corpo": "atletico", "altura": "alta", "hair": "tranca", "hair_c": 3, "outfit": "cota", "c_top": 4, "c_belt": 10}},
+	{"id": "kwame", "sx": "m", "name": "Kwame", "de": "Guarda das caravanas de ouro", "v": {"corpo": "forte", "altura": "alta", "hair": "rente", "hair_c": 0, "beard": "cavanhaque", "outfit": "tunica", "c_top": 7, "c_det": 9, "c_belt": 11}},
+	{"id": "zahra", "sx": "f", "name": "Zahra", "de": "Guia das dunas do Saara", "v": {"corpo": "magro", "altura": "media", "hair": "tranca", "hair_c": 0, "outfit": "manto", "head": "turbante", "c_top": 3, "c_det": 2}},
+	{"id": "rodrigo", "sx": "m", "name": "Rodrigo", "de": "Soldado da fronteira ibérica", "v": {"corpo": "medio", "altura": "media", "hair": "espetado", "hair_c": 1, "beard": "cheia", "outfit": "gibao"}},
+	{"id": "mei", "sx": "f", "name": "Mei", "de": "Mestra de armas da China", "v": {"corpo": "magro", "altura": "baixa", "hair": "nuca", "hair_c": 5, "outfit": "tunica", "c_top": 2, "c_det": 7, "c_belt": 6}},
+	{"id": "tadao", "sx": "m", "name": "Tadao", "de": "Velho samurai do Japão", "v": {"corpo": "robusto", "altura": "baixa", "hair": "coque", "hair_c": 6, "beard": "bigode", "outfit": "kimono", "c_top": 1, "c_bottom": 6, "c_belt": 8, "p_top": 7}},
+	{"id": "makena", "sx": "f", "name": "Makena", "de": "Guardiã da costa leste africana", "v": {"corpo": "atletico", "altura": "alta", "hair": "trancinhas", "hair_c": 0, "outfit": "manto", "c_top": 10, "c_bottom": 1, "c_det": 9}},
+	{"id": "arjun", "sx": "m", "name": "Arjun", "de": "Guerreiro dos fortes do Rajastão", "v": {"corpo": "forte", "altura": "media", "hair": "nuca", "hair_c": 0, "beard": "cheia", "outfit": "tunica", "head": "turbante", "c_top": 8, "c_det": 11, "c_belt": 11}},
+	{"id": "citlali", "sx": "f", "name": "Citlali", "de": "Filha das cidades do lago, no México", "v": {"corpo": "medio", "altura": "baixa", "hair": "tranca", "hair_c": 9, "outfit": "tunica", "c_top": 11, "c_det": 9, "c_belt": 1}},
+	{"id": "bayar", "sx": "m", "name": "Bayar", "de": "Cavaleiro das estepes mongóis", "v": {"corpo": "robusto", "altura": "media", "hair": "tranca", "hair_c": 0, "beard": "bigode", "outfit": "gibao", "c_armor": 5, "c_top": 3}},
+	{"id": "leila", "sx": "f", "name": "Leila", "de": "Esgrimista de Granada, em Al-Andalus", "v": {"corpo": "medio", "altura": "media", "hair": "ondas", "hair_c": 1, "outfit": "tunica", "c_top": 4, "c_det": 9, "c_belt": 10}},
+	{"id": "farid", "sx": "m", "name": "Farid", "de": "Mestre de espada da Pérsia", "v": {"corpo": "magro", "altura": "alta", "hair": "tras", "hair_c": 5, "beard": "cheia", "outfit": "tunica", "c_top": 13, "c_det": 7, "c_belt": 6}},
+	{"id": "astrid", "sx": "f", "name": "Astrid", "de": "Veterana das terras geladas", "v": {"corpo": "forte", "altura": "alta", "hair": "coroa", "hair_c": 6, "outfit": "gibao", "c_top": 6}},
+	{"id": "manu", "sx": "m", "name": "Manu", "de": "Navegador das ilhas do Pacífico", "v": {"corpo": "forte", "altura": "media", "hair": "coque", "hair_c": 9, "outfit": "manto", "c_top": 9, "c_det": 1}},
+	{"id": "nandi", "sx": "f", "name": "Nandi", "de": "Guerreira do sul da África", "v": {"corpo": "robusto", "altura": "media", "hair": "rasteira", "hair_c": 9, "outfit": "manto", "c_top": 11, "c_det": 9, "c_bottom": 10}},
 ]
 ## Cor da pele: qualquer pessoa pode ter qualquer uma. 0 = a cor com que ela foi pintada.
-const SKIN := ["", "ecc9b5", "eac0a6", "e0ac8a", "d8a98e", "cf9c72", "c18d5f", "b38058", "a06e4a", "8d5d3f", "795036", "66422e", "523527", "40291f", "302019"]
+const SKIN := ["", "dcae98", "d9a78a", "d49f80", "cf9a7a", "c9946c", "c18d5f", "b38058", "a06e4a", "8d5d3f", "795036", "66422e", "523527", "40291f", "302019"]
+const Corpo = preload("res://real/corpo.gd")
 const OUTFIT := [["kimono", "Quimono e hakama"], ["cota", "Cota de malha"], ["gibao", "Gibão de couro"], ["tunica", "Túnica longa"], ["manto", "Manto do deserto"]]
 const HAIR_C := ["2a2320", "3d332c", "59402e", "6e3b26", "8a6a42", "77726c", "bdb8b0", "a8895a", "84452c", "151213"]
 const HEAD := [["", "Nada"], ["palha", "Chapéu de palha"], ["nasal", "Elmo de ferro"], ["turbante", "Turbante"], ["capuz", "Capuz de lã"], ["faixa", "Faixa na testa"]]
@@ -87,7 +88,7 @@ static func beards() -> Array:
 
 ## Uma pessoa do jeito que ela chega ao jogo.
 static func base(id := "kenji") -> Dictionary:
-	var v := {"quem": "kenji", "outfit": "kimono", "skin_c": 0, "hair": "", "hair_c": 0, "beard": "", "head": "", "face": "", "c_top": 0, "c_bottom": 0, "c_belt": 0, "c_armor": 0, "c_det": 0, "p_top": 0, "p_bottom": 0,
+	var v := {"quem": "kenji", "corpo": "medio", "altura": "media", "outfit": "kimono", "skin_c": 0, "hair": "", "hair_c": 0, "beard": "", "head": "", "face": "", "c_top": 0, "c_bottom": 0, "c_belt": 0, "c_armor": 0, "c_det": 0, "p_top": 0, "p_bottom": 0,
 		"model": 0, "length": 2, "weight": 2, "tsuba": "", "metal": 0, "wrap": 0, "finish": 0}
 	v.quem = id
 	v.quem = who(v).id
@@ -116,7 +117,7 @@ static func fix(d: Variant) -> Dictionary:
 		v.merge({"outfit": "kimono", "c_belt": 0, "p_top": 0, "p_bottom": 0}, true)
 	for k: String in TAKE:
 		v[k] = clampi(v[k], 0, TAKE[k] - 1)
-	for k: Array in [["outfit", OUTFIT], ["hair", hairs()], ["beard", beards()], ["head", HEAD], ["face", FACE], ["tsuba", TSUBA]]:
+	for k: Array in [["corpo", Corpo.TIPOS], ["altura", Corpo.ALTURAS], ["outfit", OUTFIT], ["hair", hairs()], ["beard", beards()], ["head", HEAD], ["face", FACE], ["tsuba", TSUBA]]:
 		if not k[1].any(func(o: Array) -> bool: return o[0] == v[k[0]]):
 			v[k[0]] = k[1][0][0]
 	if sex(v) == "f":
@@ -159,6 +160,10 @@ static func rival(_level: int, sd: int, quem := "") -> Dictionary:
 		v.hair = pick.call({"kenji": ["coque", "nuca", "espetado", "longo"], "tadao": ["coque", "tras", "rente"], "eirik": ["nordico", "longo", "tranca", "tras"], "rodrigo": ["espetado", "tras", "longo"], "kwame": ["rente", "rasteira", "crespo"],
 			"aiko": ["rabo", "nuca", "chanel", "longo"], "mei": ["nuca", "coque", "tranca"], "isolda": ["tranca", "longo", "rabo", "chanel"], "zahra": ["tranca", "longo", "crespo"], "makena": ["trancinhas", "rasteira", "crespo", "rente"],
 			"arjun": ["nuca", "longo", "tras"], "citlali": ["tranca", "longo", "rasteira"], "bayar": ["tranca", "rente", "nuca"], "leila": ["ondas", "longo", "tranca"], "farid": ["tras", "ondas", "rente"], "astrid": ["coroa", "nordico", "tranca"], "manu": ["coque", "ondas", "crespo"], "nandi": ["rasteira", "rente", "crespo", "trancinhas"]}[v.quem])
+	if r.randf() < 0.45:
+		v.corpo = pick.call(Corpo.TIPOS)[0]
+	if r.randf() < 0.35:
+		v.altura = pick.call(Corpo.ALTURAS)[0]
 	if r.randf() < 0.5:
 		v.skin_c = r.randi() % SKIN.size()
 	if not fem and r.randf() < 0.4:

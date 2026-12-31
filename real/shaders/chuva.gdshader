@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_mix, cull_disabled, fog_disabled, shadows_disabled, depth_draw_never;
+render_mode unshaded, blend_mix, cull_disabled, fog_disabled, shadows_disabled, depth_draw_never, world_vertex_coords;
 // Chuva num desenho so'. VERTEX = sorte 0..1, UV = canto, UV2.y = sorte.
 // UV2.x: 0 fio que cai, 1 respingo no chao, 2 respingo no corpo, 3 goteira da roupa, 4 gota perto da lente, 5 nevoa de respingo rente ao chao.
 #include "res://real/shaders/luz.gdshaderinc"
@@ -80,7 +80,7 @@ void vertex() {
 	vec4 air = haze(w, cam);
 	// a gota e' uma lente: mostra o ceu claro de cabeca para baixo, nunca um branco proprio
 	tint = vec4(mix(SKY_C * 0.55 + real_hor.rgb * 0.62, air.rgb, air.a * 0.6) * (1.0 + bolt * 0.8), a);
-	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
+	VERTEX = w; // world_vertex_coords: sem inverter matriz por ponto
 }
 void fragment() {
 	vec2 q = UV * 2.0 - 1.0;

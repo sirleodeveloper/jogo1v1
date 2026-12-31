@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_mix, cull_disabled, fog_disabled, shadows_disabled, depth_draw_never;
+render_mode unshaded, blend_mix, cull_disabled, fog_disabled, shadows_disabled, depth_draw_never, world_vertex_coords;
 // VERTEX = lugar sorteado 0..1; UV = canto; UV2.x = 1 poeira rasteira, 0 grao suspenso; UV2.y = sorte.
 #include "res://real/shaders/luz.gdshaderinc"
 uniform sampler2D copa : repeat_enable, filter_linear;
@@ -28,7 +28,7 @@ void vertex() {
 	// a poeira so' levanta quando a rajada passa
 	float a = low ? 0.17 * smoothstep(0.72, 1.0, g + 0.18 * sin(real_wind * 0.7 + own * 30.0)) : 0.45 * lit * smoothstep(-0.2, 0.7, sin(real_wind * 1.3 + own * 50.0));
 	tint = vec4(c, a * edge);
-	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
+	VERTEX = w; // world_vertex_coords: sem inverter matriz por ponto
 	if (tint.a < 0.004) VERTEX = vec3(0.0, -50.0, 0.0);
 }
 void fragment() {

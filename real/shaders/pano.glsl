@@ -119,12 +119,12 @@ void main() {
 		vec3 own = (goal - aim(f, id, max(0.0, k.f - 0.34))) / max(k.h * 1.333, 1e-4) * step(0.3, k.f);
 		vec3 loose = s - own * 0.5;
 		float sp = length(loose);
-		s = own * 0.5 + loose * min(1.0, 2.6 / max(sp, 1e-4));
+		s = own * 0.5 + loose * min(1.0, 3.4 / max(sp, 1e-4));
 		vec3 y = x + s * k.h;
 		// o corte da roupa puxa de volta por TEMPO, nunca por passo: na camera lenta os passos sao curtos e o pano endurecia.
 		// Em cima ele acompanha o corpo; na barra manda o peso.
 		float down = float(v) / float(H - 1);
-		float hold = patch_ < 2 ? mix(4.0, 0.45, smoothstep(0.10, 0.75, down)) : mix(8.0, 0.35, smoothstep(0.05, 0.60, down));
+		float hold = patch_ < 2 ? mix(3.0, 0.22, smoothstep(0.08, 0.65, down)) : mix(6.0, 0.25, smoothstep(0.05, 0.60, down));
 		y += (goal - y) * (1.0 - exp(-hold * k.h));
 		vel[id] = vec4(x, 0.0);
 		pa[id] = vec4(mix(y, goal, pin), 0.0);
@@ -209,7 +209,7 @@ void main() {
 		vec3 x = pa[id].xyz;
 		vec3 s = (x - vel[id].xyz) / k.h;
 		if (any(isnan(s)) || any(isinf(s))) { s = vec3(0.0); pa[id] = aims[id]; }
-		vel[id] = vec4(s * exp(-2.4 * k.h), 0.0);
+		vel[id] = vec4(s * exp(-1.6 * k.h), 0.0);
 		return;
 	}
 

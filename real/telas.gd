@@ -249,10 +249,12 @@ func _look() -> void:
 	panel.add_theme_constant_override("separation", 4)
 	v.add_child(panel)
 	var r := F.word("SORTEAR", _tap(func() -> void:
-		var old: String = main.me.outfit
+		var old: String = main.me.outfit + main.me.corpo + main.me.altura
 		var n: Dictionary = Visual.rival(1, randi(), main.me.quem)
-		var keep := {"corpo": ["skin_c", "hair", "hair_c", "beard"], "traje": ["outfit", "head", "face"], "cores": ["c_top", "c_bottom", "c_belt", "c_armor", "c_det", "p_top", "p_bottom"], "espada": SWORD}
+		var keep := {"corpo": ["corpo", "altura", "skin_c", "hair", "hair_c", "beard"], "traje": ["outfit", "head", "face"], "cores": ["c_top", "c_bottom", "c_belt", "c_armor", "c_det", "p_top", "p_bottom"], "espada": SWORD}
 		if tab == "corpo": # todos os cabelos, nao so' os de costume
+			n.corpo = Visual.Corpo.TIPOS.pick_random()[0]
+			n.altura = Visual.Corpo.ALTURAS.pick_random()[0]
 			n.hair = Visual.hairs().pick_random()[0]
 			n.skin_c = randi() % Visual.SKIN.size()
 			n.hair_c = randi() % Visual.HAIR_C.size()
@@ -263,7 +265,7 @@ func _look() -> void:
 		for k: String in keep[tab]:
 			main.me[k] = n[k]
 		main.keep()
-		stale = old != main.me.outfit
+		stale = old != main.me.outfit + main.me.corpo + main.me.altura
 		_fill()
 		if not stale:
 			_dress()), 18, 52, F.DIM)
@@ -289,6 +291,8 @@ func _fill() -> void:
 		"corpo":
 			_pick("Pessoa", "quem", Visual.GENTE.map(func(g: Dictionary) -> Array: return [g.id, g.name]), true)
 			panel.add_child(F.label(Visual.who(m).de, 17, F.DIM))
+			_pick("Corpo", "corpo", Visual.Corpo.TIPOS, true)
+			_pick("Altura", "altura", Visual.Corpo.ALTURAS, true)
 			var tons := Visual.SKIN.duplicate()
 			tons[0] = str(Visual.pessoas().pele[m.quem])
 			_dye("Pele", "skin_c", tons)

@@ -19,6 +19,18 @@ static func tex(at: String) -> Texture2D:
 	return t
 
 
+## Arquivo de numeros: na atualizacao ele vem comprimido (nome + .br: 4 bytes de tamanho e o resto em brotli) e abre identico.
+static func bytes(at: String) -> PackedByteArray:
+	if not FileAccess.file_exists(at + ".br"):
+		return FileAccess.get_file_as_bytes(at)
+	var b := FileAccess.get_file_as_bytes(at + ".br")
+	return b.slice(4).decompress(b.decode_u32(0), FileAccess.COMPRESSION_BROTLI)
+
+
+static func has(at: String) -> bool:
+	return FileAccess.file_exists(at) or FileAccess.file_exists(at + ".br")
+
+
 ## Imagem de video: na atualizacao ela pode vir comprimida (tools/slim.py), com os mesmos pontos.
 static func img(at: String) -> Texture2D:
 	var z := at.trim_suffix(".png") + ".astc.bin"

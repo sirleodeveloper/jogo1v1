@@ -17,7 +17,13 @@ void fragment() {
 	vec4 t = texture(tex, UV);
 	float la = dot(skin_a, vec3(0.3, 0.6, 0.1));
 	float k = smoothstep(0.10, 0.60, dot(t.rgb, vec3(0.3, 0.6, 0.1)) / la) * (1.0 - COLOR.g); k = max(k, t.a); // sobrancelha, contorno e olho ficam como sao
-	t.rgb *= mix(vec3(1.0), skin_b / skin_a, k);
+	// pele escura e' pintada com muito mais contraste que a clara: ao clarear, o contraste cai junto, senao os brilhos estouram
+	float lift = min(1.0, pow(la / max(dot(skin_b, vec3(0.3, 0.6, 0.1)), 0.01), 0.27));
+	vec3 rel = max(t.rgb / skin_a, vec3(0.001));
+	rel = mix(rel, vec3(dot(rel, vec3(0.3, 0.6, 0.1))), 1.0 - lift); // o tom vem da cor escolhida, nao do brilho azulado da pintura escura
+	rel = pow(rel, vec3(lift));
+	rel = min(rel, vec3(1.0) + (rel - 1.0) * lift) * mix(0.86, 1.0, lift);
+	t.rgb = mix(t.rgb, skin_b * rel, k);
 	vec3 c = mix(t.rgb, scalp_c * 0.55, t.a * scalp);
 	vec3 b = texture(brush, p.xy * 1.7 + p.zz).rgb;
 	vec3 b2 = texture(brush, p.xy * 6.3 + p.zz * 3.0).rgb;

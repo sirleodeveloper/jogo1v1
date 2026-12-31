@@ -2,6 +2,7 @@ extends Node
 ## Pano dos dois lutadores, simulado na placa de video (Vulkan). Sem ela, fica a mola dos ossos.
 ## Cada lutador entrega ossos e capsulas do corpo por quadro; a saida sao duas texturas lidas pelo material do pano.
 
+const Foto = preload("res://real/foto.gd")
 const W := 40
 const H := 20
 const BONES := 48
@@ -58,7 +59,7 @@ func _notification(w: int) -> void:
 		pardon()
 
 
-func setup(kinds: Array) -> void:
+func setup(kinds: Array, corpos := []) -> void:
 	if proof < 0 and not OS.has_feature("editor"):
 		var n0 := _falls() + 1
 		var f0 := FileAccess.open(mark(), FileAccess.WRITE)
@@ -70,22 +71,50 @@ func setup(kinds: Array) -> void:
 	var rest := PackedByteArray()
 	for f in 2:
 		var at := "res://assets/real/%s.pano.bin" % kinds[f]
-		if not FileAccess.file_exists(at): # roupa justa: nada a simular
+		if not Foto.has(at): # roupa justa: nada a simular
 			rest.resize((f + 1) * PER * 96)
 			bones[f] = PackedStringArray()
 			data[f * BODY + BODY - 3] = 0.0
 			continue
-		var b := FileAccess.get_file_as_bytes(at)
+		var b := Foto.bytes(at)
 		var n := b.decode_s32(8)
 		var pts := n * W * H
-		rest.append_array(b.slice(16, 16 + pts * 96))
-		rest.resize((f + 1) * PER * 96)
 		bones[f] = b.slice(16 + pts * 96).get_string_from_utf8().split(",")
+		var pr := b.slice(16, 16 + pts * 96)
+		if corpos.size() > f:
+			pr = _tailor(pr.to_float32_array(), bones[f], corpos[f]).to_byte_array()
+		rest.append_array(pr)
+		rest.resize((f + 1) * PER * 96)
 		data[f * BODY + BODY - 3] = n
 	var src: RDShaderFile = load("res://real/shaders/pano.glsl")
 	ok = src != null and src.get_spirv() != null and src.get_spirv().compile_error_compute == ""
 	if ok:
 		RenderingServer.call_on_render_thread(_make.bind(src, rest))
+
+
+## A gaiola foi feita no molde: cada ponto vai para o lugar dele neste corpo.
+static func _tailor(a: PackedFloat32Array, names: PackedStringArray, c: RefCounted) -> PackedFloat32Array:
+	var at := []
+	for n in names:
+		at.append([c.joint.get(n, c.loose.get(n)), c.lin[n], c.old[n]])
+	for i in a.size() / 24:
+		var o := i * 24
+		var p := Vector3(a[o], a[o + 1], a[o + 2])
+		var q := Vector3.ZERO
+		var s := 0.0
+		for j in 4:
+			var w := a[o + 8 + j]
+			if w > 0.001:
+				var k: Array = at[int(a[o + 4 + j])]
+				q += ((k[0] as Vector3) + (k[1] as Basis) * (p - (k[2] as Vector3))) * w
+				s += w
+		if s > 0.0:
+			q /= s
+			a[o] = q.x
+			a[o + 1] = q.y
+			a[o + 2] = q.z
+			a[o + 12] *= 1.03 # queda ate' o cos: um pouco de folga para a perna mais comprida
+	return a
 
 
 func _make(src: RDShaderFile, rest: PackedByteArray) -> void:

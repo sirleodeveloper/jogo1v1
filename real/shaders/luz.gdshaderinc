@@ -71,6 +71,7 @@ float leaves_at(sampler2D t, vec2 u) {
 float leaves(sampler2D t, vec3 w) { return leaves_at(t, leaf_uv(w)); }
 // nuvens que atravessam o campo, longe da luta
 float cloud(sampler2D b, vec2 xz) {
+	if (xz.y > -3.0 || COVER > 0.999) return 1.0; // perto da luta ou com o ceu fechado nao muda nada: nem le a imagem
 	float n = textureLod(b, xz * 0.014 + vec2(real_wind * 0.005, real_wind * 0.0012), 3.0).r;
 	return mix(1.0, mix(0.22, 1.0, smoothstep(0.40, 0.58, n) * (1.0 - COVER) + COVER), smoothstep(-3.0, -7.0, xz.y));
 }

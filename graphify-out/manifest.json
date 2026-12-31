@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "version.json": {
-    "mtime": 1798744487.719716,
-    "seen": 1798750187.1423583,
-    "ast_hash": "9cd282ccc9ea455a66d3799e60c68909",
+    "mtime": 1798750326.5295222,
+    "seen": 1798753266.700795,
+    "ast_hash": "33ac44e1b4a393955ee73a00bb3cf474",
     "semantic_hash": ""
   },
   "README.md": {
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "updates/version.json": {
-    "mtime": 1798744601.402008,
-    "seen": 1798750187.1423557,
-    "ast_hash": "c70579d8e1dd4ec3f8d023312bae12a0",
+    "mtime": 1798750539.0271776,
+    "seen": 1798753266.7007933,
+    "ast_hash": "a4ab5d701817c48251741a68e97020ea",
     "semantic_hash": ""
   },
   "tools/dev/shots.sh": {
@@ -204,8 +204,8 @@
     "semantic_hash": ""
   },
   "tools/real/recorte.py": {
-    "mtime": 1798707792.7774756,
-    "seen": 1798709031.783393,
+    "mtime": 1798753789.7665017,
+    "seen": 1798753792.1992946,
     "ast_hash": "59e0eb54166a768847716fb1627db691",
     "semantic_hash": ""
   },
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "design/render.md": {
-    "mtime": 1798749510.4842317,
-    "seen": 1798750187.1423726,
-    "ast_hash": "305eb4fd2a3a5cbd4513026793776236",
+    "mtime": 1798753789.7776659,
+    "seen": 1798753792.1993403,
+    "ast_hash": "fb30832dab3bfdbdb4f77516df08cba1",
     "semantic_hash": ""
   },
   "tools/real/gaiola.py": {
@@ -294,9 +294,9 @@
     "semantic_hash": ""
   },
   "tools/slim.py": {
-    "mtime": 1798749957.0748909,
-    "seen": 1798750187.1423523,
-    "ast_hash": "e0d95b7e9b85b34b051beba94f5d9c20",
+    "mtime": 1798753514.1069589,
+    "seen": 1798753773.1430159,
+    "ast_hash": "5e8f049fd6ce10af1643d9c9c2552110",
     "semantic_hash": ""
   },
   "tools/real/sons_chao.py": {
@@ -375,6 +375,24 @@
     "mtime": 1798747977.4254396,
     "seen": 1798750187.1423163,
     "ast_hash": "a7f319559a5df4a1ba0b8714a0d3a116",
+    "semantic_hash": ""
+  },
+  "tools/real/mangas.py": {
+    "mtime": 1798753149.9058528,
+    "seen": 1798753266.7007632,
+    "ast_hash": "70ebefc782f9777c45a9a61ce0964bf4",
+    "semantic_hash": ""
+  },
+  "tools/real/sons_passos.py": {
+    "mtime": 1798752939.3802743,
+    "seen": 1798753266.7007787,
+    "ast_hash": "8be64cc4302604a4a9b1ed36f4336ba6",
+    "semantic_hash": ""
+  },
+  "tools/real/quadrinhos.py": {
+    "mtime": 1798753789.7756808,
+    "seen": 1798753792.199289,
+    "ast_hash": "c199887b22524f60b3868af2330df407",
     "semantic_hash": ""
   }
 }

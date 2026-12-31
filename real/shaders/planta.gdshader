@@ -1,8 +1,8 @@
 shader_type spatial;
 #ifdef LIT
-render_mode cull_disabled, alpha_to_coverage, fog_disabled, ambient_light_disabled, specular_disabled;
+render_mode cull_disabled, alpha_to_coverage, fog_disabled, ambient_light_disabled, specular_disabled, world_vertex_coords;
 #else
-render_mode unshaded, cull_disabled, alpha_to_coverage, fog_disabled, shadows_disabled;
+render_mode unshaded, cull_disabled, alpha_to_coverage, fog_disabled, shadows_disabled, world_vertex_coords;
 #endif
 // Plantas ja' iluminadas por tracado de raios: uma foto so' com o sol, outra so' com o ceu, misturadas aqui.
 // Longe: conta simples por ponto. NEAR: tambem abre caminho para os lutadores. LIT: recebe a sombra deles.
@@ -42,6 +42,7 @@ void vertex() {
 	UV = vec2(mix(tr.x, tr.y, UV.x), 1.0 - row * tops[ki]);
 	VERTEX.x = UV.x - 0.5;
 	VERTEX.y = 1.0 - UV.y;
+	VERTEX.z = 0.0; // world_vertex_coords entrega o ponto ja' no mundo: aqui ele e' refeito do zero
 	float up = 1.0 - UV.y;
 	float sx = VERTEX.x;
 	bool tallk = kind < 7.5;
@@ -65,7 +66,7 @@ void vertex() {
 	d = mix(d, d * 0.35 + vec2(cos(an), sin(an) * 0.6 + 0.15) * 1.05, lay);
 #endif
 	w += lean(d, up, size);
-	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
+	VERTEX = w; // world_vertex_coords: sem inverter matriz por ponto
 	v_up = up;
 	v_high = up * size - 0.07;
 	// luz: o capim da frente cobre o sol da base; a rajada vira as folhas e muda o brilho
@@ -74,7 +75,7 @@ void vertex() {
 	float sun = mix(gd.b * 0.8, 1.0, top) * cloud(brush, at.xz) * mix(0.74, 1.36, g * g * (3.0 - 2.0 * g));
 #ifndef LITE
 	float near_z = smoothstep(-7.0, -4.0, at.z);
-	sun *= mix(1.0, leaves(copa, w), near_z);
+	if (near_z > 0.0) sun *= mix(1.0, leaves(copa, w), near_z);
 #endif
 	float n1 = textureLod(brush, at.xz * 0.045, 2.0).g;
 	float tn = clamp(INSTANCE_CUSTOM.y * 0.75 + smoothstep(0.35, 0.65, n1) * 0.45 - 0.10, 0.0, 1.0);
@@ -86,7 +87,7 @@ void vertex() {
 	v_sky = tone * (SKY_C * 0.95 + GLOW_C * 0.22) * mix(gd.a * 0.85, 1.0, top) * 1.25;
 	v_air = haze(w, CAMERA_POSITION_WORLD);
 #ifdef LIT
-	NORMAL = normalize((inverse(MODEL_MATRIX) * vec4(0.0, 0.8, 0.6, 0.0)).xyz);
+	NORMAL = vec3(0.0, 0.8, 0.6);
 #endif
 }
 

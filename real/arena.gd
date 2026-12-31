@@ -21,6 +21,8 @@ var env := Environment.new()
 var flow := Flow.new()
 var air: ShaderMaterial
 var flare: ShaderMaterial
+var _glare: MeshInstance3D
+var _beams: MeshInstance3D ## raios no ar: com o ceu fechado nao existem, entao nem vao para o video
 var ground: ShaderMaterial
 var soil: Marks
 var leaves: Leaves
@@ -35,6 +37,7 @@ var lift := 0.0 ## altura da neve
 var lake: ShaderMaterial
 var bridge: Ponte
 var sound := Callable() ## quem toca o som (duel.gd)
+var air_force := 0.0 ## quanto se ouve do vento agora
 var foley := "step" ## som da pisada daqui
 var lush := false ## tem planta por dentro da luta
 var rain: ShaderMaterial
@@ -76,7 +79,7 @@ func build(id: String) -> void:
 			_h = PackedFloat32Array()
 			_h.resize(HW * HH)
 		else:
-			_h = FileAccess.get_file_as_bytes(Lugares.path("terreno.bin")).to_float32_array()
+			_h = Foto.bytes(Lugares.path("terreno.bin")).to_float32_array()
 	soil = Marks.new(q.marks)
 	Quality.wind()
 	now = Lugares.tint(Clima.state())
@@ -91,7 +94,7 @@ func build(id: String) -> void:
 	else:
 		_ground_()
 		_field(q)
-		if FileAccess.file_exists(Lugares.path("folhas.bin")):
+		if Foto.has(Lugares.path("folhas.bin")):
 			_blades(q)
 	if q.air:
 		_air()
@@ -129,6 +132,8 @@ func _hour() -> void:
 	Clima.put(now, veil)
 	var c: Vector3 = now.sun
 	var e := maxf(c.x, maxf(c.y, c.z))
+	if _beams:
+		_beams.visible = now.rays > 0.001
 	sun.look_at_from_position(Clima.aim(now.el, now.az) * 10.0, Vector3.ZERO)
 	sun.light_color = Color(c.x / e, c.y / e, c.z / e).linear_to_srgb()
 	sun.light_energy = e * (1.0 - 0.42 * veil * (1.0 - float(now.cover)))
@@ -216,10 +221,31 @@ func _back() -> void:
 		var u := Rect2(c.rect[0], c.rect[1], c.rect[2] - c.rect[0], c.rect[3] - c.rect[1])
 		var w: float = (RECT[1] - RECT[0]) * k
 		var h: float = (RECT[2] - RECT[3]) * k
-		var mi := _quad(Vector2(u.size.x * w, u.size.y * h), Vector3(RECT[0] * k + (u.position.x + u.size.x * 0.5) * w, CAM.y + RECT[2] * k - (u.position.y + u.size.y * 0.5) * h, z),
-			RM.make("layer", {"tex": Foto.tex(c.tex), "tree": Vector2(2, 3) if me.has("water") else Vector2(c.tree[0], c.tree[1]), "root": c.root, "stiff": 0.3 if lift > 0.0 else me.get("stiff", 1.0)}), -5)
+		var at := Vector3(RECT[0] * k + (u.position.x + u.size.x * 0.5) * w, CAM.y + RECT[2] * k - (u.position.y + u.size.y * 0.5) * h, z)
+		var par := {"tex": Foto.tex(c.tex), "tree": Vector2(2, 3) if me.has("water") else Vector2(c.tree[0], c.tree[1]), "root": c.root, "stiff": 0.3 if lift > 0.0 else me.get("stiff", 1.0)}
+		var size := Vector2(u.size.x * w, u.size.y * h)
+		var mi := _quad(size, at, RM.make("layer", par), -5)
+		mi.mesh = _cells(size, c.grade, "1")
+		if "2" in c.grade: # miolo sem furo: sai opaco e antes do ceu, que ali atras nem e' calculado
+			_quad(size, at, RM.make("layer", par, ["FULL"]), 40).mesh = _cells(size, c.grade, "2")
 		if me.has("water"): # o portal aparece no espelho d'agua
 			mi.layers |= 16
+
+
+## So' os quadrinhos da foto que tem o que mostrar (tools/real/quadrinhos.py). O mesmo lugar e o mesmo UV de um QuadMesh.
+func _cells(size: Vector2, grid: String, what: String) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := roundi(sqrt(grid.length()))
+	for o in grid.length():
+		if grid[o] != what:
+			continue
+		for c in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+			var uv: Vector2 = (Vector2(o % n, o / n) + c) / n
+			st.set_uv(uv)
+			st.add_vertex(Vector3((uv.x - 0.5) * size.x, (0.5 - uv.y) * size.y, 0))
+	st.index()
+	return st.commit()
 
 
 ## Agua ate' o horizonte, nevoa em lencois e, fora do nivel Leve, uma segunda camera por baixo que ve os lutadores no espelho.
@@ -361,6 +387,7 @@ func _air() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.custom_aabb = AABB(Vector3(-50, -10, -50), Vector3(100, 40, 70))
+	_beams = mi
 	air = RM.make("air", {"gaps": load(Lugares.path("raios.png"))})
 	mi.material_override = air
 	air.render_priority = 2
@@ -387,6 +414,7 @@ func _flare() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.custom_aabb = AABB(Vector3(-50, -10, -50), Vector3(100, 40, 70))
+	_glare = mi
 	flare = RM.make("flare")
 	mi.material_override = flare
 	flare.render_priority = 3
@@ -513,11 +541,11 @@ func _relief(xs: Array, zs: Array, mat: Material, hole: bool) -> void:
 ## Plantas ja' distribuidas por tools/real/field.py, da frente para tras (o video descarta o que esta' tapado).
 ## Tres grupos: na frente (recebem sombra dos lutadores), perto (abrem caminho) e longe (so' vento).
 func _field(q: Dictionary) -> void:
-	var f := FileAccess.get_file_as_bytes(Lugares.path("capim.bin")).to_float32_array()
+	var f := Foto.bytes(Lugares.path("capim.bin")).to_float32_array()
 	var j := Lugares.trim()
 	_trim = j.trim
 	_tops = j.tops
-	var hid := FileAccess.get_file_as_bytes(Lugares.path("oculta.bin")) if FileAccess.file_exists(Lugares.path("oculta.bin")) else PackedByteArray()
+	var hid := Foto.bytes(Lugares.path("oculta.bin")) if Foto.has(Lugares.path("oculta.bin")) else PackedByteArray()
 	if hid.size() != f.size() / 10 * 4 or me.has("menu"): # sem conta feita, ou outra camera: nada e' escondido
 		hid = PackedByteArray()
 		hid.resize(f.size() / 10 * 4)
@@ -537,16 +565,28 @@ func _field(q: Dictionary) -> void:
 			if mow and absf(z) < 2.6:
 				cuts.grown(f[i * 10], z, f[i * 10 + 5] * _tops[int(f[i * 10 + 6])], f[i * 10 + 4] * 0.35)
 	# ordem: lutadores, capim de perto, de longe, chao, fundo. O que ja' esta' tapado nem e' calculado
-	_tufts(f, hid, g[0], ["NEAR", "LIT"], -40)
-	_tufts(f, hid, g[1], ["NEAR"], -30)
-	_tufts(f, hid, g[2], [], -20)
+	for k in 3:
+		_beds(f, hid, g[k], [["NEAR", "LIT"], ["NEAR"], []][k], [-40, -30, -20][k])
+
+
+## Em canteiros de 5 m: metade do campo esta' sempre fora da tela, e canteiro fora da tela nao vai para o video.
+func _beds(f: PackedFloat32Array, hid: PackedByteArray, l: Array, defs: Array, order: int) -> void:
+	var bed := {}
+	for o: int in l:
+		var k := floori(f[o] / 5.0)
+		if not bed.has(k):
+			bed[k] = []
+		bed[k].append(o)
+	var mat: ShaderMaterial
+	for k: int in bed:
+		mat = _tufts(f, hid, bed[k], defs, order, mat)
 
 
 static var _trim := []
 static var _tops := []
 
 
-func _tufts(f: PackedFloat32Array, hid: PackedByteArray, l: Array, defs: Array, order: int) -> void:
+func _tufts(f: PackedFloat32Array, hid: PackedByteArray, l: Array, defs: Array, order: int, mat: ShaderMaterial) -> ShaderMaterial:
 	var q := QuadMesh.new()
 	q.center_offset = Vector3(0, 0.5, 0)
 	q.subdivide_width = 0 if Quality.now().lite else 1
@@ -556,23 +596,29 @@ func _tufts(f: PackedFloat32Array, hid: PackedByteArray, l: Array, defs: Array, 
 	mm.use_custom_data = true
 	mm.mesh = q
 	mm.instance_count = l.size()
+	var box := AABB()
 	for i in l.size():
 		var o: int = l[i]
+		var r := f[o + 4] * 0.9 + f[o + 5] * 1.3 # largura e o quanto a ponta deita
+		var own := AABB(Vector3(f[o] - r, f[o + 1] - 0.4, f[o + 2] - r), Vector3(r * 2.0, f[o + 5] * 1.2 + 0.6, r * 2.0))
+		box = own if i == 0 else box.merge(own)
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, f[o + 3]) * Basis.from_scale(Vector3(f[o + 4], f[o + 5], 1.0)), Vector3(f[o], f[o + 1], f[o + 2])))
 		mm.set_instance_custom_data(i, Color(f[o + 6] / 32.0, f[o + 7], f[o + 8], hid[o / 10 * 4 + int(Quality.now().hid)] / 254.0))
-	var mat := RM.make("planta", _tones("plant", {"tex": Lugares.atlas(), "tex_l": Lugares.atlas(true), "marks": soil.tex, "cuts": cuts.tex, "flow": flow.tex, "trim": _trim.map(func(v: Array) -> Vector2: return Vector2(v[0], v[1])), "tops": _tops, "shrub_sway": 0.28 if place != "sakura" else 0.75}), defs + (["FROST"] if lift > 0.0 else []))
-	mat.render_priority = order
+	if mat == null:
+		mat = RM.make("planta", _tones("plant", {"tex": Lugares.atlas(), "tex_l": Lugares.atlas(true), "marks": soil.tex, "cuts": cuts.tex, "flow": flow.tex, "trim": _trim.map(func(v: Array) -> Vector2: return Vector2(v[0], v[1])), "tops": _tops, "shrub_sway": 0.28 if place != "sakura" else 0.75}), defs + (["FROST"] if lift > 0.0 else []))
+		mat.render_priority = order
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.material_override = mat
-	mi.custom_aabb = AABB(Vector3(-45, -1, -30), Vector3(90, 5, 36))
+	mi.custom_aabb = box
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	return mat
 
 
 ## Folhas de verdade, em tufos. Na frente recebem a sombra dos lutadores; atras, so' a luz pronta.
 func _blades(q: Dictionary) -> void:
-	var f := FileAccess.get_file_as_bytes(Lugares.path("folhas.bin")).to_float32_array()
+	var f := Foto.bytes(Lugares.path("folhas.bin")).to_float32_array()
 	# canteiros de 3 m: so' vai para o video o que a camera enquadra
 	var g := {}
 	for i in f.size() / 8:
@@ -620,8 +666,10 @@ func _tuft(n: int, seg: int) -> ArrayMesh:
 		st.set_color(Color(fposmod(a / TAU + rn.randf_range(-0.12, 0.12), 1.0), rn.randf(), rn.randf(), rn.randf()))
 		for k in seg:
 			var y := pow(float(k) / seg, 0.85)
-			st.add_vertex(Vector3(-1, y, 0))
-			st.add_vertex(Vector3(1, y, 0))
+			for x in [-1, 1]:
+				st.set_uv2(Vector2(x, y))
+				st.add_vertex(Vector3(x, y, 0))
+		st.set_uv2(Vector2(0, 1))
 		st.add_vertex(Vector3(0, 1, 0))
 		var o := i * per
 		for k in seg:
@@ -736,9 +784,9 @@ func _legs(i: int, r: Node3D, h: Vector3, vel: Vector3, d: float) -> void:
 	if fresh > 0.6 and go > 0.5:
 		brush_(Vector3(h.x, 0, h.z), 1 + int(fresh * 0.35), Vector3(vel.x, 0, vel.z) * 0.35, 0.22)
 	_shed[i] = maxf(0.0, _shed[i] - d)
-	if go > 1.4 and _shed[i] <= 0.0 and sound.is_valid():
+	if go > 1.4 and _shed[i] <= 0.0 and sound.is_valid() and not foley in ["step_areia", "step_pedra"]: # so' onde ha' mato
 		_shed[i] = randf_range(0.28, 0.45)
-		sound.call("mato" if not me.has("wet") else "mato", clampf(0.10 + go * 0.05, 0.1, 0.32))
+		sound.call("mato", clampf(0.10 + go * 0.05, 0.1, 0.32))
 
 
 ## O que a planta daqui solta quando alguem esbarra: petala, semente, pluma, ou agua.
@@ -861,6 +909,8 @@ func _weather(d: float) -> void:
 	if fx:
 		fx.gust = g
 		fx.dim = clampf(float(now.exp) * (0.55 if float(now.cover) > 0.5 else 0.9), 0.4, 1.0)
+	# de dia aberto o vento e' brando; nublado e na chuva ele pesa. Cada lugar tem o seu (lugares.gd)
+	air_force = float(me.get("blow", 0.0)) * lerpf(0.10, 0.55, smoothstep(0.35, 1.02, g)) * (1.0 + 0.45 * float(now.get("cover", 0.0)))
 	_puff -= d
 	if g > 0.86 and _puff <= 0.0 and sound.is_valid():
 		_puff = randf_range(9.0, 16.0)
@@ -907,4 +957,5 @@ func _process(d: float) -> void:
 		var c := get_viewport().get_camera_3d()
 		if c:
 			# as folhas da mata passam na frente do sol: o brilho oscila devagar
+			_glare.visible = now.flare > 0.001
 			flare.set_shader_parameter("power", now.flare * _sun_open(c.global_position) * (0.86 + 0.10 * sin(wind * 0.83) + 0.06 * sin(wind * 1.91 + 1.0)))

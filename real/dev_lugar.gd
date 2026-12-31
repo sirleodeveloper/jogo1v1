@@ -106,6 +106,8 @@ func _ready() -> void:
 					get_viewport().get_texture().get_image()
 					best = mini(best, Time.get_ticks_usec() - u)
 				print("foto mede ", best / 1000)
+			if "partes" in a:
+				await _parts(m, d)
 			var f: String = a[0]
 			if want.size() > 1:
 				f = f.replace(".png", "_%d.png" % n)
@@ -115,3 +117,47 @@ func _ready() -> void:
 			d.cam.transform = xf
 			d.cam.fov = fv
 	OS.kill(OS.get_process_id()) # sair do jeito normal trava com o desenho parado
+
+
+## Quanto cada material pesa no quadro: some com ele e mede de novo (video por software: so' vale para comparar).
+func _parts(m: Node, d: Node3D) -> void:
+	var g := {}
+	for c: Node in d.find_children("*", "GeometryInstance3D", true, false):
+		if not (c as GeometryInstance3D).is_visible_in_tree():
+			continue
+		var mt: Material = c.material_override
+		var k := "?"
+		if d.rigs[0].is_ancestor_of(c) or d.rigs[1].is_ancestor_of(c):
+			k = "lutadores"
+		elif mt is ShaderMaterial:
+			k = mt.shader.resource_path.get_file()
+			if k == "":
+				k = mt.shader.code.left(300).get_slice("\n", 3).left(40)
+				for w: String in ["planta", "ground", "folha"]:
+					if ("tops[24]" if w == "planta" else ("uniform sampler2D c_tex" if w == "ground" else "float tone = INSTANCE_CUSTOM")) in mt.shader.code:
+						k = w + (" NEAR" if "#define NEAR" in mt.shader.code else "")
+		if not g.has(k):
+			g[k] = []
+		g[k].append(c)
+	var full := await _best()
+	var tri := func() -> int: return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	var t0: int = tri.call()
+	print("foto tudo %.0f ms tri %d" % [full, t0])
+	for k: String in g:
+		for c: Node3D in g[k]:
+			c.visible = false
+		var x := await _best()
+		print("foto sem %s: -%.0f ms (%d%%), tri -%d, pecas %d" % [k, full - x, roundi((full - x) / full * 100), t0 - int(tri.call()), g[k].size()])
+		for c: Node3D in g[k]:
+			c.visible = true
+
+
+func _best() -> float:
+	var best := 1 << 40
+	await RenderingServer.frame_post_draw
+	for i in 4:
+		var u := Time.get_ticks_usec()
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image()
+		best = mini(best, Time.get_ticks_usec() - u)
+	return best / 1000.0

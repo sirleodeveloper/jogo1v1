@@ -5,10 +5,12 @@ const Foto = preload("res://real/foto.gd")
 const RM = preload("res://real/mats.gd")
 const Visual = preload("res://real/visual.gd")
 const Pecas = preload("res://real/pecas.gd")
+const Corpo = preload("res://real/corpo.gd")
 const T := "res://assets/real/tex/"
 
 var kind := "ronin"
 var visual := {}
+var corpo: Corpo ## as medidas desta pessoa
 var parts := {} ## nome da peca -> malha
 var fios: Array[MeshInstance3D] = []
 var face_of := "" ## de quem e' o rosto montado
@@ -43,6 +45,7 @@ var hang := {"L": 0.0, "R": 0.0} ## giro da manga em volta do antebraco
 ## corpo por dentro do pano: osso, osso, raio, peca que mora em volta (-1 = nenhuma)
 const TUBES := [["UpLegL", "LoLegL", 0.080, 0], ["LoLegL", "FootL", 0.056, 0], ["UpLegR", "LoLegR", 0.080, 1], ["LoLegR", "FootR", 0.056, 1],
 	["Hips", "Chest", 0.120, -1], ["UpArmL", "LoArmL", 0.050, -1], ["UpArmR", "LoArmR", 0.050, -1], ["LoArmL", "HandL", 0.040, 2], ["LoArmR", "HandR", 0.040, 3]]
+const HOOD := Transform3D(Basis(Vector3(0.97, 0, 0), Vector3(0, 0.93, 0), Vector3(0, 0, 0.94)), Vector3(0, 0.002, 0.014)) ## capuz mais justo no cranio e mais a' frente do rosto
 var low := 0.0 ## quadril acompanha o chao
 
 
@@ -113,13 +116,17 @@ func setup(b: Dictionary) -> void:
 	lit.clear()
 	var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/real/%s.json" % kind))
 	_info[kind] = m
+	corpo = molde(b)
+	m.extra = corpo.hang(m.extra)
 	voice = 1.16 if sx == "f" else 0.98
 	k_size = m.height / 1.745
 	for n in m.bones:
 		rest[n] = Vector3(m.bones[n][0], m.bones[n][1], m.bones[n][2])
+	k_size *= (corpo.joint.Head.y as float) / rest.Head.y
 	for s in ["L", "R"]:
 		var g: Dictionary = m["grip" + s]
-		grip[s] = {"pos": Vector3(g.pos[0], g.pos[1], g.pos[2]), "axis": Vector3(g.axis[0], g.axis[1], g.axis[2]).normalized()}
+		grip[s] = {"pos": Vector3(g.pos[0], g.pos[1], g.pos[2]) + corpo.joint["Hand" + s] - rest["Hand" + s], "axis": Vector3(g.axis[0], g.axis[1], g.axis[2]).normalized()}
+	rest = corpo.joint.duplicate()
 	var body: Node3D = load("res://assets/real/%s.glb" % kind).instantiate()
 	add_child(body)
 	body.top_level = true # as malhas ficam na origem do mundo: ver _root()
@@ -127,6 +134,7 @@ func setup(b: Dictionary) -> void:
 	skel = body.find_children("*", "Skeleton3D", true, false)[0]
 	for n in rest:
 		ids[n] = skel.find_bone(n)
+	corpo.bones(skel)
 	parts.clear()
 	# elmos, chapeus e mascaras moram num arquivo a' parte e entram no mesmo esqueleto
 	if not _info.has(sx):
@@ -164,6 +172,22 @@ func setup(b: Dictionary) -> void:
 	sword_drop = -1.0
 
 
+## As medidas de um lutador, antes de ele existir na tela (o pano tambem precisa delas).
+static func molde(b: Dictionary) -> Corpo:
+	var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/real/%s.json" % Visual.kind(b)))
+	var r := {}
+	for n: String in m.bones:
+		r[n] = Vector3(m.bones[n][0], m.bones[n][1], m.bones[n][2])
+	var up := {}
+	for n: String in r:
+		up[n] = PARENTS.get(n, "")
+		if up[n] == "" and "Tw" in n:
+			up[n] = n.replace("Tw", "Arm")
+	var c := Corpo.new(r, up, Visual.of(b))
+	c.hang(m.extra)
+	return c
+
+
 ## Veste o corpo que ja' esta' montado. Pode ser chamado de novo enquanto o jogador escolhe.
 func dress(v: Dictionary) -> void:
 	visual = v
@@ -174,9 +198,8 @@ func dress(v: Dictionary) -> void:
 	fios.clear()
 	var o := outfit(kind)
 	_colors(o, v)
-	if v.outfit in ["cota", "tunica"]: # manga cheia demais no ombro
-		for n: String in o:
-			o[n].set_shader_parameter("slim", 0.017 if v.outfit == "tunica" else 0.0)
+	for n: String in o: # manga cheia demais no ombro
+		o[n].set_shader_parameter("slim", {"tunica": 0.017, "kimono": 0.012}.get(v.outfit, 0.0))
 	if face_of != v.quem:
 		if parts.has("pele"):
 			(parts.pele as Node).queue_free()
@@ -210,6 +233,10 @@ func dress(v: Dictionary) -> void:
 		h.material_override.render_priority = -60
 		h.name = "fio_%d" % fios.size()
 		fios.append(h)
+	for n: String in parts:
+		corpo.fit(parts[n], skel, HOOD if n == "kosode_capuz" else Transform3D.IDENTITY)
+	for h in fios:
+		corpo.fit(h, skel)
 	if sword:
 		sword.queue_free()
 	build.sword = Visual.sword(v) if build.has("visual") else build.sword
@@ -551,7 +578,7 @@ func _cloth(delta: float, _live: bool) -> void:
 		xf.append(g * Transform3D(bones[n], pos[n] - bones[n] * rest[n]))
 	var caps := []
 	for q in TUBES:
-		caps.append([rest[q[0]], rest[q[1]], g * (pos[q[0]] as Vector3), g * (pos[q[1]] as Vector3), q[2], owners[q[3]] if q[3] >= 0 else -1])
+		caps.append([rest[q[0]], rest[q[1]], g * (pos[q[0]] as Vector3), g * (pos[q[1]] as Vector3), q[2] * corpo.gross[q[0]], owners[q[3]] if q[3] >= 0 else -1])
 	for i in 2: # o pe', do calcanhar a' ponta
 		var n: String = ["FootL", "FootR"][i]
 		var c := Transform3D(bones[n], pos[n] - bones[n] * rest[n])
@@ -560,6 +587,21 @@ func _cloth(delta: float, _live: bool) -> void:
 		caps.append([a, b, g * (c * a), g * (c * b), 0.045, owners[i]])
 	pano.feed(slot, g, xf, caps, Vector3(1.5, 0.0, 0.35), time, global_position.y + _floor(pos.Hips), delta, restart)
 	restart = false
+
+
+## O corte e' pintado no molde da roupa; o respingo sai do corpo com as medidas dele.
+func add_wound(limb: String, attack: String, o: Sim.Fighter, fatal := false) -> void:
+	var mine := rest
+	rest = corpo.old
+	super(limb, attack, o, fatal)
+	rest = mine
+
+
+func wound_world() -> Vector3:
+	if cuts.is_empty():
+		return global_position
+	var c: Dictionary = cuts[-1]
+	return global_transform * (pos[c.bone] + bones[c.bone] * (corpo.place(c.p, c.bone) - rest[c.bone]))
 
 
 func _self_shade() -> void:

@@ -3,7 +3,7 @@ extends Node
 
 const Save = preload("res://game/save.gd")
 
-const KINDS := {"clang": 6, "block": 4, "parry": 3, "whoosh_0": 3, "whoosh_1": 3, "whoosh_2": 3, "dodge": 3, "step": 4, "step_grama": 5, "step_lama": 5, "step_agua": 5, "step_neve": 5, "step_madeira": 5, "mato": 5, "corte": 4, "rajada": 3, "trovao": 3, "sangue": 3, "hit": 3, "fatal": 3, "carne": 4, "carnef": 4, "placa": 4, "placaf": 4, "knee": 3, "body": 3, "effort": 4, "hurt": 4, "death": 3}
+const KINDS := {"clang": 6, "block": 4, "parry": 3, "whoosh_0": 3, "whoosh_1": 3, "whoosh_2": 3, "dodge": 3, "step": 4, "step_grama": 6, "step_seca": 6, "step_folhas": 6, "step_areia": 6, "step_pedra": 6, "step_neve": 6, "step_madeira": 6, "step_lama": 6, "step_agua": 6, "mato": 5, "corte": 4, "rajada": 3, "trovao": 3, "sangue": 3, "hit": 3, "fatal": 3, "carne": 4, "carnef": 4, "placa": 4, "placaf": 4, "knee": 3, "body": 3, "effort": 4, "hurt": 4, "death": 3}
 
 var bank := {} ## tudo carregado na abertura: nada lê o disco no meio da luta
 var last := {}
@@ -14,6 +14,8 @@ var amb := AudioStreamPlayer.new()
 var cur_music := ""
 var cur_amb := ""
 var amb_v := 0.30
+var wind := AudioStreamPlayer.new() ## vento por cima do ambiente: sobe e desce com a rajada que se ve no capim
+var _blow := 0.0
 
 
 func _ready() -> void:
@@ -32,6 +34,7 @@ func _ready() -> void:
 		pool.append(p)
 	add_child(music)
 	add_child(amb)
+	add_child(wind)
 
 
 func play(id: String, vol := 1.0, pitch := 1.0) -> void:
@@ -74,6 +77,18 @@ func set_ambience(id: String, v := 0.30) -> void:
 	if id != cur_amb:
 		cur_amb = id
 		_loop(amb, id, Save.data.sfx * amb_v)
+
+
+## Vento do lugar, 0..1. Chamado o tempo todo pela luta; 0 desliga.
+func blow(v: float) -> void:
+	_blow = clampf(v, 0.0, 1.0)
+	if _blow <= 0.001 or Save.data.sfx <= 0.0:
+		wind.stop()
+		return
+	if not wind.playing:
+		_loop(wind, "amb_colina", 0.0)
+	wind.volume_db = linear_to_db(maxf(0.0001, Save.data.sfx * _blow))
+	wind.pitch_scale = 0.88 + 0.26 * _blow # vento forte assobia mais agudo
 
 
 func refresh() -> void:

@@ -147,7 +147,7 @@ void fragment() {
 #ifdef WET
 	vec3 vd = normalize(wp - CAMERA_POSITION_WORLD);
 	vec2 rg = vec2(0.0);
-	for (int i = 0; i < 3; i++) { // cada ladrilho recebe uma gota de cada vez, em tempo proprio
+	for (int i = 0; i < (pool > 0.004 ? 3 : 0); i++) { // so' onde ha' poca; cada ladrilho recebe uma gota de cada vez, em tempo proprio
 		float sc = 3.1 + float(i) * 1.7;
 		vec2 p = wp.xz * sc + float(i) * 7.3;
 		vec2 id = floor(p);

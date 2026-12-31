@@ -44,7 +44,7 @@ func _cast(a: Dictionary, b: Dictionary) -> void:
 	if Pano.can():
 		pano = Pano.new()
 		add_child(pano)
-		pano.setup([RealRig.Visual.kind(a), RealRig.Visual.kind(b)])
+		pano.setup([RealRig.Visual.kind(a), RealRig.Visual.kind(b)], [RealRig.molde(a), RealRig.molde(b)])
 	for d in [a, b]:
 		var r := RealRig.new()
 		r.pano = pano
@@ -132,6 +132,11 @@ func _snd(id: String, vol := 1.0, pitch := 1.0, who := -1) -> void:
 	match id:
 		"step":
 			id = arena.foley
+			vol *= 1.7 # o chao de cada lugar precisa ser ouvido por cima do vento
+		"dodge": # o pe' empurra o chao com forca
+			super(arena.foley, vol * 0.8, pitch * 1.05, who)
+		"body": # corpo que cai no capim, na areia, na agua
+			super(arena.foley, vol * 1.0, pitch * 0.72, who)
 		"hit":
 			id = "placa" if plate else "carne"
 		"fatal":

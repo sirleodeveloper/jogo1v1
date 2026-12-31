@@ -20,5 +20,7 @@ void fragment() {
 	uv += vec2(sin(w * 3.9 + UV.y * 71.0 + UV.x * 43.0), sin(w * 4.7 + UV.x * 83.0 - UV.y * 37.0)) * 0.00042 * up * g;
 	vec4 t = texture(tex, uv);
 	ALBEDO = t.rgb * 4.0 * grade;
+#ifndef FULL
 	ALPHA = t.a;
+#endif
 }

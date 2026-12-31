@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode ambient_light_disabled, fog_disabled;
+render_mode ambient_light_disabled, fog_disabled, world_vertex_coords;
 // Corda de fibra torcida. UV.x = volta, UV.y = comprimento; as pernas da corda saem do desenho em espiral.
 #include "res://real/shaders/luz.gdshaderinc"
 #include "res://real/shaders/onda.gdshaderinc"
@@ -7,7 +7,7 @@ uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
 varying vec3 wp;
 varying vec4 v_air;
 void vertex() {
-	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 w = VERTEX;
 	float s = COLOR.r;
 	float hang = max(-0.06 - w.y, 0.0) + 0.05; // ponta solta balanca mais embaixo
 	float g = gale();
@@ -16,7 +16,7 @@ void vertex() {
 	w.x += (0.3 + sin(real_wind * 1.7 + w.x * 1.9)) * k * g * 0.8;
 	w.y += bridge(w.x) * 0.012 * (1.0 + s * 2.2);
 	wp = w;
-	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
+	VERTEX = w; // world_vertex_coords: sem inverter matriz por ponto
 	v_air = haze(w, CAMERA_POSITION_WORLD);
 }
 void fragment() {

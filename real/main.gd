@@ -173,6 +173,7 @@ func menu(page := "") -> void:
 			r.calm = true
 		audio.set_music("")
 		audio.set_ambience("amb_capim", 0.6)
+		audio.blow(0.0)
 		telas = Telas.new()
 		telas.main = self
 		ui.add_child(telas)
@@ -273,6 +274,8 @@ func _notification(w: int) -> void:
 func _process(d: float) -> void:
 	if home and duel and is_instance_valid(telas):
 		telas.scene(d)
+	elif duel and is_instance_valid(duel) and duel.arena:
+		audio.blow(duel.arena.air_force)
 	_govern(d)
 
 

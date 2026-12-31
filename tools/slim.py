@@ -3,7 +3,7 @@ A lista do APK (caminho, tamanho, md5) mora em tools/apk_base.json. Saiu APK nov
 O pacote abre por cima do APK (load_resource_pack), entao o que falta nele vem de la'."""
 import glob, hashlib, json, os, struct, sys, zipfile
 # imagens grandes vao comprimidas, sem perda (real/foto.gd abre): atlas de planta, chao, tecido e couro
-FOLHAS = ("verde", "flor", "planta", "dobra"); FINS = ("_chao_n", "_chao_c", "_chao_s", "_m", "_n"); TRAMA = ("linen", "wool", "leather", "hessian")
+FOLHAS = ("verde", "flor", "planta", "dobra"); FINS = ("_chao_n", "_chao_c", "_chao_s", "_m", "_n"); TRAMA = ("linen", "wool", "leather", "hessian", "malha"); NUM = (".pano.bin", "_terreno.bin", "_capim.bin", "_folhas.bin", "_oculta.bin", "/fundos.json") # Foto.bytes abre
 B = os.path.join(os.path.dirname(os.path.abspath(__file__)), "apk_base.json")
 if sys.argv[1] == "--base":
     z = zipfile.ZipFile(sys.argv[2]); json.dump({i.filename[7:]: [i.file_size, hashlib.md5(z.read(i)).hexdigest()] for i in z.infolist() if i.filename.startswith("assets/")}, open(B, "w"), indent=0, sort_keys=True); sys.exit()
@@ -21,6 +21,10 @@ for _ in range(n):
         import brotli
         assert body[:4] == b"GST2"; w, h, m, t = struct.unpack("<HHII", body[40:52]); raw = body[52:]; z = brotli.compress(raw, quality=11, lgwin=24)
         name = ("assets/real/%s.astc.bin" % f).encode(); name += b"\0" * (-len(name) % 4); body = struct.pack("<4I", w, h, t, len(raw)) + z; md = hashlib.md5(body).digest()
+    elif k.endswith(NUM):
+        import brotli
+        z = brotli.compress(body, quality=11, lgwin=24)
+        if len(z) < len(body) * .97: name = ("res://" if name.startswith(b"res://") else "").encode() + k.encode() + b".br"; name += b"\0" * (-len(name) % 4); body = struct.pack("<I", len(body)) + z; md = hashlib.md5(body).digest()
     keep.append((name, body, md, fl))
 o = bytearray(d[:start]); tab = bytearray(struct.pack("<I", len(keep)))
 for name, body, md, fl in keep:

@@ -1,14 +1,14 @@
 {
-  "2": "pad.gd",
-  "6": "real/arena.gd",
-  "10": "duel_sim.gd",
-  "17": "dress.py",
-  "33": "make",
-  "34": "telas.gd",
-  "38": "duel.gd",
-  "41": "build",
-  "44": "lugares.gd",
-  "45": "_dress",
-  "46": "view/fx.gd",
-  "47": "numpy"
+  "6": "rig.gd",
+  "10": "numpy",
+  "29": "_init",
+  "38": "json",
+  "43": "bot.gd",
+  "47": "duel.gd",
+  "49": "pecas.gd",
+  "55": "view/poses.gd",
+  "66": "golpes.gd",
+  "67": "placas.gd",
+  "68": "tour.gd",
+  "69": "traje_japao.py"
 }
