@@ -1,9 +1,9 @@
 {
- "build": 3,
- "name": "realista 0.3",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-3.pck",
- "sha256": "ac93f9fca70fb4f8f3e571311b9125cda4b505b6830bf3fe2878f5b12fc32b8c",
- "size": 80127552,
+ "build": 4,
+ "name": "realista 0.4",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-4.pck",
+ "sha256": "84795f21b2e5159587632354e2d53f06ce0d7f91c3e852250e0fec17567d82fb",
+ "size": 78047000,
  "min_apk": 1,
- "notes": "Máxima bem mais leve e com busca automática pelos 60 quadros. Luz natural, sombras que amaciam com a distância, chão, capim, mato e árvores refeitos, vento com rajadas."
+ "notes": "Aço das espadas e do elmo corrigido, dobras das roupas escuras visíveis, desenho mais leve e nitidez que sobe sozinha quando sobra folga."
 }
