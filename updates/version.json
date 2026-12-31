@@ -1,9 +1,9 @@
 {
- "build": 14,
- "name": "realista 0.11.1",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-14.pck",
- "sha256": "d04afd919789ea63e78eb238722284fac952d2a5385f34418c41cdd3978279c1",
- "size": 72987560,
- "min_apk": 11,
- "notes": "Corrige a roupa que aparecia no corpo do outro lutador; menu sem bonecos"
+ "build": 15,
+ "name": "realista 0.12",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-15.pck",
+ "sha256": "7ffd40ce177e7120e3a59277df2a12db94b3d2ad3862a60368ddeb92ced183f5",
+ "size": 55216424,
+ "min_apk": 14,
+ "notes": "Dez personagens novos, cinco homens e cinco mulheres, com rosto e pele pintados. Seis trajes, novos cabelos, barbas, elmos, turbante e capuz. A espada agora tem só modelo, tamanho, peso e acabamento, sem estilo de luta."
 }
