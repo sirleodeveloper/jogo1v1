@@ -1,9 +1,9 @@
 {
- "build": 9,
- "name": "realista 0.9",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-9.pck",
- "sha256": "276363c8d53f1a75e7748d43da0148645555248461f896210db18ce9e42ca38c",
- "size": 103682576,
+ "build": 10,
+ "name": "realista 0.9.1",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-10.pck",
+ "sha256": "a0b819bdedfc2f7200925d934f07d521454ea8aee133d981929ce993144e5fd3",
+ "size": 74794004,
  "min_apk": 1,
- "notes": "Dois mapas novos: Ponte da garganta e Floresta na chuva. Neve mais macia e natural. Campo, cerejeiras e mata muito mais densos, com plantas que balancam com peso."
+ "notes": "Corrige a roupa solta do corpo. Download menor. Traz a Ponte da garganta, a Floresta na chuva, a neve refeita e os mapas mais densos."
 }
