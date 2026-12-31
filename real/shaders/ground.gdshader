@@ -2,9 +2,12 @@ shader_type spatial;
 render_mode ambient_light_disabled, fog_disabled;
 // Clareira: chao unico, sem repeticao. O sol que passa entre as pedrinhas e o capim ja' vem calculado; a sombra dos lutadores e' ao vivo.
 #include "res://real/shaders/luz.gdshaderinc"
+#include "res://real/shaders/vento.gdshaderinc"
 uniform sampler2D c_tex : source_color, repeat_disable, filter_linear_mipmap_anisotropic; // cor, rugosidade
 uniform sampler2D n_tex : repeat_disable, filter_linear_mipmap_anisotropic; // RG relevo, B sol, A oclusao
+uniform sampler2D s_tex : repeat_disable, filter_linear_mipmap; // sombra das pontas do capim, que balanca; a da base ja' vem em n_tex
 uniform sampler2D land : repeat_disable, filter_linear_mipmap;
+uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
 uniform sampler2D marks : repeat_disable, filter_linear;
 uniform sampler2D copa : repeat_enable, filter_linear_mipmap;
 uniform vec4 feet[4]; // xz no chao, cosseno e seno do giro
@@ -16,11 +19,14 @@ varying vec4 v_air;
 varying float v_field;
 varying float g_sun;
 varying vec2 v_copa;
+varying vec2 v_sway; // quanto a sombra do capim anda: o mesmo vento e o mesmo empurrao do capim que a faz
 
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wn = NORMAL;
 	v_copa = leaf_uv(wp);
+	vec2 from = wp.xz + SUN.xz * 0.35;
+	v_sway = breeze(brush, from, 1.75, 0.5, 0.6) + shove(from);
 	v_air = haze(wp, CAMERA_POSITION_WORLD);
 	v_field = textureLod(land, (wp.xz + vec2(24.0, 30.0)) / vec2(48.0, 36.0), 1.0).b;
 }
@@ -36,7 +42,8 @@ void fragment() {
 	vec3 c = c4.rgb;
 	float press = smoothstep(0.10, 0.65, t.r);
 	vec2 sl = (n4.rg * 2.0 - 1.0) * 1.2;
-	float sol = n4.b;
+	vec2 sw = v_sway / vec2(16.0, 6.40625);
+	float sol = n4.b * texture(s_tex, u - sw * 0.34).r;
 	float r = c4.a;
 #ifndef LITE
 	if (t.r + t.g > 0.01) {
@@ -73,7 +80,7 @@ void fragment() {
 	}
 	float sun = sol * k * mix(1.0, v_field, smoothstep(-1.6, -3.0, wp.z)) * leaves_at(copa, v_copa);
 	ALBEDO = c * (1.0 - v_air.a);
-	EMISSION = c * bounce(n, 0.7) * n4.a * o * 0.95 * (1.0 - v_air.a) + v_air.rgb * v_air.a;
+	EMISSION = c * bounce(n, 0.7) * n4.a * o * vec3(0.80, 0.86, 0.96) * (1.0 - v_air.a) + v_air.rgb * v_air.a;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = r;
 	SPECULAR = 0.25;

@@ -38,6 +38,7 @@ func _ready() -> void:
 		RenderingServer.render_loop_enabled = true
 		for i in 3:
 			await RenderingServer.frame_post_draw
+		print("sol aberto ", d.arena.flare.get_shader_parameter("power") if d.arena.flare else -1, " cam ", d.cam.global_position)
 		get_viewport().get_texture().get_image().save_png("%s/f%s.png" % [o.pasta, s])
 		print("foto ", s)
 		RenderingServer.render_loop_enabled = false

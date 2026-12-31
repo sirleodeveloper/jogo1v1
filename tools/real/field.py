@@ -1,7 +1,9 @@
 """Planta o campo e calcula a luz que nao muda: python field.py planta.png pasta_texturas
 capim.bin   = cada planta: x y z giro largura altura tipo tom fase ordem (float32)
 chao_c.png  = clareira unica, 16 x 6.4 m, sem repeticao: cor + rugosidade
-chao_n.png  = RG relevo, B sol que chega (pedrinhas e sombra de cada tufo), A oclusao
+chao_n.png  = RG relevo, B sol que chega entre as pedrinhas e a base do capim, A oclusao
+folhas.bin  = tufos de folhas de verdade: x y z giro altura tom fase ordem (float32)
+chao_s.png  = sombra das pontas altas do capim, separada para balancar com ele
 terreno.png = campo inteiro, 48 x 36 m: R palha, G tom, B sol que atravessa o capim alto, A oclusao
 copa_luz.png = luz que passa pelas copas, ja' com a penumbra da distancia"""
 import cv2, numpy as np, sys
@@ -16,8 +18,9 @@ big, mid, small, fine = noise(5), noise(1.6), noise(.5), noise(.14)
 PX = lambda z: np.where(z > -10.5, -2.9 + (z + 10.5) * .20 + .35 * np.sin((z + 10.5) * .55), -2.9 + (-10.5 - z) * .12)
 px = PX(z); path = (1 - ss(.55, 1.15, np.abs(x - px) + small * .10)) * (1 - ss(-2.2, -1.3, z))
 lane = (1 - ss(5.2, 7.2, np.abs(x) + mid * .8)) * ss(-2.4, -1.35, z + mid * .30 + small * .10) * (1 - ss(1.25, 2.3, z + mid * .28))
-bare = np.clip(np.maximum(path, lane), 0, 1); k = np.clip(1 - bare + .10 * small + .10 * fine, 0, 1)
-h = (1 - bare) * np.where(z > 1, .25, 1.) * (.10 + .10 * mid + .16 * big * ss(-3, -9, z)) + (1 - bare) * .05 * small + .20 * ss(-3.2, -9, z) + .05 * ss(2.0, 4.6, z) * (1 + .5 * mid)
+turf = (1 - ss(4.6, 6.6, np.abs(x) + mid * .8)) * ss(-1.75, -.80, z + mid * .26 + small * .12) * (1 - ss(.75, 1.75, z + mid * .26 + small * .10))  # a grama fecha a trilha; a altura do chao continua a de 'lane'
+bare = np.clip(np.maximum(path, turf), 0, 1); k = np.clip(1 - bare + .10 * small + .10 * fine, 0, 1)
+hb = np.clip(np.maximum(path, lane), 0, 1); h = (1 - hb) * np.where(z > 1, .25, 1.) * (.10 + .10 * mid + .16 * big * ss(-3, -9, z)) + (1 - hb) * .05 * small + .20 * ss(-3.2, -9, z) + .05 * ss(2.0, 4.6, z) * (1 + .5 * mid)
 rut = np.exp(-((np.abs(x - px) - .42) / .13) ** 2) * path * .06; h -= rut
 flat = ss(.25, .85, lane); h = h * (1 - flat) + flat * (-.013 + .0055 * small + .004 * fine); h = np.where(flat > .9, np.minimum(h, 0), h)
 def at(a, X, Z, h_=H, w_=W):
@@ -32,20 +35,28 @@ def put(X, Z, w_, h_, kind, tone): P.append((X, hy(X, Z) - .035 * h_, Z, g.unifo
 HALF = lambda z: 1.12 * (8.6 - z) + 1.2
 # susuki: touceiras com clareiras, mais alto para o fundo, nunca em fila
 n = 0
-while n < 1500:
+while n < 2000:
     Z = -3.0 - 23.5 * g.random() ** 1.45; X = g.uniform(-HALF(Z), HALF(Z)); c = at(clump, X, Z) + .5 * at(spread, X, Z); gap = abs(X - PX(np.array(Z)))
     if gap < .80 + .25 * at(spread, X, Z) or c < -.55 + g.normal(0, .35) or Z > -3.7 + .9 * at(clump, X, Z): continue
     s = (g.uniform(.50, .82) + .09 * c) * ss(-1.6, -5.6, Z) ** .7 * (.55 + .45 * ss(.7, 2.0, gap)); s = max(s, .34)
     put(X, Z, s * g.uniform(.95, 1.25), s * 2, g.integers(8), np.clip(.5 + .22 * at(wild, X, Z) + g.normal(0, .14), 0, 1)); n += 1
 # capim baixo: borda irregular da clareira, tufos soltos e entre os altos
 n = 0
-while n < 980:
-    Z = g.uniform(-7.5, -1.25) if g.random() < .86 else g.uniform(1.75, 3.5); X = g.uniform(-min(HALF(Z), 13), min(HALF(Z), 13)); b = at(bare, X, Z); c = at(spread, X, Z)
+while n < 1300:
+    Z = g.uniform(-7.5, -1.05) if g.random() < .88 else g.uniform(1.75, 3.5); X = g.uniform(-min(HALF(Z), 13), min(HALF(Z), 13)); b = at(bare, X, Z); c = at(spread, X, Z)
     if b > .55 and g.random() > .05 or c + .4 * at(clump, X, Z) < g.normal(-.25, .5): continue
     s = g.uniform(.45, 1.05) * (1 - .55 * b) * (1 + .20 * c) * (.62 if Z > 1 else 1.); kind = 8 + (g.integers(8) if g.random() < .72 else 8 + g.integers(4)); put(X, Z, s * g.uniform(.95, 1.35), s, kind, np.clip(.45 + .2 * at(wild, X, Z) + g.normal(0, .18), 0, 1)); n += 1
 # arbustos: poucos, em grupo de dois ou tres
 for cx, cz in ((-6.6, -4.4), (3.9, -4.6), (7.6, -3.9), (-10.5, -7.5), (1.0, -8.2), (11.5, -8.6), (-1.0, -5.6)):
     for i in range(g.integers(2, 4)): s = g.uniform(1.0, 1.75); put(cx + g.normal(0, .55), cz + g.normal(0, .35), s, s * g.uniform(.85, 1.1), 20 + g.integers(4), g.random())
+# folhas de verdade: fecham o chao na borda e entre os tufos; na trilha sobra so' grama curta e falhada
+F = []; n = 0
+while len(F) < 5600:
+    Z = g.uniform(-4.3, 3.0); X = g.uniform(-min(HALF(Z), 9.5), min(HALF(Z), 9.5)); b = at(bare, X, Z); c = at(spread, X, Z); far_ = np.clip((-Z - .8) / 2.6, 0, 1)
+    if g.random() < b * (.97 - .60 * ss(-.25, .95, c + .35 * at(clump, X, Z))): continue  # na trilha, touceiras com terra no meio
+    h_ = (.15 + .16 * far_ + .035 * c + .03 * at(clump, X, Z)) * g.uniform(.75, 1.3) * (1 - .30 * b) * (.80 if Z > .8 else 1.)
+    F.append((X, hy(X, Z) - .008, Z, g.uniform(0, 6.283), np.clip(h_, .055, .50), np.clip(.48 + .22 * at(wild, X, Z) + g.normal(0, .17), 0, 1), g.random(), g.random()))
+F = np.array(F, np.float32); F = F[np.argsort(-F[:, 2])]; F.tofile(R + "folhas.bin"); print("tufos de folhas", len(F))
 P = np.array(P, np.float32); P = P[np.argsort(-P[:, 2])]; P.tofile(R + "capim.bin"); print("plantas", len(P))
 
 # ---------- capim alto tapa sol e ceu do terreno ----------
@@ -110,10 +121,16 @@ for Xp, Yp, Zp, a, w_, h_, kd, *_ in P:
         x0, x1, z0, z1 = int(max(0, q[0].min())), int(min(CW, q[0].max() + 1)), int(max(0, q[1].min())), int(min(CH, q[1].max() + 1))
         if x1 - x0 < 2 or z1 - z0 < 2: continue
         M[:, 2] -= (x0, z0); dep[b][z0:z1, x0:x1] += cv2.warpAffine(B, M, (x1 - x0, z1 - z0), flags=cv2.INTER_AREA); cnt += 1
-shade = sum(gf(np.minimum(d_, 2.5), r_) for d_, r_ in zip(dep, (1.2, 5., 14.))); sol = sol * np.exp(-1.05 * shade); foot = np.exp(-.5 * gf(np.minimum(dep[0], 3), 9)); ao = ao * foot; print("sombras", cnt)
+sr = np.random.default_rng(5)
+for Xp, Yp, Zp, a, h_, *_ in F:  # cada folha deixa um risco fino que abre para a ponta
+    c0 = np.array([(Xp + 8) * D, Zp * D + CH / 2])
+    for j in range(9):
+        o = c0 + sr.normal(0, .055, 2) * D; e = o + (-SUN / TAN * h_ * sr.uniform(.6, 1.05) + sr.normal(0, .35, 2) * h_) * D
+        mid_ = o * .55 + e * .45; cv2.line(dep[0], tuple(int(v) for v in o), tuple(int(v) for v in mid_), .75, 2, cv2.LINE_AA); cv2.line(dep[1], tuple(int(v) for v in mid_), tuple(int(v) for v in e), .85, 2, cv2.LINE_AA)
+sh1 = gf(np.minimum(dep[0], 2.5), 1.2) + .75 * gf(np.minimum(dep[1], 2.5), 3.5); sh2 = .25 * gf(np.minimum(dep[1], 2.5), 9.) + gf(np.minimum(dep[2], 2.5), 14.); foot = np.exp(-.5 * gf(np.minimum(dep[0], 3), 9)); ao = ao * foot; print("sombras", cnt)
 srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 0) ** (1 / 2.4) - .055); q8 = lambda a: (np.clip(a, 0, 1) * 255 + gn.random(a.shape) * .9).clip(0, 255).astype(np.uint8)
 print("cor media", col.reshape(-1, 3).mean(0).round(3), "sol", sol.mean().round(3), "ao", ao.mean().round(3))
-cv2.imwrite(R + "tex/chao_c.png", q8(np.dstack([srgb(col)[..., ::-1], rough]))); cv2.imwrite(R + "tex/chao_n.png", q8(np.dstack([sol, .5 - gz * .5 / 1.2, .5 - gx * .5 / 1.2, ao])))
+cv2.imwrite(R + "tex/chao_c.png", q8(np.dstack([srgb(col)[..., ::-1], rough]))); cv2.imwrite(R + "tex/chao_s.png", cv2.resize(q8(np.dstack([np.exp(-1.05 * sh2)] * 3)), (2048, 820), interpolation=cv2.INTER_AREA)); cv2.imwrite(R + "tex/chao_n.png", q8(np.dstack([sol * np.exp(-1.05 * sh1), .5 - gz * .5 / 1.2, .5 - gx * .5 / 1.2, ao])))
 
 # ---------- luz pelas copas ----------
 N = 512; gc = np.random.default_rng(3); T = np.zeros((N, N), np.float32); per = 13.  # metros por ladrilho
