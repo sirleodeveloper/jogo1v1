@@ -3,7 +3,7 @@ extends Node
 
 const Save = preload("res://game/save.gd")
 
-const KINDS := {"clang": 6, "block": 4, "parry": 3, "whoosh_0": 3, "whoosh_1": 3, "whoosh_2": 3, "dodge": 3, "step": 4, "step_grama": 5, "step_lama": 5, "step_agua": 5, "step_neve": 5, "step_madeira": 5, "mato": 5, "corte": 4, "rajada": 3, "trovao": 3, "sangue": 3, "hit": 3, "fatal": 3, "knee": 3, "body": 3, "effort": 4, "hurt": 4, "death": 3}
+const KINDS := {"clang": 6, "block": 4, "parry": 3, "whoosh_0": 3, "whoosh_1": 3, "whoosh_2": 3, "dodge": 3, "step": 4, "step_grama": 5, "step_lama": 5, "step_agua": 5, "step_neve": 5, "step_madeira": 5, "mato": 5, "corte": 4, "rajada": 3, "trovao": 3, "sangue": 3, "hit": 3, "fatal": 3, "carne": 4, "carnef": 4, "placa": 4, "placaf": 4, "knee": 3, "body": 3, "effort": 4, "hurt": 4, "death": 3}
 
 var bank := {} ## tudo carregado na abertura: nada lê o disco no meio da luta
 var last := {}

@@ -23,6 +23,11 @@ void fragment() {
 	ALBEDO = mix(c, vec3(0.050, 0.004, 0.004), g);
 	METALLIC = mix(m.b, 0.0, g);
 	ROUGHNESS = mix(mix(m.g, m.g * 0.42 + 0.06, blade), 0.25, g);
+	if (WETNESS > 0.01) { // gotas que seguram na lamina
+		float g2 = smoothstep(0.62, 0.74, texture(brush, lp.xy * vec2(24.0, 9.0) + lp.zz * 9.0).b) * WETNESS;
+		ROUGHNESS = mix(ROUGHNESS, 0.08, g2);
+		ALBEDO = mix(ALBEDO, ALBEDO * 1.35, g2);
+	}
 	NORMAL = bumped(NORMAL, TANGENT, BINORMAL, texture(tex_n, UV).rgb, 1.0);
 	EMISSION = ALBEDO * body_ambient(NORMAL, INV_VIEW_MATRIX, m.r) * (1.0 - METALLIC);
 	EMISSION += body_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, ROUGHNESS, mix(vec3(0.04), ALBEDO, METALLIC), m.r);

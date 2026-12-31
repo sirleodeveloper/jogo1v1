@@ -1,6 +1,6 @@
 extends Node
 ## Um lugar visto do menu ou no meio de uma luta (so' para trabalhar).
-## godot --fixed-fps 60 res://real/dev_lugar.tscn -- saida.png lugar hora(0..4) nivel menu|luta quadros=60,200 [cam=x,y,z,ax,ay,az,fov] [semente=7] [golpe = fotos logo depois do primeiro ferimento] [mede]
+## godot --fixed-fps 60 res://real/dev_lugar.tscn -- saida.png lugar hora(0..4) nivel menu|luta quadros=60,200 [cam=x,y,z,ax,ay,az,fov] [semente=7] [golpe = fotos logo depois do primeiro ferimento] [vence = de perto em quem venceu] [fraco = o samurai costuma vencer] [tras = pelas costas] [mede]
 const Bot = preload("res://sim/bot.gd")
 
 
@@ -33,7 +33,7 @@ func _ready() -> void:
 		while m.duel == null or m.duel == old:
 			await get_tree().process_frame
 		m.duel.demo = Bot.new()
-		m.duel.demo.setup(2, 0, sd)
+		m.duel.demo.setup(0 if "fraco" in a else 2, 0, sd)
 	m.fade.color.a = 0.0
 	m.process_mode = Node.PROCESS_MODE_DISABLED
 	var d: Node3D = m.duel
@@ -56,11 +56,24 @@ func _ready() -> void:
 		if "golpe" in a and not m.has_meta("feriu") and d.sim.f[0].wounds + d.sim.f[1].wounds > 0:
 			m.set_meta("feriu", n)
 			want = [n + 3, n + 8, n + 16, n + 60]
+		if "fraco" in a and d.sim.f[0].state != 6:
+			d.sim.f[0].stamina = minf(d.sim.f[0].stamina, 8.0)
+		if "vence" in a and not m.has_meta("fim"):
+			for i in 2:
+				if d.sim.f[i].state == 6: # DEAD
+					m.set_meta("fim", 1 - i)
+					want = [n + 12, n + 50, n + 110, n + 200]
 		if n % int(m.get_meta('passo', 12)) == 0: # o pano roda na fila do video
 			await get_tree().process_frame
 		if n in want:
 			var xf: Transform3D = d.cam.transform
 			var fv: float = d.cam.fov
+			if m.has_meta("fim"): # de perto em quem venceu
+				var w: Vector3 = d.rigs[m.get_meta("fim")].global_position
+				d.cam.position = w + Vector3(0.5, 1.1, 3.3 if not "tras" in a else -3.3)
+				d.cam.look_at(w + Vector3(0, 0.85, 0))
+				m.ui.visible = false
+				m.fps.visible = false
 			if not cam.is_empty():
 				d.cam.position = Vector3(cam[0], cam[1], cam[2])
 				d.cam.look_at(Vector3(cam[3], cam[4], cam[5]))

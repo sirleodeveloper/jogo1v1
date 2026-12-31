@@ -70,6 +70,8 @@ func _dust(p: Vector3, n: int) -> void:
 
 ## A lamina corta o ar: folhas perto se levantam no rumo do golpe.
 func _event(e: Dictionary) -> void:
+	if e.type == "hit":
+		plate = rigs[1 - e.who].armoured
 	super(e)
 	if e.type == "round": # comeca ja' virado para o rival: se o corpo girasse depois, a perna sairia de dentro da hakama
 		for i in 2:
@@ -103,6 +105,15 @@ func _sparks(p: Vector3, n: int, dir: Vector3) -> void:
 	fx.burst(Fx.K.SPARK, p, n, dir + Vector3(0, 0.6, 0), 1.0, 2.4, 0.0048, 0.85, Color("ffd090"))
 
 
-## A pisada soa conforme o chao.
+var plate := false ## quem apanhou veste armadura
+
+## A pisada soa conforme o chao; o golpe, conforme o que a lamina encontra: tinido so' de aco contra aco.
 func _snd(id: String, vol := 1.0, pitch := 1.0, who := -1) -> void:
-	super({"step": arena.foley}.get(id, id), vol, pitch, who)
+	match id:
+		"step":
+			id = arena.foley
+		"hit":
+			id = "placa" if plate else "carne"
+		"fatal":
+			id = "placaf" if plate else "carnef"
+	super(id, vol, pitch, who)

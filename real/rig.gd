@@ -15,6 +15,9 @@ const PRESS := 0.004 ## a sandalia assenta um pouco na terra
 var yaw_w := [0.0, 0.0] ## rumo de cada pe' no mundo: apoiado, nao gira
 var yaw_ok := false
 const Pano = preload("res://real/pano.gd")
+const Placas = preload("res://real/placas.gd")
+var placas: Placas
+var armoured := false ## o golpe bate em laminas de couro laqueado, nao em pano
 var pano_on := false
 var pano_mats: Array[ShaderMaterial] = []
 var pano: Pano ## pano simulado; nulo = molas nos ossos
@@ -71,6 +74,7 @@ static func outfit(k: String) -> Dictionary:
 func setup(b: Dictionary) -> void:
 	build = b
 	kind = b.get("real", "ronin")
+	armoured = kind == "samurai"
 	cuts.clear()
 	skins.clear()
 	lit.clear()
@@ -125,6 +129,8 @@ func setup(b: Dictionary) -> void:
 			mt.set_shader_parameter("pano_rot", pano.rot_tex)
 			mt.set_shader_parameter("pano_row", float(slot))
 	_springs(m)
+	placas = Placas.new()
+	placas.setup(m.extra, rest.duplicate(), skel)
 	up_of.clear()
 	for e in m.extra:
 		up_of[e[0]] = e[1]
@@ -140,7 +146,7 @@ func setup(b: Dictionary) -> void:
 	sword_drop = -1.0
 
 
-## Katana escaneada (Poly Haven, CC0). Origem na pegada, lamina em +Y, fio em +X.
+## Katana escaneada (Poly Haven, CC0). Origem na pegada, lamina em +Y, fio em +X: no arquivo ela vem de costas (a ponta curva para longe do fio).
 func _katana() -> Node3D:
 	var root := Node3D.new()
 	var mi := MeshInstance3D.new()
@@ -148,6 +154,7 @@ func _katana() -> Node3D:
 	mi.mesh = src.find_children("*", "MeshInstance3D", true, false)[0].mesh
 	src.free()
 	mi.position.y = 0.062
+	mi.rotation.y = PI
 	mi.layers = 3
 	steel = RM.make("steel", {"tex": load(T + "katana.jpg"), "tex_n": load(T + "katana_n.jpg"), "tex_m": load(T + "katana_m.jpg")})
 	mi.material_override = steel
@@ -161,7 +168,10 @@ func _katana() -> Node3D:
 
 
 ## Pano solto, cordoes e placas balancam com peso e batem nas pernas.
+## Aqui so' o pano sem simulacao; placas e cordoes ficam com placas.gd.
 func _springs(m: Dictionary) -> void:
+	if pano and pano.ok:
+		return
 	var sp := SpringBoneSimulator3D.new()
 	skel.add_child(sp)
 	var chains := []
@@ -169,7 +179,7 @@ func _springs(m: Dictionary) -> void:
 	for e in m.extra:
 		kids[e[1]] = e[0]
 	for e in m.extra:
-		if pano and pano.ok and (e[0].begins_with("Hk") or e[0].begins_with("Slv")): # a simulacao cuida
+		if not (e[0].begins_with("Hk") or e[0].begins_with("Slv")):
 			continue
 		if ids.has(e[1]): # começo de uma corrente
 			var end: String = e[0]
@@ -181,12 +191,11 @@ func _springs(m: Dictionary) -> void:
 		var c: Array = chains[i]
 		sp.set_root_bone_name(i, c[0])
 		sp.set_end_bone_name(i, c[1])
-		var heavy: bool = c[0].begins_with("Kz") or c[0].begins_with("Sode")
 		var hk: bool = c[0].begins_with("Hk")
-		sp.set_stiffness(i, 1.6 if heavy else (0.7 if hk else 0.25))
-		sp.set_drag(i, 0.45 if heavy else (0.55 if hk else 0.5))
-		sp.set_gravity(i, 1.2 if heavy else (1.6 if hk else 1.8))
-		sp.set_radius(i, 0.02 if heavy else (0.025 if hk else 0.01))
+		sp.set_stiffness(i, 0.7 if hk else 0.25)
+		sp.set_drag(i, 0.55 if hk else 0.5)
+		sp.set_gravity(i, 1.6 if hk else 1.8)
+		sp.set_radius(i, 0.025 if hk else 0.01)
 		sp.set_rotation_axis(i, SkeletonModifier3D.ROTATION_AXIS_ALL)
 		sp.set_enable_all_child_collisions(i, true)
 	for s in ["L", "R"]:
@@ -368,12 +377,15 @@ func _floor(l: Vector3) -> float:
 
 
 func _cloth(delta: float, _live: bool) -> void:
+	placas.fresh = placas.fresh or restart
+	placas.run(bones, pos, global_transform, Vector3(1.5, 0.0, 0.35), time, delta, skel)
 	var on := pano != null and pano.live
 	if on != pano_on:
 		pano_on = on
 		for m in pano_mats:
 			m.set_shader_parameter("pano_on", 1.0 if on else 0.0)
 	if not (pano and pano.ok):
+		restart = false
 		return
 	var g := global_transform
 	var xf := []

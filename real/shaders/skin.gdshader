@@ -20,10 +20,16 @@ void fragment() {
 	float wet = clamp(length(w - c) * 6.0, 0.0, 1.0);
 	ALBEDO = w * mix(0.55, 1.0, COLOR.r);
 	ROUGHNESS = mix(0.50 + 0.18 * b2.g, 0.28, wet);
-	ROUGHNESS *= 1.0 - 0.32 * WETNESS;
 	SPECULAR = 0.42;
 	NORMAL = bumped(NORMAL, TANGENT, BINORMAL, texture(tex_n, UV).rgb, 0.55);
 	EMISSION = ALBEDO * body_ambient(NORMAL, INV_VIEW_MATRIX, COLOR.r);
+	if (WETNESS > 0.01) { // rosto molhado: brilho largo, fios de agua e gotas
+		vec3 soak = soaking(brush, p * 1.6, 0.4, 1.0);
+		ROUGHNESS = mix(ROUGHNESS, 0.30, soak.x * 0.8);
+		ROUGHNESS = mix(ROUGHNESS, 0.14, max(soak.y, soak.z) * 0.8);
+		ALBEDO *= 1.0 - 0.12 * soak.x;
+		EMISSION += film(normalize(NORMAL + (TANGENT * soak.y + BINORMAL * soak.z) * 0.25), VIEW, INV_VIEW_MATRIX, ROUGHNESS, soak.x * (0.9 + 1.8 * soak.y + 1.4 * soak.z), COLOR.r);
+	}
 }
 
 void light() {

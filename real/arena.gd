@@ -283,13 +283,15 @@ func _rain(q: Dictionary) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 5
-	var fall := 420 if q.lite else 1250
-	var body := 24 if q.lite else 64
-	for i in fall + (100 if q.lite else 260) + body:
+	var kinds := [] # quantos de cada: fio, respingo no chao, no corpo, goteira, perto da lente, fumaca de agua
+	for k: Array in [[0.0, 700, 2100], [1.0, 100, 280], [2.0, 24, 70], [3.0, 14, 34], [4.0, 6, 14], [5.0, 0, 14]]:
+		for i in k[1 if q.lite else 2]:
+			kinds.append(k[0])
+	for i in kinds.size():
 		var c := Vector3(rn.randf(), rn.randf(), rn.randf())
 		for u in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
 			st.set_uv(u)
-			st.set_uv2(Vector2(0.0 if i < fall else (2.0 if i < fall + body else 1.0), fmod(i * 0.618034, 1.0)))
+			st.set_uv2(Vector2(kinds[i], fmod(i * 0.618034, 1.0)))
 			st.add_vertex(c)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
@@ -651,6 +653,17 @@ func contact(rigs: Array) -> void:
 			var sh := hd.lerp(hh, 0.36)
 			b.append(Vector4(sh.x, sh.y + 0.04, sh.z, 0.23))
 		rain.set_shader_parameter("body", b)
+		var dr := []
+		for r: Node3D in rigs:
+			for n: String in ["HandL", "HandR", "FootL", "FootR"]:
+				var h: Vector3 = r.global_transform * r.pos[n]
+				dr.append(Vector4(h.x, h.y + (-0.10 if n.begins_with("H") else 0.12), h.z, 0.07 if n.begins_with("H") else 0.12))
+			var top: Vector3 = r.global_transform * r.pos.Head
+			dr.append(Vector4(top.x, top.y + 0.02, top.z, 0.15 if r.armoured else 0.05))
+			var tip: Vector3 = r.sword.global_transform * Vector3(0, 0.74, 0)
+			dr.append(Vector4(tip.x, tip.y, tip.z, 0.01))
+		rain.set_shader_parameter("drip", dr)
+		rain.set_shader_parameter("bolt", bolt)
 	if g:
 		g.set_shader_parameter("feet", f)
 		g.set_shader_parameter("hips", hp)

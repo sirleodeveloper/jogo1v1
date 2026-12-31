@@ -227,7 +227,7 @@ func _event(e: Dictionary) -> void:
 		"block":
 			_steel(e.who, 1 - e.who, 4 + int(2.0 * e.power))
 			_snd("block", 0.95, clampf(1.12 - 0.12 * e.power, 0.85, 1.1))
-			_snd("clang", 0.40)
+			_snd("clang", 0.70)
 			_snd("effort", 0.18, 1.0, e.who)
 			rigs[e.who].impact(e.power, _force(e.attack))
 			rigs[1 - e.who].rebound = 1.0

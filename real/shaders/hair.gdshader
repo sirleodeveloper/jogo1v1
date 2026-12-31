@@ -19,9 +19,11 @@ void fragment() {
 	ALBEDO = color_a * (0.20 + 2.6 * t.r) * mix(0.5, 1.0, COLOR.r);
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = cut;
-	ROUGHNESS = 0.75;
+	ROUGHNESS = 0.75 - 0.35 * WETNESS;
 	SPECULAR = 0.12;
+	ALBEDO *= 1.0 - 0.45 * WETNESS; // molhado: mais escuro e com um brilho so'
 	EMISSION = ALBEDO * body_ambient(NORMAL, INV_VIEW_MATRIX, COLOR.r);
+	EMISSION += real_hor.rgb * WETNESS * strand * strand * 0.10 * max((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, 0.0) * COLOR.r;
 }
 
 void light() {

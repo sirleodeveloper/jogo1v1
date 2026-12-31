@@ -37,3 +37,22 @@ vec3 body_ambient(vec3 n_view, mat4 inv_view, float ao) {
 	c += SUN_C * 0.74 * g * g * mix(0.40, 1.0, v_leaf.x);
 	return c * ao * mix(0.62, 1.0, v_leaf.y);
 }
+
+// Roupa e pele na chuva. x = encharcado (0..1), y = agua que escorre agora, z = gotas paradas
+vec3 soaking(sampler2D b, vec3 p, float up, float height) {
+	float n = texture(b, p.xy * 1.3 + p.zz * 0.9).g;
+	// primeiro o que olha para o ceu (ombro, cabeca, topo da manga) e a barra que varre o mato
+	float s = clamp(0.62 + 0.38 * up + 0.45 * smoothstep(0.55, 0.05, height) + (n - 0.5) * 0.9, 0.0, 1.0);
+	vec2 u = vec2(p.x * 11.0 + p.z * 13.0, p.y * 0.55);
+	float r = texture(b, u + vec2(0.0, real_wind * 0.16)).r * texture(b, u * vec2(0.5, 1.7) + vec2(0.37, real_wind * 0.27)).g;
+	float t = smoothstep(0.30, 0.46, r) * (1.0 - 0.6 * max(up, 0.0));
+	float g = smoothstep(0.70, 0.80, texture(b, p.xy * 21.0 + p.zz * 17.0).b);
+	return vec3(s, t, g) * WETNESS;
+}
+// pelicula de agua: reflete o ceu nas dobras viradas para cima. O reflexo e' do lugar, nao do motor.
+vec3 film(vec3 n_view, vec3 view, mat4 inv_view, float fosco, float k, float ao) {
+	vec3 r = (inv_view * vec4(reflect(-view, n_view), 0.0)).xyz;
+	float f = 1.0 - max(dot(n_view, view), 0.0);
+	float f2 = f * f;
+	return mirror(r, fosco, 1.0) * (0.010 + 0.060 * smoothstep(0.15, 0.85, r.y) + 0.60 * f2 * f2 * f) * k * ao;
+}

@@ -10,3 +10,7 @@ Quase tudo é gravação real em domínio público (CC0), cortada e misturada po
 A música do menu foi composta e tocada por código neste projeto, com esse tambor, um dos ventos e uma das notas graves acima.
 
 Pisadas por tipo de chão, mato, corte no capim, rajada, trovão e respingo (`step_*_`, `mato`, `corte`, `rajada`, `trovao`, `sangue`) foram feitos por código em `tools/real/sons_chao.py`, sem gravação de terceiros.
+
+Golpe no corpo (`carne`, `carnef`, `placa`, `placaf`): baque grave das gravações acima (CC0) com corte de tecido e estalo de couro feitos por código em `tools/real/sons_corte.py`.
+
+Chuva (`amb_chuva`): "Rain", de alex36917 (https://freesound.org/people/alex36917/sounds/524605/), licença CC BY, na edição de Porrumentzio para o aplicativo Blanket; aqui recortada, filtrada, dobrada e somada a goteiras feitas por código.
