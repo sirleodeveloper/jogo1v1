@@ -1,12 +1,18 @@
 shader_type spatial;
+render_mode ambient_light_disabled, fog_disabled;
+// Katana: aco polido que espelha o ceu e o campo; cabo de cordao fosco.
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D tex_n : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D tex_m : filter_linear_mipmap_anisotropic;
 uniform sampler2D brush : source_color, repeat_enable, filter_linear_mipmap;
 uniform float blood = 0.0;
 uniform float tip = 0.76;
+#include "res://real/shaders/corpo.gdshaderinc"
 varying vec3 lp;
-void vertex() { lp = VERTEX; }
+void vertex() {
+	lp = VERTEX;
+	v_leaf = body_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
+}
 void fragment() {
 	vec3 m = texture(tex_m, UV).rgb;
 	vec3 c = texture(tex, UV).rgb;
@@ -17,6 +23,12 @@ void fragment() {
 	ALBEDO = mix(c, vec3(0.050, 0.004, 0.004), g);
 	METALLIC = mix(m.b, 0.0, g);
 	ROUGHNESS = mix(mix(m.g, m.g * 0.42 + 0.06, blade), 0.25, g);
-	NORMAL_MAP = texture(tex_n, UV).rgb;
-	AO = m.r;
+	NORMAL = bumped(NORMAL, TANGENT, BINORMAL, texture(tex_n, UV).rgb, 1.0);
+	EMISSION = ALBEDO * body_ambient(NORMAL, INV_VIEW_MATRIX, m.r) * (1.0 - METALLIC);
+	EMISSION += body_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, ROUGHNESS, mix(vec3(0.04), ALBEDO, METALLIC), m.r);
+}
+void light() {
+	float a = ATTENUATION * v_leaf.x;
+	DIFFUSE_LIGHT += max(dot(NORMAL, LIGHT), 0.0) * (1.0 - METALLIC) * a * LIGHT_COLOR / PI;
+	SPECULAR_LIGHT += glint(NORMAL, LIGHT, VIEW, ROUGHNESS, mix(vec3(0.04), ALBEDO, METALLIC)) * a * LIGHT_COLOR / PI;
 }

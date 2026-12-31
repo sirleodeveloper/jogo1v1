@@ -15,6 +15,8 @@ uniform sampler2D marks : repeat_disable, filter_linear;
 uniform sampler2D copa : repeat_enable, filter_linear;
 uniform vec3 push_a = vec3(0.0, 9.0, 0.0);
 uniform vec3 push_b = vec3(0.0, 9.0, 0.0);
+uniform vec2 trim[120]; // por tipo e altura: onde a planta comeca e termina de lado; sem isso o video gasta em pontos vazios
+uniform float tops[24];
 varying vec3 v_sun;
 varying vec3 v_sky;
 varying vec4 v_air;
@@ -25,6 +27,14 @@ void vertex() {
 	float kind = floor(INSTANCE_CUSTOM.x * 32.0 + 0.5);
 	float ph = INSTANCE_CUSTOM.z * 6.283;
 	float own = fract(INSTANCE_CUSTOM.z * 7.31);
+	int ki = int(kind);
+	float row = mix(INSTANCE_CUSTOM.w, 1.0, 1.0 - UV.y); // w = base que as plantas da frente sempre tapam (oculta.py)
+	float rb = min(row * 4.0, 3.999);
+	int ri = ki * 5 + int(rb);
+	vec2 tr = mix(trim[ri], trim[ri + 1], fract(rb)) + vec2(-0.02, 0.02) * step(0.01, INSTANCE_CUSTOM.w);
+	UV = vec2(mix(tr.x, tr.y, UV.x), 1.0 - row * tops[ki]);
+	VERTEX.x = UV.x - 0.5;
+	VERTEX.y = 1.0 - UV.y;
 	float up = 1.0 - UV.y;
 	float sx = VERTEX.x;
 	bool tallk = kind < 7.5;

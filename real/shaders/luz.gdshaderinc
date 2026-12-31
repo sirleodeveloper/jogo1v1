@@ -13,10 +13,23 @@ const vec3 AIR_SUN = vec3(1.0, 0.83, 0.66) * 1.15;
 vec3 bounce(vec3 n, float lit) {
 	float up = n.y * 0.5 + 0.5;
 	vec3 c = SKY_C * (0.30 + 0.70 * up) * (0.72 + 0.28 * n.z);
-	c += GLOW_C * pow(clamp(dot(n, normalize(vec3(-0.50, 0.35, -0.80))) * 0.5 + 0.5, 0.0, 1.0), 3.0) * 0.55;
+	float s = clamp(dot(n, vec3(-0.4970, 0.3479, -0.7952)) * 0.5 + 0.5, 0.0, 1.0);
+	c += GLOW_C * s * s * s * 0.55;
 	c += EARTH_C * (1.0 - up) * (0.35 + 0.65 * lit);
 	c += FIELD_C * clamp(0.35 - n.z * 0.65, 0.0, 1.0) * (1.0 - 0.6 * up);
 	return c;
+}
+
+// o lugar visto num espelho: ceu, sol, mata, capim e terra. Feito a mao porque o reflexo de ceu do motor sai preto em alguns celulares.
+vec3 mirror(vec3 r, float fosco, float lit) {
+	float w = 0.06 + fosco * 0.75; // quanto mais fosco, mais as faixas se misturam
+	vec3 sky = mix(vec3(0.95, 0.98, 1.02), vec3(0.30, 0.45, 0.74), smoothstep(0.05, 0.85, r.y));
+	float s = max(dot(r, vec3(-0.4931, 0.1650, -0.8541)), 0.0);
+	sky += vec3(1.0, 0.80, 0.58) * (pow(s, mix(40.0, 3.0, fosco)) * mix(4.0, 0.9, fosco) + s * s * 0.45);
+	vec3 low = mix(EARTH_C * (0.45 + 0.55 * lit), FIELD_C * 1.1, smoothstep(-0.45, 0.02, r.y));
+	vec3 trees = mix(vec3(0.16, 0.16, 0.13), AIR_C, 0.35 + 0.4 * s);
+	vec3 c = mix(low, trees, smoothstep(0.06 - w, 0.06 + w, r.y));
+	return mix(c, sky, smoothstep(0.20 - w, 0.20 + w, r.y));
 }
 
 // ar entre a camera e as coisas: azulado longe do sol, claro e quente perto dele. rgb = cor, a = quanto
@@ -34,10 +47,11 @@ vec2 leaf_uv(vec3 w) {
 	vec2 u = g / 13.0 + vec2(0.57, 0.60);
 	return u + vec2(sin(real_wind * 0.55 + u.y * 11.0), cos(real_wind * 0.43 + u.x * 9.0)) * 0.0045 + vec2(sin(real_wind * 1.7 + u.x * 31.0), cos(real_wind * 1.3 + u.y * 27.0)) * 0.0011;
 }
-float leaves(sampler2D t, vec3 w) {
-	vec3 c = textureLod(t, leaf_uv(w), 0.0).rgb;
+float leaves_at(sampler2D t, vec2 u) {
+	vec3 c = textureLod(t, u, 0.0).rgb;
 	return mix(0.14, 1.0, smoothstep(0.18, 0.88, mix(c.r, c.g, 0.35)));
 }
+float leaves(sampler2D t, vec3 w) { return leaves_at(t, leaf_uv(w)); }
 // nuvens que atravessam o campo, longe da luta
 float cloud(sampler2D b, vec2 xz) {
 	float n = textureLod(b, xz * 0.014 + vec2(real_wind * 0.005, real_wind * 0.0012), 3.0).r;

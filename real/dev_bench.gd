@@ -31,6 +31,15 @@ func _ready() -> void:
 	d.start({"sword": k, "style": "rio", "look": {}, "real": "ronin"}, {"sword": k.duplicate(), "style": "pedra", "look": {}, "real": "samurai"}, "capim", 2, false, 7)
 	d.demo = load("res://sim/bot.gd").new()
 	d.demo.setup(2, 0, 11)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("bias="):
+			for mi in d.find_children("*", "MeshInstance3D", true, false):
+				if mi.skin:
+					mi.lod_bias = float(a.trim_prefix("bias="))
+	if "dura" in OS.get_cmdline_user_args():
+		d.arena.sun.light_angular_distance = 0.0
+	if "s2" in OS.get_cmdline_user_args():
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 	for i in quadro:
 		d._process(1.0 / 60.0)
 		d.arena._process(1.0 / 60.0)
@@ -41,6 +50,29 @@ func _ready() -> void:
 	print("nivel %d: %.0f ms, tri %d, chamadas %d, video %d MB" % [lv, ms, ri.call(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), ri.call(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), ri.call(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576])
 	if "partes" in OS.get_cmdline_user_args():
 		await _parts(d, ms)
+	if "ab" in OS.get_cmdline_user_args(): # alterna as opcoes no mesmo processo e fica com o menor tempo de processador
+		var sun: Light3D = d.arena.sun
+		var soft := func(sq: int, ang: float) -> void:
+			RenderingServer.directional_soft_shadow_filter_set_quality(sq)
+			sun.light_angular_distance = ang
+		var op := {"atual": func() -> void: soft.call(3, 1.1), "pcss menor": func() -> void: soft.call(2, 1.1), "filtro 3": func() -> void: soft.call(3, 0.0), "filtro 2": func() -> void: soft.call(2, 0.0), "sem sombra": func() -> void: sun.shadow_enabled = false, "sem lutadores": func() -> void:
+			for r in d.rigs:
+				r.visible = false, "meia escala": func() -> void: get_viewport().scaling_3d_scale = 0.5, "vazio": func() -> void: d.visible = false}
+		var best := {}
+		for turn in 2:
+			for o: String in op:
+				sun.shadow_enabled = true
+				d.visible = true
+				get_viewport().scaling_3d_scale = 1.0
+				for r in d.rigs:
+					r.visible = true
+				op[o].call()
+				await _one()
+				var c0 := _cpu()
+				await _one()
+				await _one()
+				best[o] = minf(best.get(o, 1e9), (_cpu() - c0) / 2.0)
+		print("nivel ab ", best)
 	if "pes" in OS.get_cmdline_user_args(): # close no chao
 		var h: Vector3 = d.rigs[0].global_position
 		d.cam.position = h + Vector3(0.6, 1.0, 2.6)
@@ -85,6 +117,11 @@ func _time(warm: bool) -> float:
 			return minf(m, last) if warm else m
 		last = m
 	return last
+
+
+func _cpu() -> float:
+	var p := FileAccess.open("/proc/self/stat", FileAccess.READ).get_line().split(") ")[1].split(" ")
+	return (float(p[11]) + float(p[12])) * 10.0
 
 
 func _one() -> float:

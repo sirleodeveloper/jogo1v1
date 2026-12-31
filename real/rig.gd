@@ -67,6 +67,7 @@ func setup(b: Dictionary) -> void:
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		var n := String(mi.name)
 		mi.extra_cull_margin = 1.0
+		mi.lod_bias = 0.45 # a margem acima engana a conta de distancia: sem isto o celular desenha triangulos menores que um ponto
 		mi.layers = 3
 		match n:
 			"skin":
@@ -81,6 +82,7 @@ func setup(b: Dictionary) -> void:
 				mi.material_override = RM.make("hair", {"tex": load(T + "lash.png"), "color_a": Color("0c0a09"), "cut": 0.5, "shine": 0.0})
 			_:
 				mi.material_override = o[n]
+		mi.material_override.render_priority = -60 # desenhados primeiro: escondem o que esta' atras
 		if n in ["brows", "lashes", "eyes", "kyahan", "juban", "collar", "obi", "himo", "tabi", "tekko", "cord", "mask"]: # tapados por outra peca: nao mudam a sombra
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if not n in ["brows", "lashes", "eyes", "hair"]:
@@ -108,6 +110,7 @@ func _katana() -> Node3D:
 	mi.layers = 3
 	steel = RM.make("steel", {"tex": load(T + "katana.jpg"), "tex_n": load(T + "katana_n.jpg"), "tex_m": load(T + "katana_m.jpg")})
 	mi.material_override = steel
+	steel.render_priority = -60
 	root.add_child(mi)
 	root.set_meta("tip", 0.062 + 0.696)
 	root.set_meta("base", 0.11)

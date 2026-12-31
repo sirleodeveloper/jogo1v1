@@ -7,17 +7,20 @@ uniform sampler2D n_tex : repeat_disable, filter_linear_mipmap_anisotropic; // R
 uniform sampler2D land : repeat_disable, filter_linear_mipmap;
 uniform sampler2D marks : repeat_disable, filter_linear;
 uniform sampler2D copa : repeat_enable, filter_linear_mipmap;
-uniform vec4 feet[4]; // xz no chao, altura do pe', giro
+uniform vec4 feet[4]; // xz no chao, cosseno e seno do giro
+uniform vec4 down; // quanto cada pe' encosta
 uniform vec4 hips[2];
 varying vec3 wp;
 varying vec3 wn;
 varying vec4 v_air;
 varying float v_field;
 varying float g_sun;
+varying vec2 v_copa;
 
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wn = NORMAL;
+	v_copa = leaf_uv(wp);
 	v_air = haze(wp, CAMERA_POSITION_WORLD);
 	v_field = textureLod(land, (wp.xz + vec2(24.0, 30.0)) / vec2(48.0, 36.0), 1.0).b;
 }
@@ -54,22 +57,21 @@ void fragment() {
 	float o = 1.0;
 	float k = 1.0;
 	if (near > 0.5) {
-		for (int i = 0; i < 4; i++) {
-			vec2 d = wp.xz - feet[i].xy;
-			float sn = sin(feet[i].w);
-			float cs = cos(feet[i].w);
-			vec2 q = vec2(d.x * cs - d.y * sn, d.x * sn + d.y * cs) * vec2(1.9, 1.0);
-			float dd = dot(q, q);
-			float down = clamp(1.0 - feet[i].z * 6.0, 0.0, 1.0);
-			o *= 1.0 - down * (0.55 * exp(-dd * 34.0) + 0.35 * exp(-dd * 170.0));
-			k *= 1.0 - down * 0.85 * exp(-dd * dd * 9000.0);
-		}
 		for (int i = 0; i < 2; i++) {
-			vec2 d = wp.xz - hips[i].xy;
-			o *= 1.0 - 0.42 * exp(-dot(d, d) * mix(5.0, 3.0, clamp(hips[i].z, 0.0, 1.0)));
+			vec2 b = wp.xz - hips[i].xy;
+			float bb = dot(b, b);
+			if (bb > 2.6) continue; // longe dos dois: nada a escurecer
+			o *= 1.0 - 0.42 * exp(-bb * mix(5.0, 3.0, clamp(hips[i].z, 0.0, 1.0)));
+			for (int j = i * 2; j < i * 2 + 2; j++) {
+				vec2 d = wp.xz - feet[j].xy;
+				vec2 q = vec2(d.x * feet[j].z - d.y * feet[j].w, d.x * feet[j].w + d.y * feet[j].z) * vec2(1.9, 1.0);
+				float dd = dot(q, q);
+				o *= 1.0 - down[j] * (0.55 * exp(-dd * 34.0) + 0.35 * exp(-dd * 170.0));
+				k *= 1.0 - down[j] * 0.85 * exp(-dd * dd * 9000.0);
+			}
 		}
 	}
-	float sun = sol * k * mix(1.0, v_field, smoothstep(-1.6, -3.0, wp.z)) * leaves(copa, wp);
+	float sun = sol * k * mix(1.0, v_field, smoothstep(-1.6, -3.0, wp.z)) * leaves_at(copa, v_copa);
 	ALBEDO = c * (1.0 - v_air.a);
 	EMISSION = c * bounce(n, 0.7) * n4.a * o * 0.95 * (1.0 - v_air.a) + v_air.rgb * v_air.a;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);

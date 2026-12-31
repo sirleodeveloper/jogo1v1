@@ -6,7 +6,6 @@ const Quality = preload("res://real/quality.gd")
 const Marks = preload("res://real/marks.gd")
 const Leaves = preload("res://real/leaves.gd")
 const R := "res://assets/real/"
-const SUN_U := 0.6064 ## onde o sol esta' na foto do ceu
 const AZ := -30.0 ## para onde queremos o sol, em graus a partir do fundo (negativo = esquerda)
 const EL_SKY := 9.5 ## altura do disco no ceu
 const EL := 19.0 ## altura da luz (as fotos do capim e do chao usam a mesma; luz.gdshaderinc tambem)
@@ -70,20 +69,13 @@ static func height(x: float, z: float) -> float:
 
 func _sky(q: Dictionary) -> void:
 	var we := WorldEnvironment.new()
-	var sky := Sky.new()
-	var pm := PanoramaSkyMaterial.new()
-	pm.panorama = load(R + "sky.hdr")
-	sky.sky_material = pm
-	sky.radiance_size = Sky.RADIANCE_SIZE_64
-	sky.process_mode = Sky.PROCESS_MODE_QUALITY
-	# o fundo pintado cobre a tela toda: o ceu so' serve de reflexo no metal
+	# o fundo pintado cobre a tela toda. O reflexo no aco vem de mirror() em luz.gdshaderinc: o do motor sai preto em alguns celulares
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("8f979f")
-	env.sky = sky
-	env.sky_rotation = Vector3(0, deg_to_rad((SUN_U - 0.5) * 360.0 - AZ), 0)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.55
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.62, 0.66, 0.74)
+	env.ambient_light_energy = 0.7
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	# exposicao fixa: a luz do lugar nao muda, entao nada pisca nem 'respira'
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.0
@@ -129,7 +121,7 @@ func _back() -> void:
 	var z := -34.0
 	var k := CAM.z - z
 	_quad(Vector2((RECT[1] - RECT[0]) * k, (RECT[2] - RECT[3]) * k), Vector3(0, CAM.y + (RECT[2] + RECT[3]) * 0.5 * k, z),
-		RM.make("backdrop", {"far_tex": load(R + "scene/fundo.webp"), "tex": load(R + "scene/mata.webp"), "band": Vector2(0.04, 0.62), "ref_cam": CAM, "sun": Vector2(s.x, s.y) / -s.z}))
+		RM.make("backdrop", {"far_tex": load(R + "scene/fundo.webp"), "tex": load(R + "scene/mata.webp"), "band": Vector2(0.04, 0.62), "ref_cam": CAM, "sun": Vector2(s.x, s.y) / -s.z}), 50)
 	z = -9.0
 	k = CAM.z - z
 	# portal e arvores: cada um no seu arquivo, sem margem vazia
@@ -217,21 +209,31 @@ func _relief(xs: Array, zs: Array, mat: Material, hole: bool) -> void:
 ## Tres grupos: na frente (recebem sombra dos lutadores), perto (abrem caminho) e longe (so' vento).
 func _field(q: Dictionary) -> void:
 	var f := FileAccess.get_file_as_bytes(R + "capim.bin").to_float32_array()
+	if _trim.is_empty():
+		var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(R + "planta.json"))
+		_trim = j.trim
+		_tops = j.tops
+	var hid := FileAccess.get_file_as_bytes(R + "oculta.bin")
 	var g := [[], [], []]
 	for i in f.size() / 10:
-		if f[i * 10 + 9] < q.grass:
+		if f[i * 10 + 9] < q.grass and hid[i * 4 + Quality.level] < 255:
 			var z := f[i * 10 + 2]
 			g[0 if z > 0.0 else (1 if z > -5.0 else 2)].append(i * 10)
-	_tufts(f, g[0], ["NEAR", "LIT"])
-	_tufts(f, g[1], ["NEAR"])
-	_tufts(f, g[2], [])
+	# ordem: lutadores, capim de perto, de longe, chao, fundo. O que ja' esta' tapado nem e' calculado
+	_tufts(f, hid, g[0], ["NEAR", "LIT"], -40)
+	_tufts(f, hid, g[1], ["NEAR"], -30)
+	_tufts(f, hid, g[2], [], -20)
 
 
-func _tufts(f: PackedFloat32Array, l: Array, defs: Array) -> void:
+static var _trim := []
+static var _tops := []
+
+
+func _tufts(f: PackedFloat32Array, hid: PackedByteArray, l: Array, defs: Array, order: int) -> void:
 	var q := QuadMesh.new()
 	q.center_offset = Vector3(0, 0.5, 0)
 	q.subdivide_width = 0 if Quality.now().lite else 1
-	q.subdivide_depth = 1 if Quality.now().lite else 3
+	q.subdivide_depth = 3
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
@@ -240,8 +242,9 @@ func _tufts(f: PackedFloat32Array, l: Array, defs: Array) -> void:
 	for i in l.size():
 		var o: int = l[i]
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, f[o + 3]) * Basis.from_scale(Vector3(f[o + 4], f[o + 5], 1.0)), Vector3(f[o], f[o + 1], f[o + 2])))
-		mm.set_instance_custom_data(i, Color(f[o + 6] / 32.0, f[o + 7], f[o + 8], 0))
-	var mat := RM.make("planta", {"tex": load(R + "tex/planta.png"), "tex_l": load(R + "tex/planta_l.png"), "marks": soil.tex}, defs)
+		mm.set_instance_custom_data(i, Color(f[o + 6] / 32.0, f[o + 7], f[o + 8], hid[o / 10 * 4 + Quality.level] / 254.0))
+	var mat := RM.make("planta", {"tex": load(R + "tex/planta.png"), "tex_l": load(R + "tex/planta_l.png"), "marks": soil.tex, "trim": _trim.map(func(v: Array) -> Vector2: return Vector2(v[0], v[1])), "tops": _tops}, defs)
+	mat.render_priority = order
 	if "NEAR" in defs:
 		reeds.append(mat)
 	var mi := MultiMeshInstance3D.new()
@@ -259,6 +262,7 @@ func reflect(_rig: Node3D) -> void:
 func contact(rigs: Array) -> void:
 	var f := []
 	var hp := []
+	var dn := Vector4()
 	for i in 2:
 		var r: Node3D = rigs[i]
 		var h: Vector3 = r.hips_world()
@@ -267,10 +271,12 @@ func contact(rigs: Array) -> void:
 			m.set_shader_parameter("push_a" if i == 0 else "push_b", push[i])
 		hp.append(Vector4(h.x, h.z, clampf(1.0 - h.y / 0.8, 0.0, 1.0), 0))
 		for j in 2:
-			f.append(Vector4(r.foot[j].x, r.foot[j].z, r.foot_lift[j], r.rotation.y))
+			f.append(Vector4(r.foot[j].x, r.foot[j].z, cos(r.rotation.y), sin(r.rotation.y)))
+			dn[i * 2 + j] = clampf(1.0 - r.foot_lift[j] * 6.0, 0.0, 1.0)
 		_drag(i, r)
 	ground.set_shader_parameter("feet", f)
 	ground.set_shader_parameter("hips", hp)
+	ground.set_shader_parameter("down", dn)
 
 
 var _last := [[Vector3.INF, Vector3.INF], [Vector3.INF, Vector3.INF]]

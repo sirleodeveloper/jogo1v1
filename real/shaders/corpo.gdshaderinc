@@ -9,6 +9,24 @@ vec3 bumped(vec3 n, vec3 t, vec3 b, vec3 m, float k) {
 	vec2 q = m.xy * 2.0 - 1.0;
 	return normalize(mix(n, normalize(t * q.x + b * q.y + n * sqrt(max(0.0, 1.0 - dot(q, q)))), k));
 }
+// brilho do sol (GGX) para metal, laca, couro e pano
+vec3 glint(vec3 n, vec3 l, vec3 v, float fosco, vec3 f0) {
+	float nl = max(dot(n, l), 0.0);
+	vec3 h = normalize(l + v);
+	float r2 = max(fosco * fosco, 0.03);
+	float nh = max(dot(n, h), 0.0);
+	float q = nh * nh * (r2 * r2 - 1.0) + 1.0;
+	float g = r2 * r2 / max(q * q, 0.00001) * 0.25 / max(mix(r2, 1.0, nl * 0.5 + max(dot(n, v), 0.0) * 0.5), 0.05);
+	float k = 1.0 - max(dot(l, h), 0.0);
+	return min(g, 30.0) * (f0 + (1.0 - f0) * k * k * k * k * k * (1.0 - fosco * 0.6)) * nl;
+}
+// o que o metal e a laca refletem do lugar
+vec3 body_mirror(vec3 n_view, vec3 view, mat4 inv_view, float fosco, vec3 f0, float ao) {
+	vec3 r = (inv_view * vec4(reflect(-view, n_view), 0.0)).xyz;
+	float k = 1.0 - max(dot(n_view, view), 0.0);
+	vec3 f = f0 + (max(vec3(1.0 - fosco), f0) - f0) * k * k * k * k * k;
+	return mirror(r, fosco, v_leaf.x) * f * ao;
+}
 vec3 body_ambient(vec3 n_view, mat4 inv_view, float ao) {
 	vec3 n = (inv_view * vec4(n_view, 0.0)).xyz;
 	vec3 c = bounce(n, v_leaf.x) * 1.5;

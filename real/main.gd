@@ -8,6 +8,7 @@ const Hud = preload("res://ui/hud.gd")
 const Touch = preload("res://ui/touch.gd")
 const Kit = preload("res://ui/kit.gd")
 const KATANA := {"blade": "katana", "length": 2, "weight": 2, "guard": 0, "hilt": 2, "pommel": 0, "metal": 1, "fitting": 0, "wrap": 0, "engrave": 0, "ink": 0, "scab": 2, "weave": 0, "drawing": ""}
+const Clock = preload("res://real/clock.gd")
 const CFG := "user://real.json"
 const Quality = preload("res://real/quality.gd")
 
@@ -18,7 +19,7 @@ var duel: Node3D
 var fade := ColorRect.new()
 var fps := Label.new()
 var pausebox: Control
-var cfg := {"level": 3, "auto": true, "side": 0, "res": 1.0}
+var cfg := {"level": 3, "auto": true, "side": 0, "res": 1.0, "cap": 1.0}
 var t := 0.0
 var n := 0
 var low := 0
@@ -26,6 +27,8 @@ var gpu := 0.0
 var cpu := 0.0
 var goal := 60.0
 var pending := false
+var high := 0 ## segundos seguidos com folga
+var clock := Clock.new()
 var home := true
 var spin := 0.0
 
@@ -37,10 +40,11 @@ func _ready() -> void:
 		var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(CFG))
 		if v is Dictionary:
 			cfg.merge(v, true)
-	if int(cfg.get("v", 0)) < 3: # niveis refeitos: comeca na Maxima e regula sozinho
-		cfg.merge({"level": 3, "auto": true, "v": 3, "res": 1.0, "calm": false}, true)
+	if int(cfg.get("v", 0)) < 4: # desenho mais leve: mede de novo a partir de um ponto seguro
+		cfg.merge({"level": 3, "auto": true, "v": 4, "res": 0.80, "calm": false, "cap": 1.0}, true)
 	cfg.level = clampi(int(cfg.level), 0, 3)
 	cfg.side = clampi(int(cfg.side), 0, 1)
+	add_child(clock)
 	audio = Audio.new()
 	add_child(audio)
 	add_child(layer)
@@ -54,7 +58,7 @@ func _ready() -> void:
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(fade)
-	fps.position = Vector2(24, 8)
+	fps.position = Vector2(34, 78) # embaixo da barra de folego
 	fps.add_theme_font_size_override("font_size", 18)
 	fps.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
 	fps.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
@@ -151,7 +155,8 @@ func menu() -> void:
 		q.pressed.connect(func() -> void:
 			cfg.level = (cfg.level + 1) % 4
 			cfg.auto = false
-			cfg.res = 1.0
+			cfg.res = 0.80 if cfg.level > 1 else 1.0
+			cfg.cap = 1.0
 			cfg.calm = false
 			_beat()
 			_store()
@@ -257,19 +262,23 @@ func _beat() -> void:
 	Engine.max_fps = roundi(goal)
 
 
-## Segura os 60: se o video nao acompanha, tira nitidez (nunca efeito), e so' troca com a tela escura.
+## Segura os 60: se o video nao acompanha, tira nitidez (nunca efeito); se sobra folga, devolve. So' troca com a tela escura.
+## 'cap' guarda a nitidez que ja' falhou, para nao ficar indo e voltando.
 func _govern(d: float) -> void:
 	if d > 0.5 or get_tree().paused:
+		clock.sum = 0.0
 		return
 	var id := get_viewport().get_viewport_rid()
 	gpu += RenderingServer.viewport_get_measured_render_time_gpu(id)
-	cpu += RenderingServer.viewport_get_measured_render_time_cpu(id) + RenderingServer.get_frame_setup_time_cpu() + Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	cpu += RenderingServer.viewport_get_measured_render_time_cpu(id) + RenderingServer.get_frame_setup_time_cpu()
 	t += d
 	n += 1
 	if t < 1.0:
 		return
 	var f := n / t
 	var g := gpu / n
+	cpu += clock.sum
+	clock.sum = 0.0
 	fps.text = "%d fps  %s %d%%\nvídeo %.1f ms  jogo %.1f ms  tela %d Hz" % [roundi(f), Quality.LEVELS[cfg.level].name, roundi(get_viewport().scaling_3d_scale * 100.0), g, cpu / n, maxi(0, roundi(DisplayServer.screen_get_refresh_rate()))]
 	t = 0.0
 	n = 0
@@ -277,22 +286,37 @@ func _govern(d: float) -> void:
 	cpu = 0.0
 	if not OS.has_feature("mobile") or fade.color.a > 0.05:
 		return
+	if home: # a vitrine e' mais leve que a luta: nao serve de medida
+		return
+	high = high + 1 if f >= goal * 0.975 and g < 860.0 / goal else 0
 	low = low + 1 if f < goal * 0.95 else maxi(0, low - 1)
-	if low < 4 or pending:
+	if pending:
+		return
+	if high >= 12 and cfg.res + 0.05 < float(cfg.cap):
+		high = 0
+		low = 0
+		# a placa baixa a propria velocidade quando sobra folga: o tempo lido e' um teto, entao sobe um degrau por vez
+		cfg.res = minf(cfg.res + 0.06, float(cfg.cap) - 0.03 if cfg.cap < 1.0 else 1.0)
+		pending = true
+		_store()
+		return
+	if low < 4:
 		return
 	low = 0
 	var res: float = cfg.res
 	if res > 0.62:
+		cfg.cap = minf(float(cfg.cap), res)
 		# o custo do video segue o numero de pontos: ja' desce para onde deve caber
-		var want := res * sqrt(0.85 * 1000.0 / goal / g) if g > 1.0 else res - 0.10
-		cfg.res = maxf(0.60, clampf(want, res - 0.22, res - 0.08))
+		var want := res * sqrt(0.92 * 1000.0 / goal / g) if g > 1.0 else res - 0.08
+		cfg.res = maxf(0.60, clampf(want, res - 0.20, res - 0.04))
 		pending = true
 	elif goal > 61.0:
 		cfg.calm = true
 		_beat()
 	elif cfg.auto and cfg.level > 0:
 		cfg.level -= 1
-		cfg.res = 1.0
+		cfg.res = 0.85
+		cfg.cap = 1.0
 		pending = true
 	_store()
 
