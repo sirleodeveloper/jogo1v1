@@ -1,9 +1,9 @@
 {
- "build": 13,
- "name": "realista 0.11",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-13.pck",
- "sha256": "c764d5122043c7e8795c52e687f07f34ec8514b10ad85025b0e16b95e2cbe61c",
- "size": 72979408,
+ "build": 14,
+ "name": "realista 0.11.1",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-14.pck",
+ "sha256": "d04afd919789ea63e78eb238722284fac952d2a5385f34418c41cdd3978279c1",
+ "size": 72987560,
  "min_apk": 11,
- "notes": "ONE HIT FINISH: menu novo, personalização de corpo, roupa, cabelo, barba e espada, chuva e sons refeitos, roupa sem travar, lâmina no lado certo"
+ "notes": "Corrige a roupa que aparecia no corpo do outro lutador; menu sem bonecos"
 }
