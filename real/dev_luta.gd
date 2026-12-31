@@ -29,6 +29,8 @@ func _ready() -> void:
 	for i in 14:
 		await get_tree().process_frame
 	m.fade.color.a = 0.0
+	if a.has("leve"):
+		load("res://real/quality.gd").apply(get_tree(), 0)
 	m.duel.demo = Bot.new()
 	m.duel.demo.setup(2, 0, int(a[1]))
 	var shots := []
@@ -51,6 +53,7 @@ func _ready() -> void:
 			var key := "%d %d" % [o.state, i]
 			if o.state == Sim.St.DEAD and dead < 0:
 				dead = n
+				print("99 caiu ", i)
 			var ripe: bool = o.t >= (int(o.wind) + 3 if o.state == Sim.St.ATTACK else 6)
 			if ripe and dead < 0 and not seen.has(key) and shots.size() < 8:
 				seen[key] = true

@@ -17,4 +17,4 @@ Rules:
 - `boot.gd` não pode usar `preload` do jogo. Mudou `boot.gd`, permissões ou o Godot: precisa de APK novo com a mesma chave e `min_apk`.
 - Antes de publicar: `tools/dev/t.sh` com `test_sim.gd`, `test_touch.gd`, `test_motion.gd` e `test_feet.gd` (todos em `tools/dev/`).
 - Estética séria e apagada, armas e roupas históricas, sem música na luta: ver `design/brief.md`.
-- Personagens: `tools/build_character.py` gera tudo em `assets/characters/`; não edite os `.glb` à mão. Braços: `_arm` em `view/fighter_rig.gd` (mão sempre no cabo, punho limitado por `WRIST`). Depois de mexer em pose ou braço, rode também `tools/dev/arms.gd` e olhe `tools/dev/close.tscn` de perto.
+- Personagens: `tools/build_character.py` gera tudo em `assets/characters/`; não edite os `.glb` à mão. Braços: `_arm` em `view/fighter_rig.gd` (mão sempre no cabo, punho limitado por `WRIST`). Depois de mexer em pose ou braço, rode também `tools/dev/arms.gd` (e `tools/dev/arms_real.gd` no realista) e olhe `tools/dev/close.tscn` de perto.

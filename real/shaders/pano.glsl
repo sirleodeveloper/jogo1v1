@@ -31,6 +31,7 @@ layout(set = 0, binding = 3, std430) restrict buffer P1 { vec4 pb[]; };
 layout(set = 0, binding = 4, std430) restrict buffer V0 { vec4 vel[]; }; // na previsao guarda a posicao antiga
 layout(set = 0, binding = 5, rgba16f) uniform restrict writeonly image2D out_off;
 layout(set = 0, binding = 6, rgba16f) uniform restrict writeonly image2D out_rot;
+layout(set = 0, binding = 7, std430) restrict buffer G0 { vec4 aims[]; }; // alvo de cada ponto neste passo, calculado uma vez
 layout(push_constant, std430) uniform K { int mode; float h; float f; int count; } k;
 
 const int PER = W * H * 4;
@@ -56,7 +57,8 @@ vec3 aim(int f, int i, float t) {
 	}
 	return o;
 }
-vec3 get(int i) { return k.mode == 1 ? pa[i].xyz : pb[i].xyz; }
+bool even() { return k.mode == 1 || k.mode == 5; } // 5 e 6: iguais a 1 e 2, com o corpo como obstaculo
+vec3 get(int i) { return even() ? pa[i].xyz : pb[i].xyz; }
 
 void pull(int i, int j, vec3 x, inout vec3 d, inout float n, float stiff) {
 	vec3 e = get(j) - x;
@@ -95,6 +97,7 @@ void main() {
 
 	if (k.mode == 0) { // previsao: peso, ar e vento
 		vec3 goal = aim(f, id, k.f);
+		aims[id] = vec4(goal, 0.0);
 		if (body[f].misc.z > 0.5) {
 			pa[id] = vec4(goal, 0.0);
 			vel[id] = vec4(0.0);
@@ -113,22 +116,22 @@ void main() {
 		vec3 a = vec3(0.0, -9.8, 0.0) + n * dot(n, rel) * 3.2 + rel * 0.55;
 		s += a * k.h;
 		// o pano e' costurado num corpo que anda: a velocidade solta e' medida contra a do corpo, e tem teto
-		vec3 own = (goal - aim(f, id, max(0.0, k.f - 0.34))) / max(k.h * 2.0, 1e-4) * step(0.3, k.f);
+		vec3 own = (goal - aim(f, id, max(0.0, k.f - 0.34))) / max(k.h * 1.333, 1e-4) * step(0.3, k.f);
 		vec3 loose = s - own * 0.5;
 		float sp = length(loose);
 		s = own * 0.5 + loose * min(1.0, 2.6 / max(sp, 1e-4));
 		vec3 y = x + s * k.h;
-		y += (goal - y) * (patch_ < 2 ? 0.022 : 0.060); // tecido grosso guarda a forma do corte
+		y += (goal - y) * (patch_ < 2 ? 0.033 : 0.090); // tecido grosso guarda a forma do corte
 		vel[id] = vec4(x, 0.0);
 		pa[id] = vec4(mix(y, goal, pin), 0.0);
 		return;
 	}
 
-	if (k.mode == 1 || k.mode == 2) {
+	if (even() || k.mode == 2 || k.mode == 6) {
 		vec3 x = get(id);
-		vec3 goal = aim(f, id, k.f);
+		vec3 goal = aims[id].xyz;
 		if (pin > 0.995) {
-			if (k.mode == 1) pb[id] = vec4(goal, 0.0); else pa[id] = vec4(goal, 0.0);
+			if (even()) pb[id] = vec4(goal, 0.0); else pa[id] = vec4(goal, 0.0);
 			return;
 		}
 		int l = base + v * W;
@@ -160,7 +163,7 @@ void main() {
 		float lq = length(q);
 		if (rest[id].q.x > 0.001 && lq > far) x -= q * (1.0 - far / lq);
 		// corpo por dentro
-		for (int c = 0; c < CAPS; c++) {
+		for (int c = 0; c < CAPS && k.mode > 4; c++) {
 			float r = body[f].a0[c].w;
 			if (r <= 0.0) continue;
 			vec3 A0 = body[f].a0[c].xyz, B0 = body[f].b0[c].xyz;
@@ -190,15 +193,15 @@ void main() {
 		float lg = length(g);
 		if (lg > lim) x = goal + g * lim / lg;
 		x = mix(x, goal, pin * pin * 0.6);
-		if (k.mode == 1) pb[id] = vec4(x, 0.0); else pa[id] = vec4(x, 0.0);
+		if (even()) pb[id] = vec4(x, 0.0); else pa[id] = vec4(x, 0.0);
 		return;
 	}
 
 	if (k.mode == 4) { // velocidade nova, um pouco alisada pela trama
 		vec3 x = pa[id].xyz;
 		vec3 s = (x - vel[id].xyz) / k.h;
-		if (any(isnan(s)) || any(isinf(s))) { s = vec3(0.0); pa[id] = vec4(aim(f, id, 1.0), 0.0); }
-		vel[id] = vec4(s * 0.985, 0.0);
+		if (any(isnan(s)) || any(isinf(s))) { s = vec3(0.0); pa[id] = aims[id]; }
+		vel[id] = vec4(s * 0.978, 0.0);
 		return;
 	}
 

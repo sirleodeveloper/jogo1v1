@@ -8,8 +8,8 @@ const BONES := 48
 const CAPS := 12
 const PER := W * H * 4
 const BODY := (BONES * 2 * 16 + CAPS * 6 * 4 + 16 + 8) ## numeros por lutador
-const STEP := 1.0 / 180.0
-const ITER := 8 ## par
+const STEP := 1.0 / 120.0
+const ITER := 6 ## par
 
 ## se o app cair duas vezes seguidas nos primeiros segundos com o pano ligado, ele fica desligado naquele aparelho
 const MARK := "user://pano_prova"
@@ -76,7 +76,7 @@ func _make(src: RDShaderFile, rest: PackedByteArray) -> void:
 	_r.body = rd.storage_buffer_create(BODY * 2 * 4)
 	var zero := PackedByteArray()
 	zero.resize(PER * 2 * 16)
-	for n in ["pa", "pb", "vel"]:
+	for n in ["pa", "pb", "vel", "aims"]:
 		_r[n] = rd.storage_buffer_create(zero.size(), zero)
 	var fm := RDTextureFormat.new()
 	fm.width = 4 * (W + 1)
@@ -88,11 +88,11 @@ func _make(src: RDShaderFile, rest: PackedByteArray) -> void:
 	_r.off = rd.texture_create(fm, RDTextureView.new(), [none])
 	_r.rot = rd.texture_create(fm, RDTextureView.new(), [none])
 	var us := []
-	for i in 7:
+	for i in 8:
 		var u := RDUniform.new()
 		u.binding = i
-		u.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER if i < 5 else RenderingDevice.UNIFORM_TYPE_IMAGE
-		u.add_id(_r[["rest", "body", "pa", "pb", "vel", "off", "rot"][i]])
+		u.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER if i < 5 or i == 7 else RenderingDevice.UNIFORM_TYPE_IMAGE
+		u.add_id(_r[["rest", "body", "pa", "pb", "vel", "off", "rot", "aims"][i]])
 		us.append(u)
 	_r.set = rd.uniform_set_create(us, _r.shader, 0)
 	off_tex.texture_rd_rid = _r.off
@@ -176,7 +176,7 @@ func _go(b: PackedByteArray, dt: float) -> void:
 	if not _r.has("set"):
 		return
 	rd.buffer_update(_r.body, 0, b.size(), b)
-	var n := clampi(ceili(dt / STEP - 0.05), 1, 6)
+	var n := clampi(ceili(dt / STEP - 0.05), 1, 4)
 	var h := maxf(dt / n, 0.0005)
 	var groups := ceili(PER * 2 / 64.0)
 	var l := rd.compute_list_begin()
@@ -186,7 +186,7 @@ func _go(b: PackedByteArray, dt: float) -> void:
 		var f := float(s + 1) / n
 		_pass(l, 0, h, f, groups)
 		for i in ITER:
-			_pass(l, 1 + i % 2, h, f, groups)
+			_pass(l, 1 + i % 2 + (4 if i >= ITER - 2 else 0), h, f, groups)
 		_pass(l, 4, h, f, groups)
 	_pass(l, 3, h, 1.0, groups)
 	rd.compute_list_end()

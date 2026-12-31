@@ -31,7 +31,7 @@ Motor: Godot 4.7.2, renderizador `mobile` (Vulkan) no Android. Regra da casa: 60
 
 ## Pano (`real/pano.gd`, `real/shaders/pano.glsl`)
 
-A hakama e as mangas do ronin e a hakama do samurai são simuladas na placa de vídeo: grade de 40×20 pontos por peça, 180 passos por segundo, com peso, vento, dobra, costura e o corpo como obstáculo.
+A hakama e as mangas do ronin e a hakama do samurai são simuladas na placa de vídeo: grade de 40×20 pontos por peça, 120 passos por segundo, com peso, vento, dobra, costura e o corpo como obstáculo.
 
 - A malha guarda em que ponto da grade está cada vértice (`tools/real/gaiola.py`, gera também `assets/real/*.pano.bin`).
 - O resultado é um *desvio* da pose normal dos ossos: textura zerada = roupa como antes. Sem Vulkan, ou se o app cair duas vezes no começo (`user://pano_prova`), voltam as molas.
