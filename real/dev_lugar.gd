@@ -1,6 +1,6 @@
 extends Node
 ## Um lugar visto do menu ou no meio de uma luta (so' para trabalhar).
-## godot --fixed-fps 60 res://real/dev_lugar.tscn -- saida.png lugar hora(0..4) nivel menu|luta quadros=60,200 [cam=x,y,z,ax,ay,az,fov] [semente=7]
+## godot --fixed-fps 60 res://real/dev_lugar.tscn -- saida.png lugar hora(0..4) nivel menu|luta quadros=60,200 [cam=x,y,z,ax,ay,az,fov] [semente=7] [golpe = fotos logo depois do primeiro ferimento] [mede]
 const Bot = preload("res://sim/bot.gd")
 
 
@@ -53,6 +53,9 @@ func _ready() -> void:
 			if "ceifa" in a:
 				want.append(n + 5)
 				want.append(n + 60)
+		if "golpe" in a and not m.has_meta("feriu") and d.sim.f[0].wounds + d.sim.f[1].wounds > 0:
+			m.set_meta("feriu", n)
+			want = [n + 3, n + 8, n + 16, n + 60]
 		if n % int(m.get_meta('passo', 12)) == 0: # o pano roda na fila do video
 			await get_tree().process_frame
 		if n in want:
@@ -69,6 +72,14 @@ func _ready() -> void:
 			RenderingServer.render_loop_enabled = true
 			for i in 3:
 				await RenderingServer.frame_post_draw
+			if "mede" in a: # menor tempo de um quadro inteiro (so' para comparar versoes)
+				var best := 1 << 40
+				for i in 6:
+					var u := Time.get_ticks_usec()
+					await RenderingServer.frame_post_draw
+					get_viewport().get_texture().get_image()
+					best = mini(best, Time.get_ticks_usec() - u)
+				print("foto mede ", best / 1000)
 			var f: String = a[0]
 			if want.size() > 1:
 				f = f.replace(".png", "_%d.png" % n)

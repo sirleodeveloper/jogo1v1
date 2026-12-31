@@ -31,12 +31,12 @@ void vertex() {
 	vec3 root = vec3(at.x + foot.x, at.y, at.z + foot.y);
 	float a = COLOR.r * 6.2832 + turn;
 	float bh = h * mix(0.55, 1.15, COLOR.g);
-	vec2 m = textureLod(marks, (root.xz + vec2(6.4, 2.0)) / vec2(12.8, 4.0), 0.0).rg;
-	float low = clamp(m.r * 0.8 + m.g, 0.0, 1.0); // pisada
+	vec3 m = textureLod(marks, (root.xz + vec2(6.4, 2.0)) / vec2(12.8, 4.0), 0.0).rgb;
+	vec2 ct = textureLod(cuts, cut_uv(root.xz), 0.0).rg;
+	float low = clamp(m.r * 0.6 + m.g * 0.7 + ct.g * 0.85, 0.0, 1.0); // pisada
 	bh *= 1.0 - 0.62 * low;
-	float cut = textureLod(cuts, (root.xz + vec2(6.4, 2.6)) / vec2(12.8, 5.2), 0.0).r;
-	bh = min(bh, cut * 2.0 + step(0.99, cut));
-	vec2 d = vec2(cos(a), sin(a)) * mix(0.16, 0.72, COLOR.b) * (1.0 + low * 0.7);
+	bh = min(bh, ct.r * 2.0 + step(0.99, ct.r));
+	vec2 d = vec2(cos(a), sin(a)) * mix(0.16, 0.72, COLOR.b) * (1.0 + low * 1.1);
 	vec2 mv = breeze(brush, at.xz, 1.75, own + COLOR.a * 0.35, up * 0.9) * open_air(at.y);
 	d += mv * mix(0.8, 1.2, COLOR.a) + shove(root.xz) * 1.25;
 	vec3 w = root + vec3(0.0, bh * up, 0.0) + lean(d, up, bh);
@@ -55,10 +55,11 @@ void vertex() {
 	float top = smoothstep(0.02, 0.85, up);
 	float sun = mix(0.20, 1.0, top) * mix(gd.b, 1.0, 0.25 * top) * leaves(copa, w) * cloud(brush, at.xz);
 	// contra a luz a folha acende por dentro; as viradas de lado, menos. Inclinar muda o brilho: e' o que faz a onda aparecer
-	sun *= mix(0.55, 1.15, abs(sin(a * 1.0 + 0.6))) * (1.0 + 0.55 * clamp(mv.x, -0.4, 0.5));
+	sun *= mix(0.55, 1.15, abs(sin(a * 1.0 + 0.6))) * (0.82 + 0.95 * clamp(mv.x, -0.2, 0.55));
 	float g = clamp(tone * 0.8 + COLOR.a * 0.45 - 0.1, 0.0, 1.0);
 	vec3 c = mix(tone_a, tone_b, g);
 	c = mix(c * 0.62, c * 1.28, top);
+	c *= mix(vec3(1.0), vec3(0.42, 0.06, 0.05), smoothstep(0.12, 0.6, m.b) * step(0.25, COLOR.a));
 	vec4 air = haze(w, CAMERA_POSITION_WORLD);
 	v_sun = c * SUN_C * sun * 0.62 * (1.0 - air.a);
 	v_sky = mix(c * (SKY_C * 0.85 + GLOW_C * 0.30 + EARTH_C * 0.3) * mix(0.30 * gd.a + 0.06, mix(0.62, 1.0, smoothstep(0.08, 0.35, h)), top), air.rgb, air.a);

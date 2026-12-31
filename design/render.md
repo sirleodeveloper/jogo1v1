@@ -46,14 +46,19 @@ Para olhar: `real/dev_golpes.tscn` (tira de um golpe) e `real/dev_luta.tscn` (lu
 ## Lugares (`real/lugares.gd`)
 Um só `arena.gd` monta os sete: a ficha de cada lugar diz arquivos, cores, folhas, poeira, som e o que o chão devolve de luz. A luz do dia é a mesma em todos.
 - **Raios de sol** (`air.gdshader`): saem sempre do sol e só passam onde a máscara `<lugar>_raios.png` mostra céu aberto entre as árvores.
-- **Mata alta**: o mato tapa as pernas. O corpo abre caminho (`flow.gd`), o pé amassa (`marks.gd`) e a lâmina ceifa de verdade (`corte.gd`, mapa de 10 cm).
+- **Mata alta**: campina aberta com bambuzal ao fundo. O corpo abre caminho (`flow.gd`), o pé e a queda deitam o capim e a lâmina ceifa (`corte.gd`, mapa de 10 cm: R = altura do corte, G = pisado, que volta devagar).
 - **Cerejeiras**: grama rala, pétalas pintadas no chão, soltas (voam com o passo) e caindo.
 - **Densidade**: milhares de tufos por lugar (`planta.gdshader`, cabeça pesada que atrasa no vento) e, onde a planta fica pequena demais, um tapete de cor (`tapete.py`, `CARPET` em `campo.gdshader`) que continua a flor até o morro. O morro sobe no fundo para o campo aparecer inteiro.
-- **Atlas de plantas**: `tufts.py` com `PLUMA=1` (campo), `FLOR=1` (cerejeiras) ou `VERDE=1` (mata e chuva) → `atlas.py` → `recorte.py`.
+- **Atlas de plantas**: `tufts.py` com `PLUMA=1` (campo), `FLOR=1` (cerejeiras) ou `MATO=1` (mata e chuva) → `atlas.py` → `recorte.py`.
 - **Neve** (`ground.gdshader`, `SNOW`): malha fina que afunda com pé, arrasto e corpo; borda macia, neve soprada rente ao chão.
 - **Ponte da garganta** (`ponte.gd`): tábuas e cordas geradas por código; cada passo e queda solta uma onda (`onda.gdshaderinc`) que corre pela ponte. Embaixo do lutador a tábua não sai do zero.
-- **Floresta na chuva** (`chuva.gdshader`, `WET`): risco e respingo num só desenho, poças com anéis de gota; `real_env.w` deixa roupa e pele molhadas.
+- **Floresta na chuva** (`chuva.gdshader`, `WET`): cortinas de chuva que passam com o vento, gota no chão, na planta e no corpo, cortina ao longe dentro do próprio fundo, relâmpago (`bolt`) e trovão; `real_env.w` deixa roupa e pele molhadas.
 - **Espelho d'água** (`agua.gdshader`): céu e montanha refletidos por conta, lutadores por uma segunda câmera (desligada no Leve), ondas a cada passo.
+- **Luta dentro da vegetação** (campo, mata, cerejeiras, chuva): a faixa da luta também é plantada, com plantas de até uns 60 cm na frente para esconder só até o joelho. O passo solta palha, faz som do piso (`foley`) e o mato farfalha.
+- **Vento** (`vento.gdshaderinc`): rajadas que atravessam o campo em ondas, com som próprio (`rajada`).
+- **Sangue e fagulha** (`fx.gd`, `solto.gdshader`): fios que quebram em gotas no sentido do corte, escuros; a planta perto fica manchada. Tudo num desenho só.
+- **Sons do chão**: `tools/real/sons_chao.py` (feitos por código).
+- Referência de peso: `real/dev_lugar.tscn ... mede` compara o tempo de um quadro entre versões.
 
 Para refazer: `backdrop.py` (fundos no Blender) → `fundos.py` (recortes, `fundos.json`, raios) → `lugar.py` (chão e plantas) → `oculta.py` → `godot --import` → `importar.py` → `godot --import`. Ver um lugar: `real/dev_lugar.tscn`. O pacote não pode passar de 100 MiB (limite do GitHub).
 

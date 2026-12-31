@@ -12,6 +12,8 @@ uniform float sway_k = 1.0; // 0 = montanha, nada balanca
 uniform float fog = 0.0; // nevoa deitada no horizonte
 uniform float fog_y = 0.457;
 uniform float deep = 0.0; // garganta: a nevoa enche o vao entre as pedras
+uniform float rain = 0.0; // cortinas de chuva ao longe
+uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
 uniform float white = 0.0; // serra nevada
 varying vec2 uv_far;
 varying vec2 uv_cloud;
@@ -64,5 +66,11 @@ void fragment() {
 		c = mix(back, c, b.a);
 	}
 	if (fog > 0.0) c = mix(c, v_far, clamp(exp(-max(fog_y - UV.y, 0.0) * fog) * (0.75 + 0.2 * sin(UV.x * 9.0 + real_wind * 0.03) * sin(UV.x * 23.0 - real_wind * 0.05)), 0.0, 1.0));
+	if (rain > 0.0) { // riscos finos que descem e cortinas largas que atravessam: so' no fundo, sem outra camada na tela
+		float st = textureLod(brush, vec2(UV.x * 34.0 + UV.y * 1.6, UV.y * 0.55 - real_wind * 0.62), 0.0).r + textureLod(brush, vec2(UV.x * 21.0 + UV.y * 1.1 + 0.4, UV.y * 0.40 - real_wind * 0.45), 0.0).g;
+		float veil = textureLod(brush, vec2(UV.x * 0.55 + UV.y * 0.12 - real_wind * 0.020, UV.y * 0.08), 2.0).r;
+		veil = smoothstep(0.32, 0.68, veil);
+		c = mix(c, v_far * 1.10, rain * (0.05 + 0.20 * veil + 0.24 * smoothstep(1.05, 1.45, st) * (0.35 + 0.65 * veil)));
+	}
 	ALBEDO = c;
 }

@@ -45,8 +45,8 @@ func _ready() -> void:
 		var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(CFG))
 		if v is Dictionary:
 			cfg.merge(v, true)
-	if int(cfg.get("v", 0)) < 4: # desenho mais leve: mede de novo a partir de um ponto seguro
-		cfg.merge({"level": 3, "auto": true, "v": 4, "res": 0.80, "calm": false, "cap": 1.0}, true)
+	if int(cfg.get("v", 0)) < 5: # cada lugar tem o seu peso: a nitidez passa a ser medida e guardada por lugar
+		cfg.merge({"level": 3, "auto": true, "v": 5, "calm": false, "by": {}}, true)
 	cfg.merge(force, true)
 	cfg.level = clampi(int(cfg.level), 0, 3)
 	cfg.side = clampi(int(cfg.side), 0, 1)
@@ -54,6 +54,7 @@ func _ready() -> void:
 	Clima.hold = cfg.hour
 	if not Lugares.ALL.has(cfg.place):
 		cfg.place = "campo"
+	_tune()
 	add_child(clock)
 	add_child(fresh)
 	audio = Audio.new()
@@ -69,7 +70,7 @@ func _ready() -> void:
 	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(fade)
-	fps.position = Vector2(34, 78) # embaixo da barra de folego
+	fps.position = Vector2(34, 112) # embaixo da barra de folego e dos avisos de ferimento
 	fps.add_theme_font_size_override("font_size", 18)
 	fps.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
 	fps.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
@@ -84,12 +85,21 @@ func _ready() -> void:
 		f.store_string("ok")
 
 
+## Nitidez deste lugar neste nivel; lugar novo comeca num ponto seguro.
+func _tune() -> void:
+	var a: Array = cfg.by.get("%s%d" % [cfg.place, cfg.level], [0.70 if cfg.level > 1 else 1.0, 1.0])
+	if not force.has("res"):
+		cfg.res = float(a[0])
+		cfg.cap = float(a[1])
+
+
 func apply() -> void:
-	Quality.res = clampf(cfg.res, 0.6, 1.0)
+	Quality.res = clampf(cfg.res, 0.55, 1.0)
 	Quality.apply(get_tree(), cfg.level)
 
 
 func _store() -> void:
+	cfg.by["%s%d" % [cfg.place, cfg.level]] = [cfg.res, cfg.cap]
 	var f := FileAccess.open(CFG, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(cfg))
@@ -131,6 +141,7 @@ func _world(training := false) -> void:
 
 
 func menu() -> void:
+	fps.position = Vector2(34, 6)
 	_cut(func() -> void:
 		home = true
 		_world(true)
@@ -167,8 +178,7 @@ func menu() -> void:
 		q.pressed.connect(func() -> void:
 			cfg.level = (cfg.level + 1) % 4
 			cfg.auto = false
-			cfg.res = 0.80 if cfg.level > 1 else 1.0
-			cfg.cap = 1.0
+			_tune()
 			cfg.calm = false
 			_beat()
 			_store()
@@ -179,6 +189,8 @@ func menu() -> void:
 		p.text = "Lugar: %s" % Lugares.now().name
 		p.pressed.connect(func() -> void:
 			cfg.place = Lugares.ORDER[(Lugares.ORDER.find(cfg.place) + 1) % Lugares.ORDER.size()]
+			_tune()
+			pending = true
 			_store()
 			menu())
 		v.add_child(p)
@@ -193,6 +205,7 @@ func menu() -> void:
 
 
 func fight() -> void:
+	fps.position = Vector2(34, 112)
 	_cut(func() -> void:
 		home = false
 		Clima.skip(0.35) # cada luta pega outro pedaco do dia
@@ -316,8 +329,8 @@ func _govern(d: float) -> void:
 		return
 	if home: # a vitrine e' mais leve que a luta: nao serve de medida
 		return
-	high = high + 1 if f >= goal * 0.975 and g < 860.0 / goal else 0
-	low = low + 1 if f < goal * 0.95 else maxi(0, low - 1)
+	high = high + 1 if f >= goal * 0.975 and g < 740.0 / goal else 0
+	low = low + (2 if f < goal * 0.85 else 1) if f < goal * 0.95 else maxi(0, low - 1)
 	if pending:
 		return
 	if high >= 12 and cfg.res + 0.05 < float(cfg.cap):
@@ -332,19 +345,18 @@ func _govern(d: float) -> void:
 		return
 	low = 0
 	var res: float = cfg.res
-	if res > 0.62:
+	if res > 0.56:
 		cfg.cap = minf(float(cfg.cap), res)
 		# o custo do video segue o numero de pontos: ja' desce para onde deve caber
-		var want := res * sqrt(0.92 * 1000.0 / goal / g) if g > 1.0 else res - 0.08
-		cfg.res = maxf(0.60, clampf(want, res - 0.20, res - 0.04))
+		var want := res * sqrt(0.75 * 1000.0 / goal / g) if g > 1.0 else res - 0.08 # o pano e o resto do video nao entram na medida: 12,5 ms lidos sao 16 de verdade
+		cfg.res = maxf(0.55, clampf(want, res - 0.22, res - 0.05))
 		pending = true
 	elif goal > 61.0:
 		cfg.calm = true
 		_beat()
 	elif cfg.auto and cfg.level > 0:
 		cfg.level -= 1
-		cfg.res = 0.85
-		cfg.cap = 1.0
+		_tune()
 		pending = true
 	_store()
 

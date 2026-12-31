@@ -33,6 +33,15 @@ var fx: Node3D
 var lift := 0.0 ## altura da neve
 var lake: ShaderMaterial
 var bridge: Ponte
+var sound := Callable() ## quem toca o som (duel.gd)
+var foley := "step" ## som da pisada daqui
+var lush := false ## tem planta por dentro da luta
+var rain: ShaderMaterial
+var bolt := 0.0 ## clarao de raio longe
+var _storm := 14.0
+var _roll := -1.0
+var _puff := 6.0
+var _shed := [0.0, 0.0]
 var hollow := false ## sem terra por baixo: agua ou ponte
 var twin: SubViewport
 var eye: Camera3D
@@ -54,6 +63,8 @@ func build(id: String) -> void:
 	inf = Lugares.info()
 	lift = me.get("snow", 0.0)
 	hollow = me.has("water") or me.has("bridge")
+	lush = not hollow and lift == 0.0
+	foley = me.get("foley", "step_grama")
 	theme = THEMES["capim"].duplicate()
 	theme.dust = me.dust
 	light("capim")
@@ -93,11 +104,12 @@ func build(id: String) -> void:
 	var petal: bool = me.get("petal", false)
 	var lt := {"tone_a": me.leaf[0], "tone_b": me.leaf[1]} if me.has("leaf") else {}
 	leaves.fill(int(q.leaves * me.leaves), RM.make("leaf", lt, ["PETAL"] if petal else []), 0.022 if petal else 0.045, 0.034 if petal else 0.085)
-	if me.has("blade"):
+	if lush:
 		bits = Leaves.new()
 		bits.slim = 0.07
 		add_child(bits)
-		bits.fill(70, RM.make("leaf", {"tone_a": me.blade[0] * 1.25, "tone_b": me.blade[1] * 1.15}, ["BIT"]), 0.08, 0.24, true)
+		var bt: Array = me.get("blade", [Vector3(0.20, 0.17, 0.075), Vector3(0.42, 0.33, 0.17)])
+		bits.fill(70, RM.make("leaf", {"tone_a": bt[0] * 1.25, "tone_b": bt[1] * 1.15}, ["BIT"]), 0.08, 0.24, true)
 	RenderingServer.global_shader_parameter_set("real_wind", 40.0)
 	wind = 40.0
 	if me.has("fall"):
@@ -108,6 +120,9 @@ func build(id: String) -> void:
 func _hour() -> void:
 	now = Lugares.tint(Clima.state())
 	now.wet = me.get("wet", 0.0)
+	if bolt > 0.0: # raio atras das nuvens: o ceu inteiro acende, frio, e apaga em dois tempos
+		for k: String in ["sky", "hor", "zen", "air", "airsun"]:
+			now[k] = now[k] * (1.0 + 1.5 * bolt) + Vector3(0.10, 0.13, 0.17) * bolt
 	# nuvem que passa na frente do sol: devagar e pouco
 	var veil := smoothstep(0.55, 0.95, 0.5 + 0.30 * sin(wind * 0.061 + 1.0) + 0.24 * sin(wind * 0.143)) * float(now.cloud)
 	Clima.put(now, veil)
@@ -187,7 +202,7 @@ func _back() -> void:
 	elif me.has("bridge"):
 		d.merge({"hills_k": 0.0, "sway_k": 0.0, "fog": 7.0, "fog_y": 0.90, "deep": 0.92})
 	elif me.has("wet"):
-		d.merge({"hills_k": 0.0, "sway_k": 0.5})
+		d.merge({"hills_k": 0.0, "sway_k": 0.5, "rain": 1.0})
 	elif lift > 0.0:
 		d.merge({"sway_k": 0.35, "white": 1.0})
 	var bg := _quad(Vector2((RECT[1] - RECT[0]) * k, (RECT[2] - RECT[3]) * k), Vector3(0, CAM.y + (RECT[2] + RECT[3]) * 0.5 * k, z), RM.make("backdrop", d), 50)
@@ -268,17 +283,19 @@ func _rain(q: Dictionary) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 5
-	var fall := 360 if q.lite else 900
-	for i in fall + (90 if q.lite else 260):
+	var fall := 420 if q.lite else 1250
+	var body := 24 if q.lite else 64
+	for i in fall + (100 if q.lite else 260) + body:
 		var c := Vector3(rn.randf(), rn.randf(), rn.randf())
 		for u in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
 			st.set_uv(u)
-			st.set_uv2(Vector2(0.0 if i < fall else 1.0, fmod(i * 0.618034, 1.0)))
+			st.set_uv2(Vector2(0.0 if i < fall else (2.0 if i < fall + body else 1.0), fmod(i * 0.618034, 1.0)))
 			st.add_vertex(c)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.custom_aabb = AABB(Vector3(-50, -10, -50), Vector3(100, 40, 70))
-	mi.material_override = RM.make("chuva")
+	rain = RM.make("chuva")
+	mi.material_override = rain
 	mi.material_override.render_priority = 4
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -496,17 +513,18 @@ func _field(q: Dictionary) -> void:
 	_trim = j.trim
 	_tops = j.tops
 	var hid := FileAccess.get_file_as_bytes(Lugares.path("oculta.bin")) if FileAccess.file_exists(Lugares.path("oculta.bin")) else PackedByteArray()
-	if hid.is_empty():
+	if hid.size() != f.size() / 10 * 4: # sem conta feita: nada e' escondido
+		hid = PackedByteArray()
 		hid.resize(f.size() / 10 * 4)
 	var g := [[], [], []]
-	var mow := me.has("blade") # aqui a lamina ceifa: o pe' das plantas em volta pode aparecer, entao nada dele e' escondido
+	var mow := lush # aqui a lamina ceifa: o pe' das plantas em volta pode aparecer, entao nada dele e' escondido
 	for i in f.size() / 10:
-		if mow and absf(f[i * 10 + 2]) < 3.2:
+		if mow and absf(f[i * 10 + 2]) < 2.3:
 			hid[i * 4 + Quality.level] = 0
 		if f[i * 10 + 9] < q.grass and hid[i * 4 + Quality.level] < 255:
 			var z := f[i * 10 + 2]
 			g[0 if z > 0.0 else (1 if z > -5.0 else 2)].append(i * 10)
-			if mow and absf(z) < 2.6 and f[i * 10 + 6] < 19.5:
+			if mow and absf(z) < 2.6:
 				cuts.grown(f[i * 10], z, f[i * 10 + 5] * _tops[int(f[i * 10 + 6])], f[i * 10 + 4] * 0.35)
 	# ordem: lutadores, capim de perto, de longe, chao, fundo. O que ja' esta' tapado nem e' calculado
 	_tufts(f, hid, g[0], ["NEAR", "LIT"], -40)
@@ -553,7 +571,7 @@ func _blades(q: Dictionary) -> void:
 			if not g.has(key):
 				g[key] = []
 			g[key].append(i * 8)
-			if me.has("blade"):
+			if lush:
 				cuts.grown(f[i * 8], f[i * 8 + 2], f[i * 8 + 4], 0.1)
 	var mesh := [_tuft(q.blades, 2), _tuft(ceili(q.blades * 0.67), 2), _tuft(q.blades, 3)] # no fundo a folha e' mais fina que um ponto; rente a camera, a curva aparece
 	var mats := []
@@ -624,6 +642,15 @@ func contact(rigs: Array) -> void:
 		elif not bridge:
 			_drag(i, r)
 	var g: ShaderMaterial = bridge.wood if bridge else ground
+	if rain:
+		var b := []
+		for r: Node3D in rigs:
+			var hd: Vector3 = r.global_transform * r.pos.Head
+			var hh: Vector3 = r.hips_world()
+			b.append(Vector4(hd.x, hd.y + 0.12, hd.z, 0.09))
+			var sh := hd.lerp(hh, 0.36)
+			b.append(Vector4(sh.x, sh.y + 0.04, sh.z, 0.23))
+		rain.set_shader_parameter("body", b)
 	if g:
 		g.set_shader_parameter("feet", f)
 		g.set_shader_parameter("hips", hp)
@@ -646,9 +673,12 @@ func _stir(i: int, r: Node3D, h: Vector3) -> void:
 		return
 	flow.body(h, vel, 0.62, d)
 	var fast := tv.length()
-	if fast > 5.0 and fast < 60.0: # lamina baixa mexe mais
+	if fast <= 5.0 or fast >= 60.0:
+		_legs(i, r, h, vel, d)
+	else: # lamina baixa mexe mais
 		var near := clampf(1.5 - t.y * 0.75, 0.15, 1.0)
 		flow.gust(t, Vector2(tv.x, tv.z).limit_length(22.0) * d * 4.5 * near, 1.5)
+		_legs(i, r, h, vel, d)
 		if fast > 7.0 and t.y < 1.5:
 			_mow(from, t, r.base_world, tv)
 
@@ -662,9 +692,49 @@ func _mow(a: Vector3, b: Vector3, base: Vector3, tv: Vector3) -> void:
 			if p.y > 1.4:
 				continue
 			var fell := cuts.cut(p)
+			if fell > 0.12 and randf() < 0.6:
+				brush_(p, 1 + int(fell * 2.0), tv * 0.10, 0.10)
+			if fell > 0.5 and _shed[0] <= 0.0 and sound.is_valid():
+				_shed[0] = 0.12
+				sound.call("corte", 0.45)
 			if fell > 0.12 and bits:
 				for n in mini(4, 1 + int(fell * 2.2)):
 					bits.toss(p + Vector3(randf_range(-0.10, 0.10), randf_range(0.02, 0.22), randf_range(-0.10, 0.10)), tv * randf_range(0.05, 0.14) + Vector3(randf_range(-0.5, 0.5), randf_range(0.3, 1.5), randf_range(-0.5, 0.5)))
+
+
+## As pernas abrem caminho: o capim deita onde passam, solta semente e petala, e farfalha.
+func _legs(i: int, r: Node3D, h: Vector3, vel: Vector3, d: float) -> void:
+	var go := Vector2(vel.x, vel.z).length()
+	var fresh := 0.0
+	for j in 2:
+		var p: Vector3 = r.foot[j]
+		if r.foot_lift[j] < 0.12:
+			fresh += cuts.tread(p, 0.21, 0.62)
+	if h.y < 0.62: # ajoelhado ou caido: o corpo todo amassa
+		fresh += cuts.tread(h, lerpf(0.55, 0.30, clampf(h.y / 0.62, 0.0, 1.0)), 0.95)
+	if fresh > 0.6 and go > 0.5:
+		brush_(Vector3(h.x, 0, h.z), 1 + int(fresh * 0.35), Vector3(vel.x, 0, vel.z) * 0.35, 0.22)
+	_shed[i] = maxf(0.0, _shed[i] - d)
+	if go > 1.4 and _shed[i] <= 0.0 and sound.is_valid():
+		_shed[i] = randf_range(0.28, 0.45)
+		sound.call("mato" if not me.has("wet") else "mato", clampf(0.10 + go * 0.05, 0.1, 0.32))
+
+
+## O que a planta daqui solta quando alguem esbarra: petala, semente, pluma, ou agua.
+func brush_(p: Vector3, n: int, v: Vector3, r: float) -> void:
+	if fx == null or not me.has("chaff"):
+		return
+	var c: Array = me.chaff
+	if me.has("wet"):
+		_drops(Vector3(p.x, randf_range(0.15, 0.4), p.z), n * 2, 0.9)
+	fx.chaff(p + Vector3(0, float(c[3]) * randf_range(0.5, 1.0), 0), n, v, r, c[0], c[1], c[2])
+
+
+func _drops(p: Vector3, n: int, k: float) -> void:
+	if fx:
+		var c := Color("a9b9bc") * clampf(now.exp, 0.6, 1.0)
+		c.a = 0.55
+		fx.burst(3, p, n, Vector3(0, 1.0, 0.1), 0.8, 1.6 * k, 0.0065, 0.5, c)
 
 
 var _last := [[Vector3.INF, Vector3.INF], [Vector3.INF, Vector3.INF]]
@@ -725,8 +795,10 @@ func step(p: Vector3, yaw: float, k := 1.0) -> void:
 	if bridge:
 		bridge.hit(p.x, 0.55 * k)
 		return
-	if me.has("wet"):
-		_splash(p, 4, 0.8 * k)
+	if me.has("wet"): # barro: agua clara para cima, lama escura para os lados
+		_splash(p, 6, 1.0 * k)
+		if fx:
+			fx.burst(3, Vector3(p.x, 0.02, p.z), 5, Vector3(sin(yaw) * -0.5, 0.8, 0.2), 0.8, 1.5 * k, 0.010, 0.5, Color(0.13, 0.105, 0.075, 0.95))
 	if lift > 0.0:
 		var f := Vector3(sin(yaw), 0, cos(yaw))
 		soil.stamp(p + f * 0.03, yaw, 0.190, 0.100, 0.98, 0.30, 0.0, 0.0, 0.0)
@@ -746,8 +818,14 @@ func thud(p: Vector3, big: bool, yaw: float) -> void:
 	if bridge:
 		bridge.hit(p.x, 1.6 if big else 1.0)
 		return
+	if lush:
+		cuts.tread(p, 0.75 if big else 0.4, 1.0)
+		flow.gust(p, Vector2(0.0, 0.0) + Vector2.from_angle(randf() * TAU) * 1.5, 1.6)
+		brush_(p, 16 if big else 6, Vector3(0, 0.6, 0), 0.5)
 	if me.has("wet"):
-		_splash(p, 16 if big else 7, 1.2)
+		_splash(p, 22 if big else 9, 1.4)
+		if fx:
+			fx.burst(3, Vector3(p.x, 0.02, p.z), 14 if big else 5, Vector3(0, 0.9, 0.2), 0.9, 2.0, 0.013, 0.6, Color(0.13, 0.105, 0.075, 0.95))
 	if lift > 0.0:
 		soil.stamp(p, yaw, 0.72 if big else 0.20, 0.30 if big else 0.16, 0.92, 0.35, 0.0, 0.0, 0.02)
 		_snowy(p, Vector3.ZERO, 22 if big else 9, 1.5 if big else 1.1)
@@ -756,12 +834,39 @@ func thud(p: Vector3, big: bool, yaw: float) -> void:
 	leaves.kick(p, 1.1 if big else 0.6, Vector3.ZERO, 1.9)
 
 
+## Rajada que se ouve chegar e, na chuva, trovoada longe: o clarao primeiro, o som segundos depois.
+func _weather(d: float) -> void:
+	var g := 0.62 + 0.24 * sin(wind * 0.21) + 0.20 * sin(wind * 0.083 + 1.7) # o mesmo gale() de luz.gdshaderinc
+	if fx:
+		fx.gust = g
+		fx.dim = clampf(float(now.exp) * (0.55 if float(now.cover) > 0.5 else 0.9), 0.4, 1.0)
+	_puff -= d
+	if g > 0.86 and _puff <= 0.0 and sound.is_valid():
+		_puff = randf_range(9.0, 16.0)
+		sound.call("rajada", 0.34 if not me.has("wet") else 0.22)
+	if not me.has("wet"):
+		return
+	bolt = maxf(0.0, bolt - d * 2.6)
+	if bolt > 0.35 and bolt < 0.45 and randf() < 0.25:
+		bolt = 0.8
+	_storm -= d
+	if _storm <= 0.0:
+		_storm = randf_range(24.0, 52.0)
+		_roll = randf_range(1.4, 3.2)
+		bolt = randf_range(0.6, 1.0)
+	if _roll > 0.0:
+		_roll -= d
+		if _roll <= 0.0 and sound.is_valid():
+			sound.call("trovao", randf_range(0.45, 0.75))
+
+
 func _process(d: float) -> void:
 	wind += d * (0.92 + 0.22 * sin(wind * 0.19) + 0.14 * sin(wind * 0.071 + 2.0)) # o proprio vento acelera e acalma
 	RenderingServer.global_shader_parameter_set("real_wind", wind)
 	Clima.step(d)
 	_tick += 1
-	if _tick % 6 == 0: # dez vezes por segundo sobra: a luz anda devagar
+	_weather(d)
+	if _tick % 6 == 0 or bolt > 0.0: # dez vezes por segundo sobra: a luz anda devagar
 		_hour()
 	leaves.step(minf(d, 0.05))
 	if bits:

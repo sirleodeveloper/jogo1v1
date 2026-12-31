@@ -3,7 +3,7 @@ extends Node
 
 const Save = preload("res://game/save.gd")
 
-const KINDS := {"clang": 6, "block": 4, "parry": 3, "whoosh_0": 3, "whoosh_1": 3, "whoosh_2": 3, "dodge": 3, "step": 4, "hit": 3, "fatal": 3, "knee": 3, "body": 3, "effort": 4, "hurt": 4, "death": 3}
+const KINDS := {"clang": 6, "block": 4, "parry": 3, "whoosh_0": 3, "whoosh_1": 3, "whoosh_2": 3, "dodge": 3, "step": 4, "step_grama": 5, "step_lama": 5, "step_agua": 5, "step_neve": 5, "step_madeira": 5, "mato": 5, "corte": 4, "rajada": 3, "trovao": 3, "sangue": 3, "hit": 3, "fatal": 3, "knee": 3, "body": 3, "effort": 4, "hurt": 4, "death": 3}
 
 var bank := {} ## tudo carregado na abertura: nada lê o disco no meio da luta
 var last := {}
@@ -21,6 +21,11 @@ func _ready() -> void:
 	for f in ResourceLoader.list_directory("res://assets/audio"):
 		if f.ends_with(".ogg") and not f.begins_with("amb_") and not f.begins_with("music_"):
 			bank[f.get_basename()] = load("res://assets/audio/" + f)
+	for k: String in KINDS: # pecas que chegaram por atualizacao
+		for i in KINDS[k]:
+			var f := "%s_%d" % [k, i]
+			if not bank.has(f) and ResourceLoader.exists("res://assets/audio/%s.ogg" % f):
+				bank[f] = load("res://assets/audio/%s.ogg" % f)
 	for i in 16:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -39,7 +44,9 @@ func play(id: String, vol := 1.0, pitch := 1.0) -> void:
 		id = "%s_%d" % [id, k]
 	var p := pool[next]
 	next = (next + 1) % pool.size()
-	p.stream = bank.get(id)
+	if not bank.has(id):
+		return
+	p.stream = bank[id]
 	p.volume_db = linear_to_db(vol * Save.data.sfx)
 	p.pitch_scale = pitch * randf_range(0.95, 1.05)
 	p.play()

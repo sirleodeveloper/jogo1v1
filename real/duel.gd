@@ -35,9 +35,7 @@ func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training:
 	fx.cuts = arena.cuts
 	arena.fx = fx
 	add_child(fx)
-	for c in fx.get_children():
-		if c is MultiMeshInstance3D:
-			c.material_override.shader = load("res://real/shaders/fleck.gdshader")
+	arena.sound = _snd
 	for i in 3:
 		notes.append(_note())
 	add_child(cam)
@@ -61,6 +59,7 @@ func _sync(dt: float, frac: float) -> void:
 func _dust(p: Vector3, n: int) -> void:
 	if not arena.hollow and not arena.me.has("wet"): # na agua nao ha poeira: quem responde e' a onda
 		super(p, n)
+	arena.brush_(p, n, Vector3.ZERO, 0.5)
 	var i := 0 if rigs[0].global_position.distance_squared_to(p) < rigs[1].global_position.distance_squared_to(p) else 1
 	if sim.f[i].state == Sim.St.DEAD:
 		arena.thud(Vector3(p.x, 0, p.z), n >= 10, rigs[i].rotation.y)
@@ -80,3 +79,30 @@ func _event(e: Dictionary) -> void:
 		var o := sim.f[e.who]
 		var d := Vector3(o.aim.x, 0, o.aim.y)
 		arena.leaves.kick(Vector3(o.x, 0, o.lane) + d * 0.9, 0.9, d * 0.9, 0.9 if e.attack != "low" else 1.8)
+	if e.type == "hit" and not sim.training: # a lamina leva o sangue: fios no rumo dela, os de tras saem um pouco depois
+		var v: int = 1 - e.who
+		var fd := float(sim.f[e.who].facing)
+		var way: Vector3 = {"over": Vector3(fd * 0.55, 0.75, 0.35), "side": Vector3(fd * 0.95, 0.75, 0.35), "thrust": Vector3(fd * 0.9, 0.45, 0.25), "low": Vector3(fd * 0.9, 0.55, 0.45)}[e.attack]
+		var p: Vector3 = rigs[v].wound_world()
+		var big: bool = e.fatal
+		for i in 5 if big else 3:
+			var turn := Vector3(randf_range(-0.35, 0.35), randf_range(-0.30, 0.55), randf_range(-0.45, 0.45))
+			fx.rope(p, way + turn, (34 if i < 2 else 20) if big else 20, (5.4 if big else 4.4) * randf_range(0.75, 1.1), i * 0.022)
+		_snd("sangue", 0.55 if big else 0.35)
+		fx.burst(RealFx.MIST_, p, 7 if big else 4, way, 0.6, 2.2, 0.050, 0.45, Color(0.22, 0.02, 0.02, 0.55))
+
+
+## Poucas gotas grossas alem dos fios: o resto da forma vem de rope().
+func _blood(p: Vector3, n: int, dir: Vector3) -> void:
+	fx.burst(Fx.K.BLOOD, p, n / 2, dir + Vector3(0, 0.3, 0), 0.55, 2.6, 0.016, 1.4, Color("5a080a"))
+
+
+## Lascas de aco: muitas, finas, espalhadas, e algumas que demoram a apagar.
+func _sparks(p: Vector3, n: int, dir: Vector3) -> void:
+	fx.burst(Fx.K.SPARK, p, n * 3, dir, 1.15, 5.4, 0.0062, 0.42, Color("ffe2b0"))
+	fx.burst(Fx.K.SPARK, p, n, dir + Vector3(0, 0.6, 0), 1.0, 2.4, 0.0048, 0.85, Color("ffd090"))
+
+
+## A pisada soa conforme o chao.
+func _snd(id: String, vol := 1.0, pitch := 1.0, who := -1) -> void:
+	super({"step": arena.foley}.get(id, id), vol, pitch, who)

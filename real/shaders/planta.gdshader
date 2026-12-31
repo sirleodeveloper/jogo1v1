@@ -33,7 +33,8 @@ void vertex() {
 	int ki = int(kind);
 	float row = mix(INSTANCE_CUSTOM.w, 1.0, 1.0 - UV.y); // w = base que as plantas da frente sempre tapam (oculta.py)
 #ifdef NEAR
-	row = min(row, max(textureLod(cuts, (at.xz + vec2(6.4, 2.6)) / vec2(12.8, 5.2), 0.0).r * 2.0 / (length(MODEL_MATRIX[1].xyz) * tops[ki]), INSTANCE_CUSTOM.w) + step(0.99, textureLod(cuts, (at.xz + vec2(6.4, 2.6)) / vec2(12.8, 5.2), 0.0).r));
+	vec2 ct = textureLod(cuts, cut_uv(at.xz), 0.0).rg; // R = altura do corte, G = quanto foi pisado
+	row = min(row, max(ct.r * 2.0 / (length(MODEL_MATRIX[1].xyz) * tops[ki]), INSTANCE_CUSTOM.w) + step(0.99, ct.r));
 #endif
 	float rb = min(row * 4.0, 3.999);
 	int ri = ki * 5 + int(rb);
@@ -54,11 +55,14 @@ void vertex() {
 	float head = tallk ? up * up * 1.9 : up * 0.9;
 	vec2 mv = breeze(brush, at.xz, tallk ? 1.20 : 1.75, own, head + sx * 0.5) * (shrub ? shrub_sway : 1.0) * open_air(at.y);
 	vec2 d = mv;
-	float g = clamp(0.5 + mv.x * 1.2, 0.0, 1.0);
+	float g = clamp(0.28 + mv.x * 1.35, 0.0, 1.0);
 #ifdef NEAR
 	d += shove(at.xz + vec2(sx * 0.3, 0.0)) * (shrub ? 0.35 : 0.95);
-	float low = textureLod(marks, (at.xz + vec2(6.4, 2.0)) / vec2(12.8, 4.0), 0.0).g;
-	d.y += low * 0.8;
+	vec2 mk = textureLod(marks, (at.xz + vec2(6.4, 2.0)) / vec2(12.8, 4.0), 0.0).gb;
+	// pisada, a planta deita cada uma para um lado e so' aos poucos se levanta
+	float an = own * 6.2832;
+	float lay = max(ct.g * (shrub ? 0.55 : 1.0), mk.x * 0.5);
+	d = mix(d, d * 0.35 + vec2(cos(an), sin(an) * 0.6 + 0.15) * 1.05, lay);
 #endif
 	w += lean(d, up, size);
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
@@ -67,7 +71,7 @@ void vertex() {
 	// luz: o capim da frente cobre o sol da base; a rajada vira as folhas e muda o brilho
 	vec4 gd = textureLod(land, (at.xz + vec2(24.0, 30.0)) / vec2(48.0, 36.0), 1.0);
 	float top = smoothstep(0.05, 0.85, up * size / (tallk ? 1.1 : 0.55));
-	float sun = mix(gd.b * 0.8, 1.0, top) * cloud(brush, at.xz) * mix(0.80, 1.22, g);
+	float sun = mix(gd.b * 0.8, 1.0, top) * cloud(brush, at.xz) * mix(0.74, 1.36, g * g * (3.0 - 2.0 * g));
 #ifndef LITE
 	float near_z = smoothstep(-7.0, -4.0, at.z);
 	sun *= mix(1.0, leaves(copa, w), near_z);
@@ -75,6 +79,9 @@ void vertex() {
 	float n1 = textureLod(brush, at.xz * 0.045, 2.0).g;
 	float tn = clamp(INSTANCE_CUSTOM.y * 0.75 + smoothstep(0.35, 0.65, n1) * 0.45 - 0.10, 0.0, 1.0);
 	vec3 tone = mix(tone_a, tone_b, tn) * mix(0.82, 1.14, fract(own * 13.3));
+#ifdef NEAR
+	tone *= mix(vec3(1.0), vec3(0.36, 0.055, 0.045), smoothstep(0.15, 0.7, mk.y) * smoothstep(0.02, 0.10, up * size) * step(0.3, fract(own * 5.7)));
+#endif
 	v_sun = tone * SUN_C * sun * 1.25;
 	v_sky = tone * (SKY_C * 0.95 + GLOW_C * 0.22) * mix(gd.a * 0.85, 1.0, top) * 1.25;
 	v_air = haze(w, CAMERA_POSITION_WORLD);

@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "tools/real/backdrop.py": {
-    "mtime": 1798713661.0811927,
-    "seen": 1798714781.6208966,
-    "ast_hash": "2a369f0ee332d2e36f0f4e238d1bb073",
+    "mtime": 1798721309.1354725,
+    "seen": 1798722995.105295,
+    "ast_hash": "04074110318252f28c9b3deb6b8e56b5",
     "semantic_hash": ""
   },
   "tools/real/body.py": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "tools/real/field.py": {
-    "mtime": 1798712715.9906454,
-    "seen": 1798714781.6209054,
-    "ast_hash": "8e3c5ee4dd1911d62b7240fc51a34f4c",
+    "mtime": 1798721579.1129026,
+    "seen": 1798722995.1053042,
+    "ast_hash": "acfdecfb7383a346db477872b24e118e",
     "semantic_hash": ""
   },
   "tools/real/imports.py": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "tools/real/tufts.py": {
-    "mtime": 1798713062.2733715,
-    "seen": 1798714781.6209285,
-    "ast_hash": "57288bde76918715e14446017baf079f",
+    "mtime": 1798720679.246806,
+    "seen": 1798722995.1053305,
+    "ast_hash": "f8fe538e5a5b1e3636642d5844542cc3",
     "semantic_hash": ""
   },
   "CREDITOS.md": {
@@ -246,9 +246,9 @@
     "semantic_hash": ""
   },
   "design/render.md": {
-    "mtime": 1798716894.7534485,
-    "seen": 1798716896.1759229,
-    "ast_hash": "3bc0b8969ae18df56c7db5ebbeb6ddfe",
+    "mtime": 1798722986.2836666,
+    "seen": 1798722995.1053438,
+    "ast_hash": "649b6c0113803d8c366895dc55261075",
     "semantic_hash": ""
   },
   "tools/real/gaiola.py": {
@@ -270,9 +270,9 @@
     "semantic_hash": ""
   },
   "tools/real/lugar.py": {
-    "mtime": 1798713543.0996,
-    "seen": 1798714781.6209133,
-    "ast_hash": "ade83c4ece4dc5343bda24dd5064f5bc",
+    "mtime": 1798721579.1005073,
+    "seen": 1798722995.105313,
+    "ast_hash": "558f7999b33adabbbe8820dd14ea6550",
     "semantic_hash": ""
   },
   "tools/real/raios.py": {
@@ -309,6 +309,12 @@
     "mtime": 1798716894.7588797,
     "seen": 1798716896.175914,
     "ast_hash": "055a3fbad711ded3ac67a867143a8369",
+    "semantic_hash": ""
+  },
+  "tools/real/sons_chao.py": {
+    "mtime": 1798721203.5805323,
+    "seen": 1798722995.105324,
+    "ast_hash": "0988e008fdd170f2d70b8af396ba32de",
     "semantic_hash": ""
   }
 }

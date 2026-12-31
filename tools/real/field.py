@@ -55,6 +55,22 @@ while n < 1500:
     Z = g.uniform(-6.0, -1.0) if g.random() < .80 else g.uniform(1.6, 3.5); X = g.uniform(-min(HALF(Z), 13), min(HALF(Z), 13)); b = at(bare, X, Z); c = at(spread, X, Z)
     if b > .55 and g.random() > .10 or c + .4 * at(clump, X, Z) < g.normal(-.9, .5): continue
     s = g.uniform(.45, .95) * (1 - .55 * b) * (1 + .20 * c) * (.62 if Z > 1 else 1.); kind = 8 + (g.integers(8) if g.random() < .72 else 8 + g.integers(4)); put(X, Z, s * g.uniform(.95, 1.35), s, kind, np.clip(.45 + .2 * at(wild, X, Z) + g.normal(0, .18), 0, 1)); n += 1
+# por dentro da luta: plumas baixas, capim seco e palha ate' o joelho; a trilha aparece so' em falhas
+n = 0
+while n < 260:
+    Z = g.uniform(-1.9, 1.7); X = g.uniform(-8.6, 8.6); c = at(clump, X, Z) + .7 * at(spread, X, Z)
+    if g.random() > ss(-.9, .7, c): continue
+    s = (g.uniform(.23, .33) + .02 * c) * (1 - .22 * ss(.4, 1.6, Z)); put(X, Z, s * g.uniform(1.1, 1.5), s * 2, g.integers(8), np.clip(.5 + .22 * at(wild, X, Z) + g.normal(0, .14), 0, 1)); n += 1
+n = 0
+while n < 640:
+    Z = g.uniform(-1.8, 1.9); X = g.uniform(-8.6, 8.6); c = at(clump, X, Z) - .8 * at(spread, X, Z)
+    if g.random() > ss(-1.3, .5, c): continue
+    s = g.uniform(.48, .80) * (.80 if Z > .6 else 1.); put(X, Z, s * g.uniform(1.0, 1.4), s, 8 + g.integers(8) if g.random() < .8 else 16 + g.integers(4), np.clip(.45 + .2 * at(wild, X, Z) + g.normal(0, .18), 0, 1)); n += 1
+n = 0; rd2 = noise(1.0, g=g)
+while n < 46:
+    Z = g.uniform(-1.5, 1.6); X = g.uniform(-8, 8)
+    if g.random() > ss(.5, 1.3, at(rd2, X, Z)): continue
+    s = g.uniform(.42, .56); put(X, Z, s * g.uniform(.95, 1.2), s, 22 + g.integers(2), g.uniform(.4, .8)); n += 1
 # lirio-aranha: manchas vermelhas na beira do caminho, como no outono de verdade
 red = noise(1.3, g=g); n = 0
 while n < 105:
@@ -68,8 +84,8 @@ for cx, cz in ((-6.6, -4.4), (3.9, -4.6), (7.6, -3.9), (-10.5, -7.5), (1.0, -8.2
 F = []; n = 0
 while len(F) < 6200:
     Z = g.uniform(-4.3, 3.0); X = g.uniform(-min(HALF(Z), 9.5), min(HALF(Z), 9.5)); b = at(bare, X, Z); c = at(spread, X, Z); far_ = np.clip((-Z - .8) / 2.6, 0, 1)
-    if g.random() < b * (.97 - .60 * ss(-.25, .95, c + .35 * at(clump, X, Z))): continue  # na trilha, touceiras com terra no meio
-    h_ = (.15 + .16 * far_ + .035 * c + .03 * at(clump, X, Z)) * g.uniform(.75, 1.3) * (1 - .30 * b) * (.80 if Z > .8 else 1.)
+    if g.random() < b * (.80 - .75 * ss(-.9, .5, c + .35 * at(clump, X, Z))): continue  # na trilha, touceiras com terra no meio
+    h_ = (.15 + .16 * far_ + .035 * c + .03 * at(clump, X, Z)) * g.uniform(.75, 1.3) * (1 - .05 * b) * (.85 if Z > .8 else 1.)
     F.append((X, hy(X, Z) - .008, Z, g.uniform(0, 6.283), np.clip(h_, .055, .50), np.clip(.48 + .22 * at(wild, X, Z) + g.normal(0, .17), 0, 1), g.random(), g.random()))
 F = np.array(F, np.float32); F = F[np.argsort(-F[:, 2])]; F.tofile(R + "folhas.bin"); print("tufos de folhas", len(F))
 P = np.array(P, np.float32); P = P[np.argsort(-P[:, 2])]; P.tofile(R + "capim.bin"); tapete(P, PL, R + "lugar/campo_tapete.png"); print("plantas", len(P))

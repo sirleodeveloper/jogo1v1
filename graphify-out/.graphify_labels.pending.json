@@ -1,8 +1,19 @@
 {
-  "24": ".__init__",
-  "44": "build_scene.py",
-  "49": "lugar.py",
-  "50": "Scene",
-  "51": "leaves.gd",
-  "52": "sakura"
+  "6": "view/arena.gd",
+  "17": "real/main.gd",
+  "18": "lugares.gd",
+  "24": "build_scene.py",
+  "26": "tufts.py",
+  "27": "pano.gd",
+  "28": "build",
+  "29": "pad.gd",
+  "31": "build",
+  "33": "grass.gd",
+  "36": "make",
+  "41": "numpy",
+  "42": "marks.gd",
+  "43": "test_touch.gd",
+  "46": "corte.gd",
+  "48": "cloth.py",
+  "50": "field.py"
 }

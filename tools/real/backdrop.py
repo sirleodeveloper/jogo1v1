@@ -228,24 +228,47 @@ elif layer in ("neve_longe", "neve_perto"):
         for x, z, s_, a in ((-9.9, -10.5, .60, .4), (-12.6, -12.5, .85, 3.1), (-16.4, -13., .95, 2.), (9.0, -11., .42, 4.), (10.6, -12.2, .66, 5.), (13.8, -12.5, .92, 1.)): stand(fir[int(a * 2) % len(fir)], s_, x, z, -.30, a)
     hide(fir); sc.render.film_transparent = True
 elif layer in ("verde_longe", "verde_perto"):
-    far = layer == "verde_longe"; kh = .0068 if far else .010; haze.__defaults__ = ((.74, .72, .58), (.50, .58, .56))
-    t1 = model("tree_small_02", ((.012, .022, .008), (.115, .175, .050)), kh); t2 = model("island_tree_02", ((.014, .024, .009), (.15, .19, .06)), kh)
+    # campina alta e aberta ate' um bambuzal e pinheiros: neblina baixa e dourada no pe' das arvores, morros atras
+    far = layer == "verde_longe"; kh = .0052 if far else .008; haze.__defaults__ = ((.88, .76, .54), (.50, .59, .58)); LOW = (0., 8., 2.5) if far else None
+    def bamboo(v, H):
+        """touceira: colmos com nos, que arqueiam na ponta, e ramos de folha miuda em andares"""
+        r = np.random.default_rng(80 + v); P, Q, M = [], [], []; up = np.array([0, 1., 0])
+        for c_ in range(9 if far else 7):
+            a = r.uniform(0, 6.28); q0 = np.array([math.cos(a), 0, math.sin(a)]) * (1.9 if far else 1.3) * r.random() ** .5; h = H * r.uniform(.72, 1.08); n = 26; s_ = np.linspace(0, 1, n); an = r.uniform(0, 6.28); d = np.array([math.cos(an), 0, math.sin(an)]); bend = r.uniform(.10, .30)
+            C = q0 + up * (h * (s_ - .22 * bend * s_ ** 4))[:, None] + d * (h * bend * s_ ** 3.2)[:, None]; R = .055 * (1 - s_ ** 1.6 * .85); k = len(P); m_ = 7
+            for i in range(n):
+                for j in range(m_): t = 6.2832 * j / m_; P.append(C[i] + np.array([math.cos(t), 0, math.sin(t)]) * R[i] * (1.18 if i % 2 else 1))
+            for i in range(n - 1):
+                for j in range(m_): Q.append((k + i * m_ + j, k + (i + 1) * m_ + j, k + (i + 1) * m_ + (j + 1) % m_, k + i * m_ + (j + 1) % m_)); M.append(1)
+            for b_ in range(58 if far else 80):
+                f = .30 + .70 * r.random() ** .75; i = min(n - 1, int(f * (n - 1))); aa = r.uniform(0, 6.28); e = np.array([math.cos(aa), r.uniform(-.05, .55), math.sin(aa)]); L = r.uniform(.5, 1.5) * (1.25 - .75 * f)
+                for w_ in range(30 if far else 60):
+                    t = r.random() ** .7; p = C[i] + e * L * t - up * .55 * L * t * t + r.normal(0, .10, 3); g_ = r.normal(0, 1, 3); g_[1] = -abs(g_[1]) * .8 - .25; g_ /= np.linalg.norm(g_); sd = np.cross(g_, r.normal(0, 1, 3)); sd /= np.linalg.norm(sd); l_ = r.uniform(.14, .27) * (1.35 if far else 1.); w2 = l_ * .115; k = len(P); P += [p, p + g_ * l_ * .4 + sd * w2, p + g_ * l_, p + g_ * l_ * .4 - sd * w2]; Q.append((k, k + 1, k + 2, k + 3)); M.append(0)
+        o = obj("bambu%d" % v, np.array(P), Q); o.data.materials.append(bl_); o.data.materials.append(cu_); o.data.polygons.foreach_set("material_index", M); return o
+    bl_ = plain("folha_bambu", (.085, .135, .034), var=.55, sc_=.5, k=kh); n_ = bl_.node_tree; b_ = [x for x in n_.nodes if x.type == "BSDF_PRINCIPLED"][0]; tr = n_.nodes.new("ShaderNodeBsdfTranslucent"); n_.links.new(b_.inputs["Base Color"].links[0].from_socket, tr.inputs[0]); mx = n_.nodes.new("ShaderNodeMixShader"); mx.inputs[0].default_value = .5; to_ = [l_ for l_ in n_.links if l_.from_node == b_][0].to_socket; n_.links.new(b_.outputs[0], mx.inputs[1]); n_.links.new(tr.outputs[0], mx.inputs[2]); n_.links.new(mx.outputs[0], to_)
+    cu_ = plain("colmo", (.105, .125, .045), rough=.5, var=.35, sc_=.8, k=kh)
     if far:
-        fir = model("fir_tree_01", ((.010, .018, .009), (.075, .115, .045)), kh)
-        hill = lambda X, Z, n=None: np.maximum(0, (-Z - 32) * .13) * (1 + .4 * np.sin(X * .035 + .4) + .3 * np.sin(X * .11)) - .2
-        terrain("morro", -150, 150, -28, -125, lambda X, Z, n: hill(X, Z) + .12 * noise(n, ((1.5, 1.),), 3), 420, 160, plain("morro", (.045, .070, .024), var=.4, sc_=.6, k=kh))
-        turf(((.060, .105, .030), (.085, .130, .040), (.045, .080, .025)), hill, 26000, .6, 26, (.4, 1.1), kh)
-        for i in range(330):
-            z = -(38 + 76 * g.random()); x = g.uniform(-1.25, 1.25) * (8.6 - z); y = float(hill(np.array(x), np.array(z))); q = g.random()
-            if abs(x / (8.6 - z) + .15) < .10 and z > -66: continue
-            if q < .34: stand(fir[g.integers(len(fir))], g.uniform(.5, .95), x, z, y - .2, g.uniform(0, 6.28))
-            elif q < .78: put(t1, x, z, g.uniform(1.5, 2.6), g.uniform(0, 6.28), y - .1)
-            else: put(t2, x, z, g.uniform(1.0, 1.8), g.uniform(0, 6.28), y - .1)
-        hide(fir)
+        fir = model("fir_tree_01", ((.010, .018, .009), (.070, .105, .040)), kh); t1 = model("tree_small_02", ((.012, .022, .008), (.115, .165, .048)), kh); bm = [bamboo(i, h) for i, h in enumerate((13., 15., 11.5))]
+        hill = lambda X, Z, n=None: np.maximum(0, (-Z - 44) * .060) * (1 + .5 * np.sin(X * .028 + 2.2) + .3 * np.sin(X * .085)) - .2
+        terrain("morro", -150, 150, -28, -125, lambda X, Z, n: hill(X, Z) + .06 * noise(n, ((1.5, 1.),), 3), 420, 160, plain("morro", (.070, .098, .030), var=.35, sc_=.35, k=kh))
+        turf(((.085, .125, .036), (.115, .150, .046), (.066, .100, .030), (.26, .235, .105)), hill, 26000, .62, 25, (.6, 1.25), kh)
+        for i in range(300):  # bambuzal a' direita e ao fundo da esquerda; o meio abre para o sol
+            z = -(40 + 66 * g.random()); u = g.uniform(-1.25, 1.25); x = u * (8.6 - z); y = float(hill(np.array(x), np.array(z)))
+            if u < .10 and not (u < -.62 or z < -84): continue
+            if z > -52 and g.random() < .45: continue
+            put([bm[g.integers(3)]], x, z, g.uniform(.70, 1.10), g.uniform(0, 6.28), y - .1)
+        for i in range(95):
+            z = -(52 + 60 * g.random()); u = g.uniform(-1.25, .30); x = u * (8.6 - z); y = float(hill(np.array(x), np.array(z)))
+            if abs(u + .14) < .13 and z > -90: continue
+            if g.random() < .6: stand(fir[g.integers(len(fir))], g.uniform(.50, 1.0), x, z, y - .2, g.uniform(0, 6.28))
+            else: put(t1, x, z, g.uniform(1.3, 2.2), g.uniform(0, 6.28), y - .1)
+        hide(fir); hide(t1); hide(bm)
     else:
-        for x, z, s_, a, t in ((-9.0, -10.2, 2.1, .9, t1), (-15.6, -12.5, 2.4, 3., t1), (7.4, -10.5, 2.1, 4.4, t1), (14.0, -13., 2.3, 1.4, t2)):
-            for j in range(2): put(t, x, z, s_ * (1 - .05 * j), a + 2.1 * j, -.15)
-    hide(t1); hide(t2); sc.render.film_transparent = True
+        bm = [bamboo(i, h) for i, h in enumerate((9.5, 11.))]
+        for x, z, s_ in ((-10.2, -10.5, .95), (-12.6, -12.4, 1.1), (-15.2, -11.2, 1.05), (-18., -13., 1.1), (9.6, -11.8, .85), (12.0, -10.8, 1.05), (14.4, -12.6, 1.15), (17.2, -11.4, 1.0), (19.4, -13., 1.1)):
+            put([bm[int(abs(x) * 3) % 2]], x, z, s_, x * 1.7, -.15)
+        hide(bm)
+    sc.render.film_transparent = True
 elif layer == "montanha":
     # um pico so', alto, com neve no topo, e contrafortes que somem na nevoa da agua. Escala real: 9 km de distancia
     haze.__defaults__ = ((.70, .69, .68), (.52, .59, .67)); D0 = 9000.
@@ -288,8 +311,8 @@ elif layer in ("ponte_longe", "ponte_perto"):
     hide(fir); hide(t2); sc.render.film_transparent = True
 elif layer in ("chuva_longe", "chuva_perto"):
     # cedros altos na chuva: so' luz do ceu, tronco escuro molhado, musgo, samambaia e ar branco entre eles
-    far = layer == "chuva_longe"; l.data.energy = 3.4; l.data.color = (.86, .96, 1.); l.data.angle = .7; l.rotation_euler = Vector((-.75, -.10, .95)).to_track_quat("Z", "Y").to_euler(); nt.links.remove(nt.nodes["Background"].inputs[0].links[0]); nt.nodes["Background"].inputs[0].default_value = (.80, .92, 1., 1); nt.nodes["Background"].inputs[1].default_value = .75; haze.__defaults__ = ((.42, .49, .48), (.38, .455, .455)); kh = .0125 if far else .005
-    bark = skin("casca", "japanese_cedar_bark", 1.6 if not far else 2.4, kh, (.040, .066, .018), low=1.5, val=1.05)
+    far = layer == "chuva_longe"; l.data.energy = 8.5; l.data.color = (.88, .97, 1.); l.data.angle = .5; l.rotation_euler = Vector((-.95, .05, .60)).to_track_quat("Z", "Y").to_euler(); nt.links.remove(nt.nodes["Background"].inputs[0].links[0]); nt.nodes["Background"].inputs[0].default_value = (.80, .92, 1., 1); nt.nodes["Background"].inputs[1].default_value = .62; haze.__defaults__ = ((.60, .72, .70), (.50, .62, .61)); kh = .0070 if far else .004; LOW = (.0, 5., 2.2) if far else None
+    bark = skin("casca", "japanese_cedar_bark", 1.6 if not far else 2.4, kh, (.040, .066, .018), low=2.6 if far else 2.0, val=.85)
     def trunk(i, x, z, R, H=26., seg=60, ny=130):
         q = np.random.default_rng(500 + i); y = np.linspace(-.4, H, ny); th = np.linspace(0, 6.2832, seg, endpoint=False); fl = 1 + .50 * np.exp(-np.maximum(y, 0) / (R * .9)); rt = 1 + .42 * np.exp(-np.maximum(y, 0) / (R * .9))[:, None] * np.cos(th * q.integers(4, 7) + q.uniform(0, 6))[None]; ru = (lambda a: a / a.std())(gf(q.normal(size=(ny, seg)), (9 if far else 26, 1.1 if far else 1.5), mode=("nearest", "wrap")))
         r = R * (1 - .62 * np.maximum(y, 0) / H)[:, None] * fl[:, None] * rt * (1 + (.034 if far else .040) * ru); bx = np.interp(y, np.linspace(0, H, 6), np.cumsum(q.normal(0, .10, 6))); P = np.stack([x + bx[:, None] + r * np.cos(th), np.repeat(y[:, None], seg, 1), z + r * np.sin(th)], -1).reshape(-1, 3); a = np.arange((ny - 1) * seg).reshape(ny - 1, seg); b_ = np.roll(a, -1, 1); o = obj("cedro%d" % i, P, np.stack([a, a + seg, b_ + seg, b_], -1).reshape(-1, 4).tolist()); o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons)); o.data.materials.append(bark)
@@ -297,12 +320,24 @@ elif layer in ("chuva_longe", "chuva_perto"):
     fern = model("fern_02", None, kh); sh = model("shrub_03", None, kh)
     if far:
         fir = model("fir_tree_01", ((.008, .015, .009), (.050, .085, .038)), kh); terrain("morro", -150, 150, -26, -125, lambda X, Z, n: hill(X, Z) + .16 * noise(n, ((1.5, 1.),), 3), 420, 160, plain("morro", (.030, .042, .016), var=.5, sc_=.6, k=kh)); turf(((.045, .085, .026), (.065, .110, .034), (.035, .062, .020)), hill, 24000, .55, 24, (.3, .9), kh)
-        for i in range(230):
-            z = -(27 + 86 * g.random() ** .95); x = g.uniform(-1.25, 1.25) * (8.6 - z)
-            if abs(x / (8.6 - z) + .10) < .08 and z > -50: continue
-            trunk(i, x, z, g.uniform(.28, .75), 30., 28, 70)
-        for i in range(210):
-            z = -(34 + 80 * g.random()); x = g.uniform(-1.25, 1.25) * (8.6 - z); stand(fir[g.integers(len(fir))], g.uniform(.35, 1.5), x, z, float(hill(np.array(x), np.array(z))) - .2, g.uniform(0, 6.28))
+        for i in range(170):  # poucos perto, nitidos; os de tras viram silhueta no branco
+            z = -(26 + 92 * g.random() ** .80); x = g.uniform(-1.25, 1.25) * (8.6 - z)
+            if abs(x / (8.6 - z) + .06) < .15 and z > -64: continue
+            near_ = z > -48; trunk(i, x, z, g.uniform(.30, .95), 32., 44 if near_ else 26, 300 if near_ else 70)
+        # portal velho no fim da trilha
+        vm = plain("portal", (.105, .034, .022), var=.5, sc_=1.2, k=kh); st_ = plain("base", (.05, .055, .042), k=kh); gx, gz = -4.2, -54.
+        def bar(a, b, r, mat, n=12):
+            a, b = np.array(a, float), np.array(b, float); T = (b - a) / np.linalg.norm(b - a); u = np.cross(T, [0, 0, 1.]); u /= np.linalg.norm(u); v = np.cross(T, u); P = [e + (u * math.cos(t) + v * math.sin(t)) * r for e in (a, b) for t in np.linspace(0, 6.2832, n, endpoint=False)]; o = obj("bar", np.array(P), [(j, (j + 1) % n, n + (j + 1) % n, n + j) for j in range(n)] + [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))]); o.data.materials.append(mat)
+        y0 = float(hill(np.array(gx), np.array(gz)))
+        for q in (-1, 1): bar((gx + q * 2.35, y0 - .4, gz), (gx + q * 2.12, y0 + 5.4, gz), .24, vm); bar((gx + q * 2.37, y0 - .5, gz), (gx + q * 2.34, y0 + .5, gz), .34, st_)
+        bar((gx - 2.9, y0 + 4.25, gz), (gx + 2.9, y0 + 4.25, gz), .19, vm); bar((gx, y0 + 4.3, gz), (gx, y0 + 5.3, gz), .17, vm)
+        for q in (-1, 1): bar((gx, y0 + 5.42, gz), (gx + q * 3.5, y0 + 5.68, gz), .24, vm); bar((gx, y0 + 5.72, gz), (gx + q * 3.7, y0 + 6.02, gz), .20, st_)
+        for i in range(420):
+            z = -(24.5 + 40 * g.random() ** 1.3); x = g.uniform(-1.25, 1.25) * (8.6 - z); o_ = fern if g.random() < .8 else sh; stand(o_[g.integers(len(o_))], g.uniform(1.6, 3.4), x, z, float(hill(np.array(x), np.array(z))) - .1, g.uniform(0, 6.28))
+        for i in range(120):
+            z = -(44 + 72 * g.random()); x = g.uniform(-1.25, 1.25) * (8.6 - z)
+            if abs(x / (8.6 - z) + .06) < .12: continue
+            stand(fir[g.integers(len(fir))], g.uniform(.35, 1.5), x, z, float(hill(np.array(x), np.array(z))) - .2, g.uniform(0, 6.28))
         hide(fir)
     else:
         for i, (x, z, R) in enumerate(((-8.8, -10.2, .60), (-12.6, -12.6, .42), (-14.8, -11.6, .85), (8.6, -11.6, .40), (11.2, -10.4, .74), (17.0, -13., .60))): trunk(200 + i, x, z, R, 30., 160, 520)

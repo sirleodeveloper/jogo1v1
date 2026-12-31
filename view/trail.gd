@@ -3,8 +3,8 @@ extends MeshInstance3D
 ## A fita é uma malha fixa, criada uma vez; a cada quadro só mudam os pontos entregues ao material.
 const Mats = preload("res://view/mats.gd")
 const N := 12
-const LIFE := 0.075
-const FROM := 0.72 ## só o último pedaço da lâmina marca o ar
+const LIFE := 0.105
+const FROM := 0.56 ## só o último pedaço da lâmina marca o ar
 const V_MIN := 7.0
 const V_MAX := 24.0
 static var strip: ArrayMesh

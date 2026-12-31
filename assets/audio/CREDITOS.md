@@ -8,3 +8,5 @@ Quase tudo é gravação real em domínio público (CC0), cortada e misturada po
 - Tambor: "taiko1.aif", de whatsanickname4u (https://freesound.org/people/whatsanickname4u/sounds/95624/), licença CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/), cortado e filtrado.
 
 A música do menu foi composta e tocada por código neste projeto, com esse tambor, um dos ventos e uma das notas graves acima.
+
+Pisadas por tipo de chão, mato, corte no capim, rajada, trovão e respingo (`step_*_`, `mato`, `corte`, `rajada`, `trovao`, `sangue`) foram feitos por código em `tools/real/sons_chao.py`, sem gravação de terceiros.

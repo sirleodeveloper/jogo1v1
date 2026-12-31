@@ -40,18 +40,22 @@ def leaves(n, keep, size):
         F.append((X, hy(X, Z) - .008, Z, g.uniform(0, 6.283), size(X, Z, c, s2), tone_(X, Z), g.random(), g.random()))
 sig = lambda v, a, b: float(ss(a, b, v)); U = g.uniform
 if ID == "mata":
-    ALTAS, BAIXAS, FETO, FOLHA, IRIS = (0, 1, 2, 3, 7), range(8, 16), range(16, 20), (21, 23), (4, 5, 6)
-    trail, blue = noise(1.8, g=g), noise(1.5, g=g)
-    walk = lambda X, Z: sig(1 - abs(Z + .15 + .35 * np.sin(X * .7)) / .95, 0, .8)  # por onde se luta o mato e' mais baixo
-    sow(2300, lambda: -.95 - 24.5 * g.random() ** 1.45, lambda X, Z, c, s: sig(c + .6 * s, -1.7, -.2), lambda X, Z, c, s: (U(.52, .74) + .06 * c) * (.66 + .34 * sig(-Z, .9, 4.)) * (1 + .20 * sig(-Z, 9, 22)), ALTAS, (1.05, 1.4), hh=2.)
-    sow(280, lambda: U(.58, 2.20), lambda X, Z, c, s: sig(at(trail, X, Z), -.6, .4), lambda X, Z, c, s: (U(.50, .74) + .05 * c) * (1. - .16 * sig(Z, 1.5, 2.3)), ALTAS, hh=2., lim=9)
-    sow(280, lambda: U(-1.2, 1.2), lambda X, Z, c, s: 1 - .5 * walk(X, Z), lambda X, Z, c, s: U(.60, 1.05) * (1 - .30 * walk(X, Z)), BAIXAS, lim=9)
-    sow(80, lambda: U(-.9, .75), lambda X, Z, c, s: sig(at(trail, X, Z), -.2, .9), lambda X, Z, c, s: U(.34, .48), ALTAS, hh=2., lim=9)
-    sow(640, lambda: U(-7., -.7) if g.random() < .80 else U(.7, 2.9), lambda X, Z, c, s: sig(s, -.9, .7), lambda X, Z, c, s: U(.55, 1.05), BAIXAS, lim=13)
-    sow(330, lambda: -.6 - 8. * g.random() ** 1.5 if g.random() < .74 else U(.6, 2.7), lambda X, Z, c, s: sig(-c + .4 * s, -.5, .8), lambda X, Z, c, s: U(.75, 1.25) * (.85 if Z > .5 else 1.), FETO, lim=12)
-    sow(110, lambda: U(-6.5, -.9) if g.random() < .8 else U(.9, 2.8), lambda X, Z, c, s: sig(s, .1, 1.1), lambda X, Z, c, s: U(.8, 1.3), FOLHA, lim=12)
-    sow(620, lambda: -1.0 - 17. * g.random() ** 1.5 if g.random() < .84 else U(.95, 2.9), lambda X, Z, c, s: sig(at(blue, X, Z), .35, 1.0), lambda X, Z, c, s: U(.50, .66) * (1 + .35 * sig(-Z, 5, 16)) * (.86 if Z > .5 else 1.), IRIS, (1., 1.25), hh=2.)
-    leaves(5600, lambda X, Z, c, s: 1 - .35 * walk(X, Z), lambda X, Z, c, s: float(np.clip((.24 + .05 * c + .04 * s) * U(.6, 1.45) * (1 - .30 * walk(X, Z)), .08, .50)))
+    # campina: um capim so', comprido e cheio, que passa por dentro da luta. Na frente da camera e' mais baixo: tapa so' ate' o joelho
+    ALTAS, ESPIGA, CURTO, FLORZ, FETO = range(5), (3, 5, 6, 7), range(8, 13), (13, 14, 15), range(16, 20)
+    gold, few = noise(2.6, g=g), noise(1.2, g=g); mixk = lambda X, Z: ESPIGA if g.random() < .10 + .62 * sig(at(gold, X, Z), .1, 1.3) else ALTAS
+    def campina(n, zf, size, wide, lim=99, keep=lambda X, Z, c, s: 1.):
+        i = t = 0
+        while i < n and t < n * 60:
+            t += 1; Z = zf(); X = g.uniform(-min(HALF(Z), lim), min(HALF(Z), lim)); c, s2 = at(clump, X, Z), at(spread, X, Z)
+            if g.random() > keep(X, Z, c, s2): continue
+            k = mixk(X, Z); s = size(X, Z, c, s2); put(X, Z, s * g.uniform(*wide), s * 2, int(k[g.integers(len(k))]), tone_(X, Z, .10)); i += 1
+    campina(2650, lambda: -1.25 - 24.2 * g.random() ** 1.40, lambda X, Z, c, s: (U(.50, .62) + .040 * c + .02 * s) * (.80 + .20 * sig(-Z, 1.2, 3.6)) * (1 + .30 * sig(-Z, 7, 21)), (1.10, 1.50))
+    campina(330, lambda: U(-1.25, .55), lambda X, Z, c, s: U(.36, .46) + .025 * c, (1.25, 1.70), 8.6, lambda X, Z, c, s: sig(c + .8 * s, -1.9, .1))
+    campina(300, lambda: U(.55, 2.35), lambda X, Z, c, s: (U(.29, .37) + .02 * c) * (1 - .10 * sig(Z, 1.4, 2.3)), (1.30, 1.75), 8.6, lambda X, Z, c, s: sig(c + .8 * s, -1.6, .3))
+    sow(420, lambda: U(-3.2, 2.6), lambda X, Z, c, s: sig(-s, -.9, .9), lambda X, Z, c, s: U(.55, .90) * (.8 if Z > .6 else 1.), CURTO, (1.1, 1.5), lim=10)
+    sow(130, lambda: -4. + 6.4 * g.random(), lambda X, Z, c, s: sig(at(few, X, Z), .5, 1.4), lambda X, Z, c, s: U(.75, 1.10) * (.8 if Z > .6 else 1.), FLORZ, (1.05, 1.3), lim=10)
+    sow(46, lambda: -3.2 - 9. * g.random(), lambda X, Z, c, s: sig(at(few, X, Z), -.2, .8), lambda X, Z, c, s: U(.85, 1.25), FETO, lim=14)
+    leaves(5600, lambda X, Z, c, s: 1., lambda X, Z, c, s: float(np.clip((.43 + .05 * c + .03 * s) * U(.70, 1.25) * (1 + .25 * sig(-Z, 1.2, 3.)) * (1 - .28 * sig(Z, .4, 1.6)), .14, .78)))
 elif ID == "sakura":
     # tapete de flores em manchas de cor; a grama continua rala por onde se luta
     thin, hue, tall_ = noise(1.1, g=g), noise(2.4, g=g), noise(1.6, g=g); PAL = ((8, 9, 8, 11), (9, 10, 12), (12, 13, 10), (8, 9, 15), (14, 12, 9))
@@ -66,19 +70,29 @@ elif ID == "sakura":
     tap(4300, lambda: -1.75 - 24.6 * g.random() ** 1.32, lambda X, Z, c, s: sig(c + .6 * s + 1.1 * sig(-Z, 3, 8), -1.5, .2), lambda X, Z, c, s: U(.50, .72) * (.72 + .28 * sig(-Z, 1.6, 3.4)) * (1 + .75 * sig(-Z, 6, 19)) * U(.82, 1.18), 99, .24)
     tap(330, lambda: U(-2.2, -.95) if g.random() < .6 else U(1.15, 2.0), lambda X, Z, c, s: sig(at(thin, X, Z), -.1, .9), lambda X, Z, c, s: U(.30, .46), 11, .6)
     tap(300, lambda: U(1.75, 3.4), lambda X, Z, c, s: sig(c + .5 * s, -.5, .8), lambda X, Z, c, s: U(.42, .60), 9, .25)
+    tap(400, lambda: U(-1.55, .55), lambda X, Z, c, s: .25 + .75 * sig(c + .7 * s + .4 * at(thin, X, Z), -1.1, .4), lambda X, Z, c, s: U(.34, .48) + .02 * c, 8.6, .16)
+    tap(260, lambda: U(.55, 1.85), lambda X, Z, c, s: .15 + .85 * sig(c + .7 * s, -.9, .6), lambda X, Z, c, s: U(.30, .40), 8.6, .16)
+    sow(60, lambda: U(-1.4, 1.3), lambda X, Z, c, s: sig(at(tall_, X, Z), .3, 1.2), lambda X, Z, c, s: U(.27, .36), (0, 1, 2, 3, 4), (1.1, 1.3), 2., lim=8)
     sow(300, lambda: -1.9 - 12. * g.random() ** 1.6 if g.random() < .72 else U(1.8, 3.3), lambda X, Z, c, s: sig(at(tall_, X, Z), .2, 1.1), lambda X, Z, c, s: U(.40, .54) * (.80 if Z > 1 else 1.), (0, 1, 2, 3, 4), (1., 1.2), 2.)
     sow(170, lambda: -2.6 - 14. * g.random() ** 1.4, lambda X, Z, c, s: sig(-at(tall_, X, Z), .7, 1.4), lambda X, Z, c, s: U(.44, .60), (5, 6, 7), (1., 1.25), 2.)
     sow(420, lambda: U(-3.0, -.8) if g.random() < .75 else U(1.0, 2.6), lambda X, Z, c, s: sig(at(thin, X, Z), -.2, 1.), lambda X, Z, c, s: U(.28, .52), (16, 17, 18, 19), (1., 1.6), lim=12)
-    leaves(5000, lambda X, Z, c, s: .10 + .90 * sig(at(thin, X, Z) + .35 * s, -.6, .6) * (1 - .35 * sig(1 - abs(Z) / 1.1, 0, .7)), lambda X, Z, c, s: float(np.clip((.105 + .018 * at(thin, X, Z) + .06 * sig(-Z, 1.2, 3.)) * U(.6, 1.4), .04, .26)))
+    leaves(5000, lambda X, Z, c, s: .22 + .78 * sig(at(thin, X, Z) + .35 * s, -.9, .4), lambda X, Z, c, s: float(np.clip((.135 + .018 * at(thin, X, Z) + .06 * sig(-Z, 1.2, 3.)) * U(.6, 1.4), .04, .26)))
 elif ID == "chuva":
     # chao de cedro: samambaia, hortensia e capim fino em volta de uma trilha de terra molhada
-    ALTAS, BAIXAS, FETO, HORT = (0, 1, 2, 3, 7), (8, 9, 11, 13), range(16, 20), (20, 22); trail = noise(1.4, g=g)
-    sow(1650, lambda: -1.25 - 25. * g.random() ** 1.25, lambda X, Z, c, s: sig(c + .5 * s, -1.5, .1) * sig(-Z + .75 * s + .45 * c, 1.7, 3.0), lambda X, Z, c, s: U(.55, 1.2) * (.62 + .38 * sig(-Z, 1.5, 4.5)) * (1 + .35 * sig(-Z, 8, 20)), FETO, (1., 1.3))
-    sow(1100, lambda: -2.0 - 24. * g.random() ** 1.35, lambda X, Z, c, s: sig(-c + .4 * s, -.6, .8), lambda X, Z, c, s: U(.34, .54) * (1 + .4 * sig(-Z, 8, 20)), ALTAS, (1.05, 1.4), 2.)
-    sow(120, lambda: -2.4 - 15. * g.random() ** 1.1 if g.random() < .93 else U(2.0, 3.3), lambda X, Z, c, s: sig(at(trail, X, Z), .3, 1.1), lambda X, Z, c, s: U(.95, 1.45) * (.62 if Z > 1 else 1.), HORT, (1., 1.2))
-    sow(170, lambda: U(1.6, 3.4), lambda X, Z, c, s: sig(c + .5 * s, -.3, .8), lambda X, Z, c, s: U(.55, .85), FETO, lim=9)
-    sow(1500, lambda: U(-4.2, -.8) if g.random() < .74 else U(1.1, 3.0), lambda X, Z, c, s: sig(at(trail, X, Z) + .4 * s, -.5, .7), lambda X, Z, c, s: U(.28, .66), BAIXAS, (1., 1.5), lim=12)
-    leaves(4200, lambda X, Z, c, s: .05 + .95 * sig(at(trail, X, Z) + .45 * s + .9 * sig(abs(Z + .1), .5, 1.6), -.1, .9), lambda X, Z, c, s: float(np.clip((.10 + .02 * s + .08 * sig(abs(Z), .7, 2.)) * U(.6, 1.4), .04, .28)))
+    ALTAS, CURTO, TREVO, FETO, HORT, FUKI, SASA = range(5), range(8, 13), (13, 14, 15), range(16, 20), (20,), (21, 22), (23,); trail = noise(1.4, g=g); lama = noise(1.0, g=g)
+    seco = lambda X, Z: sig(at(lama, X, Z) - 1.1 * sig(abs(Z + .1), .8, 1.9), -.05, .75)  # clareiras de barro e poca no caminho
+    sow(1500, lambda: -1.3 - 25. * g.random() ** 1.25, lambda X, Z, c, s: sig(c + .5 * s, -1.5, .1), lambda X, Z, c, s: U(.60, 1.20) * (.70 + .30 * sig(-Z, 1.5, 4.5)) * (1 + .35 * sig(-Z, 8, 20)), FETO, (1., 1.3))
+    sow(620, lambda: -1.5 - 22. * g.random() ** 1.2, lambda X, Z, c, s: sig(-c + .4 * s, -.6, .8), lambda X, Z, c, s: U(.75, 1.25) * (1 + .3 * sig(-Z, 8, 20)), SASA, (1., 1.3))
+    sow(700, lambda: -1.4 - 24. * g.random() ** 1.35, lambda X, Z, c, s: sig(-c + .4 * s, -.6, .8), lambda X, Z, c, s: U(.34, .50) * (1 + .4 * sig(-Z, 8, 20)), ALTAS, (1.2, 1.6), 2.)
+    sow(110, lambda: -2.2 - 15. * g.random() ** 1.1 if g.random() < .93 else U(2.0, 3.0), lambda X, Z, c, s: sig(at(trail, X, Z), .3, 1.1), lambda X, Z, c, s: U(.95, 1.45) * (.48 if Z > 1 else 1.), HORT, (1., 1.2))
+    sow(150, lambda: -1.5 + 0. - 7. * g.random() if g.random() < .7 else U(.9, 2.7), lambda X, Z, c, s: sig(at(trail, X, Z) - .3 * c, .0, .9), lambda X, Z, c, s: U(.75, 1.15) * (.72 if Z > .5 else 1.), FUKI, (1., 1.2), lim=11)
+    # por dentro da luta: capim molhado ate' a canela, samambaia e folha larga espalhadas
+    sow(520, lambda: U(-1.45, 2.4), lambda X, Z, c, s: (1 - seco(X, Z)) * sig(c + .8 * s, -1.4, .3), lambda X, Z, c, s: U(.62, 1.05) * (.82 if Z > .6 else 1.), CURTO, (1.15, 1.5), lim=8.6)
+    sow(130, lambda: U(-1.4, .9), lambda X, Z, c, s: (1 - seco(X, Z)) * sig(-c + .5 * s, -.3, .8), lambda X, Z, c, s: U(.24, .34), ALTAS, (1.3, 1.7), 2., lim=8.6)
+    sow(70, lambda: U(-1.3, 2.2), lambda X, Z, c, s: (1 - seco(X, Z)) * sig(s, .0, 1.), lambda X, Z, c, s: U(.42, .66) * (.85 if Z > .6 else 1.), FETO, lim=8.6)
+    sow(60, lambda: U(-1.3, 1.6), lambda X, Z, c, s: (1 - seco(X, Z)) * sig(-s, .1, 1.), lambda X, Z, c, s: U(.45, .70), FUKI, lim=8.6)
+    sow(700, lambda: U(-4.2, 2.8), lambda X, Z, c, s: (1 - seco(X, Z)) * sig(at(trail, X, Z) + .4 * s, -.5, .7), lambda X, Z, c, s: U(.45, .80), TREVO + (8, 10), (1., 1.5), lim=12)
+    leaves(4800, lambda X, Z, c, s: 1 - .94 * seco(X, Z), lambda X, Z, c, s: float(np.clip((.19 + .03 * s + .03 * c + .07 * sig(-Z, .7, 2.)) * U(.6, 1.4), .05, .42)))
 else:
     # poucos capins secos, em moitas de verdade, meio enterrados: o resto e' neve lisa
     HASTE, TOUCA = range(8), (9, 10, 12, 14, 15)
@@ -94,7 +108,7 @@ if F: F = np.array(F, np.float32); F = F[np.argsort(-F[:, 2])]; F.tofile(R + "fo
 den = np.zeros((H, W), np.float32)
 for X, Y, Z, a, w_, h_, kd, *_ in P:
     i, j = int((Z + 30) / 36 * H), int((X + 24) / 48 * W)
-    if 0 <= i < H and 0 <= j < W: den[i, j] += w_ * min(h_, 1.6) * (.62 if ID == "mata" else .7)
+    if 0 <= i < H and 0 <= j < W: den[i, j] += w_ * min(h_, 1.6) * (.50 if ID == "mata" else .7)
 den = gf(den, 9.) * 32 * 32; ao_f = np.exp(-.55 * den); up = np.zeros_like(den)
 for d in np.linspace(.05, 4.2, 34):
     v = cv2.warpAffine(den, np.float32([[1, 0, -SUN[0] * d * 32], [0, 1, -SUN[1] * d * 32]]), (W, H), borderMode=cv2.BORDER_REPLICATE); up += v * np.clip(1 - d * TAN / 1.15, 0, 1) * 4.2 / 34
@@ -141,7 +155,7 @@ hm = (hh * .0052 * rise + nz(.22) * .0016 + nz(.07) * .0008).astype(np.float32) 
 gx = cv2.Sobel(hm, cv2.CV_32F, 1, 0, scale=1 / 8) * D; gz = cv2.Sobel(hm, cv2.CV_32F, 0, 1, scale=1 / 8) * D; vis = np.full((CH, CW), 9., np.float32)
 for d in list(range(1, 12)) + list(range(12, 46, 3)): v = cv2.warpAffine(hm, np.float32([[1, 0, -SUN[0] * d], [0, 1, -SUN[1] * d]]), (CW, CH), borderMode=cv2.BORDER_REPLICATE); vis = np.minimum(vis, TAN - (v - hm) * D / d)
 if ID == "chuva":  # pocas: agua nos baixos da trilha, borda recortada pela terra
-    lowl = nz(1.05) + .45 * nz(.42) + .10 * n5; PO = ss(.30, .95, lowl - .06 * hh - .55 * ss(.9, 1.5, np.abs(Z)) - .5 * np.minimum(dens, 1)); hm = hm * (1 - PO); gx = gx * (1 - PO); gz = gz * (1 - PO)
+    lowl = .95 * at(lama, X, Z).astype(np.float32) + .35 * nz(1.05) + .40 * nz(.42) + .10 * n5; PO = ss(.20, .85, lowl - .06 * hh - .55 * ss(.9, 1.5, np.abs(Z)) - .5 * np.minimum(dens, 1)); hm = hm * (1 - PO); gx = gx * (1 - PO); gz = gz * (1 - PO)
 sol = ss(-.10, .16, vis); ao = np.clip(1 - np.maximum(0, gf(hm, 5) - hm) * 95 - np.maximum(0, gf(hm, 22) - hm) * 45, .25, 1) if ID != "neve" else np.clip(1 - np.maximum(0, gf(hm, 20) - hm) * 14, .6, 1)
 at_a = cv2.imread(PL, -1)[..., 3].astype(np.float32) / 255
 if at_a.shape[0] < 2048: at_a = cv2.resize(at_a, (4096, 2048), interpolation=cv2.INTER_LINEAR)
