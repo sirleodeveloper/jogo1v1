@@ -14,16 +14,30 @@ const HALF := 0.045 ## meia largura da sola
 const PRESS := 0.004 ## a sandalia assenta um pouco na terra
 var yaw_w := [0.0, 0.0] ## rumo de cada pe' no mundo: apoiado, nao gira
 var yaw_ok := false
+const Pano = preload("res://real/pano.gd")
+var pano: Pano ## pano simulado; nulo = molas nos ossos
+var slot := 0
+var up_of := {} ## osso solto -> pai
+var restart := true
+const Golpes = preload("res://real/golpes.gd")
+var cut := "" ## caminho escolhido para o golpe atual
+var cut_of := ""
+var last_cut := 0
+const REACH := 1.05 ## braco esquerdo quase esticado, contando a palma
+var hang := {"L": 0.0, "R": 0.0} ## giro da manga em volta do antebraco
+## corpo por dentro do pano: osso, osso, raio, peca que mora em volta (-1 = nenhuma)
+const TUBES := [["UpLegL", "LoLegL", 0.080, 0], ["LoLegL", "FootL", 0.056, 0], ["UpLegR", "LoLegR", 0.080, 1], ["LoLegR", "FootR", 0.056, 1],
+	["Hips", "Chest", 0.120, -1], ["UpArmL", "LoArmL", 0.050, -1], ["UpArmR", "LoArmR", 0.050, -1], ["LoArmL", "HandL", 0.040, 2], ["LoArmR", "HandR", 0.040, 3]]
 var low := 0.0 ## quadril acompanha o chao
 
 
 static func outfit(k: String) -> Dictionary:
 	if k == "ronin":
 		return {
-			"kosode": RM.cloth("linen", "2b3440", "424c56", {"scale": Vector2(4, 4), "bump": 1.6, "through": 0.10, "fuzz": 0.30}),
+			"kosode": RM.cloth("linen", "2b3440", "424c56", {"pano": true, "scale": Vector2(4, 4), "bump": 1.6, "through": 0.10, "fuzz": 0.30}),
 			"juban": RM.cloth("linen", "9d9482", "857b68", {"scale": Vector2(5, 5), "bump": 1.2}),
 			"collar": RM.cloth("linen", "171c24", "232a33", {"scale": Vector2(5, 5), "bump": 1.4}),
-			"hakama": RM.cloth("wool", "302b26", "443c33", {"scale": Vector2(5, 5), "bump": 0.9, "hem": 0.12, "hem_h": 0.38, "stripe": 0.30, "through": 0.08, "fuzz": 0.25}),
+			"hakama": RM.cloth("wool", "302b26", "443c33", {"pano": true, "wear": 0.12, "scale": Vector2(5, 5), "bump": 0.9, "hem": 0.12, "hem_h": 0.38, "stripe": 0.30, "through": 0.08, "fuzz": 0.25}),
 			"obi": RM.cloth("hessian", "3d1c17", "2b1914", {"scale": Vector2(6, 6), "bump": 1.0}),
 			"himo": RM.cloth("wool", "26221e", "3a332b", {"scale": Vector2(7, 7)}),
 			"kyahan": RM.cloth("linen", "2a2a2a", "3a3835", {"scale": Vector2(5, 5), "hem": 0.0}),
@@ -35,7 +49,7 @@ static func outfit(k: String) -> Dictionary:
 	return {
 		"kosode": RM.cloth("wool", "22262b", "31353a", {"scale": Vector2(5, 5), "bump": 0.9, "fuzz": 0.25}),
 		"collar": RM.cloth("linen", "6d6454", "57503f", {"scale": Vector2(5, 5)}),
-		"hakama": RM.cloth("wool", "35302c", "46403a", {"scale": Vector2(4, 4), "bump": 0.9, "hem": 0.30, "hem_h": 0.30, "through": 0.05}),
+		"hakama": RM.cloth("wool", "35302c", "46403a", {"pano": true, "wear": 0.12, "scale": Vector2(4, 4), "bump": 0.9, "hem": 0.30, "hem_h": 0.30, "through": 0.05}),
 		"obi": RM.cloth("wool", "7c725f", "605743", {"scale": Vector2(7, 7)}),
 		"kyahan": RM.cloth("linen", "23252a", "302f30", {"scale": Vector2(5, 5)}),
 		"tabi": RM.cloth("linen", "26241f", "37332b", {"scale": Vector2(6, 6), "hem": 0.0, "hem_h": 0.14}),
@@ -99,7 +113,20 @@ func setup(b: Dictionary) -> void:
 	var info := Arsenal.stats(b.sword, b.style)
 	cls = info.class
 	two_hands = info.two_hands
+	if pano and pano.ok:
+		for n in ["hakama", "kosode"]:
+			var mt: ShaderMaterial = o[n]
+			mt.set_shader_parameter("pano_off", pano.off_tex)
+			mt.set_shader_parameter("pano_rot", pano.rot_tex)
+			mt.set_shader_parameter("pano_row", float(slot))
 	_springs(m)
+	up_of.clear()
+	for e in m.extra:
+		up_of[e[0]] = e[1]
+		if e[0].begins_with("Slv") and pano and pano.ok:
+			rest[e[0]] = Vector3(e[2][0], e[2][1], e[2][2])
+			ids[e[0]] = skel.find_bone(e[0])
+	restart = true
 	moved_ok = false
 	feet_ready = false
 	yaw_ok = false
@@ -137,6 +164,8 @@ func _springs(m: Dictionary) -> void:
 	for e in m.extra:
 		kids[e[1]] = e[0]
 	for e in m.extra:
+		if pano and pano.ok and (e[0].begins_with("Hk") or e[0].begins_with("Slv")): # a simulacao cuida
+			continue
 		if ids.has(e[1]): # começo de uma corrente
 			var end: String = e[0]
 			while kids.has(end):
@@ -170,6 +199,29 @@ func _springs(m: Dictionary) -> void:
 			c.rotation_offset = Basis(x, y, x.cross(y)).get_rotation_quaternion()
 
 
+## Golpe em momentos (real/golpes.gd). O contato cai no mesmo quadro de sempre: so' muda o caminho do corpo.
+func _swing(o: Sim.Fighter, st: Dictionary, t: float) -> Array:
+	if cls != "duas":
+		return super(o, st, t)
+	var c := float(o.wind) - 0.4
+	if o.t < last_cut or cut == "" or cut_of != o.attack:
+		# quem ja' esta' com a lamina do lado esquerdo corta voltando
+		cut = "back" if o.attack == "side" and not pose.is_empty() and pose.b.x > 0.30 else o.attack
+		cut_of = o.attack
+	last_cut = o.t
+	var heavy := 1.0 if kind == "samurai" else 0.0
+	var x := t / c if t < c else 1.0 + (t - c) / maxf(1.0, float(o.dur) - c)
+	var p: Dictionary
+	if t >= c and rebound > 0.0:
+		# aco parado no aco: a lamina volta pelo caminho de onde veio, e dali para a guarda
+		var y := (x - 1.0)
+		p = Golpes.pose(cut, st, 1.0 - 0.13 * rebound * ease_out(y * 5.0), heavy)
+		p = Poses.mix(p, st, ease_io((y - 0.25) / 0.75))
+	else:
+		p = Golpes.pose(cut, st, x, heavy)
+	return [p, float(p.step) * float(Poses.RHYTHM[cls].step[o.attack])]
+
+
 ## Balanco de guarda gravado de uma pessoa de verdade (CMU), somado a pose; cada lutador le um trecho diferente.
 func _life(o: Sim.Fighter, p: Dictionary, r: Dictionary, tired: float, delta: float) -> void:
 	if _take.is_empty():
@@ -194,8 +246,45 @@ func _life(o: Sim.Fighter, p: Dictionary, r: Dictionary, tired: float, delta: fl
 ## A cabeca procura o rival com o movimento gravado.
 func _solve(p: Dictionary, live: bool, delta: float) -> void:
 	super(p, live, delta)
+	for s in ["L", "R"]:
+		if ids.has("Slv" + s):
+			_sleeve(s, delta)
 	if live and ids.has("Head"):
 		skel.set_bone_pose_rotation(ids.Head, skel.get_bone_pose_rotation(ids.Head) * Quaternion.from_euler(nod))
+
+
+## Duas maos no cabo o tempo todo: se o braco esquerdo nao alcanca, a espada inteira se aproxima dele.
+func _arm(s: String, g: Vector3, axis: Vector3, free: float, edge := Vector3.ZERO) -> void:
+	if s == "R" and float(pose.get("two", 0.0)) > 0.5 and dead.is_empty():
+		var off := axis * float(sword.get_meta("off_hand"))
+		var k: float = smoothstep(0.5, 1.0, float(pose.two))
+		var most: float = ((rest.LoArmL - rest.UpArmL).length() + (rest.HandL - rest.LoArmL).length()) * REACH
+		pos.ClavL = _child("ClavL")
+		for it in 2:
+			var to: Vector3 = bones.Chest.transposed() * (g + off - pos.ClavL - bones.Chest * (rest.UpArmL - rest.ClavL))
+			bones.ClavL = bones.Chest * Basis(Vector3.BACK, clampf(to.y * 0.7, -0.05, 0.42)) * Basis(Vector3.UP, -clampf(to.z * 0.35 - 0.05, -0.15, 0.30))
+			var d: Vector3 = g + off - _child("UpArmL")
+			g -= d.normalized() * maxf(0.0, d.length() - most) * k
+			g += _clear(g + off, 0.19) * k
+	elif s == "L" and free <= 0.0:
+		g = pos.hold + axis * float(sword.get_meta("off_hand"))
+	super(s, g, axis, free, edge)
+
+
+## A boca da manga cai para o chao, seja qual for o giro do punho: pano nao roda junto com o antebraco.
+func _sleeve(s: String, delta: float) -> void:
+	var lo: Basis = bones["LoArm" + s]
+	var a: Vector3 = (lo * (rest["Hand" + s] - rest["LoArm" + s])).normalized()
+	var now: Vector3 = lo * Vector3.DOWN
+	now -= a * now.dot(a)
+	var want := Vector3.DOWN - a * Vector3.DOWN.dot(a)
+	var flat := smoothstep(0.2, 0.6, want.length()) # braco em pe' nao tem lado de baixo
+	var to := clampf(now.signed_angle_to(want, a), -1.7, 1.7) if want.length() > 0.05 and now.length() > 0.05 else 0.0
+	hang[s] = to * flat if restart else lerpf(hang[s], to, (1.0 - exp(-14.0 * delta)) * flat)
+	var n := "Slv" + s
+	bones[n] = Basis(a, hang[s]) * lo
+	pos[n] = pos["LoArm" + s] + lo * (rest[n] - rest["LoArm" + s])
+	skel.set_bone_pose_rotation(ids[n], (lo.transposed() * bones[n]).get_rotation_quaternion())
 
 
 ## Contato: a sola le o terreno em volta, deita na inclinacao dele e o tornozelo sobe so' o preciso para ela encostar.
@@ -245,6 +334,7 @@ func _feet(o: Sim.Fighter, p: Dictionary, fstep: float, delta: float, live: bool
 
 func reset() -> void:
 	super()
+	restart = true
 	yaw_ok = false
 
 
@@ -260,8 +350,26 @@ func _floor(l: Vector3) -> float:
 	return Arena.height(w.x, w.z) - global_position.y
 
 
-func _cloth(_delta: float, _live: bool) -> void:
-	pass
+func _cloth(delta: float, _live: bool) -> void:
+	if not (pano and pano.ok):
+		return
+	var g := global_transform
+	var xf := []
+	for n: String in pano.bones[slot]:
+		while not bones.has(n):
+			n = up_of[n]
+		xf.append(g * Transform3D(bones[n], pos[n] - bones[n] * rest[n]))
+	var caps := []
+	for q in TUBES:
+		caps.append([rest[q[0]], rest[q[1]], g * (pos[q[0]] as Vector3), g * (pos[q[1]] as Vector3), q[2], q[3]])
+	for i in 2: # o pe', do calcanhar a' ponta
+		var n: String = ["FootL", "FootR"][i]
+		var c := Transform3D(bones[n], pos[n] - bones[n] * rest[n])
+		var a := Vector3(rest[n].x, 0.045, rest[n].z - 0.03)
+		var b := Vector3(rest[n].x, 0.035, rest[n].z + 0.13)
+		caps.append([a, b, g * (c * a), g * (c * b), 0.045, i])
+	pano.feed(slot, g, xf, caps, Vector3(1.5, 0.0, 0.35), time, global_position.y + _floor(pos.Hips), delta, restart)
+	restart = false
 
 
 func _self_shade() -> void:

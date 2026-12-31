@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://vf5i7rjslddv"
+path="res://.godot/imported/pano.glsl-c1cb90502167f5e544182e55bce3b1f5.res"
+
+[deps]
+
+source_file="res://real/shaders/pano.glsl"
+dest_files=["res://.godot/imported/pano.glsl-c1cb90502167f5e544182e55bce3b1f5.res"]
+
+[params]
+

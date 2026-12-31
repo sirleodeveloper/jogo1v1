@@ -37,4 +37,8 @@ static func make(shader: String, params := {}, defs := []) -> ShaderMaterial:
 static func cloth(weave: String, a: String, b: String, x := {}) -> ShaderMaterial:
 	var d := {"tex_n": load(T + weave + "_n.png"), "tex_m": load(T + weave + "_m.png"), "color_a": Color(a), "color_b": Color(b)}
 	d.merge(x, true)
-	return make("cloth", d, ["SHINE"] if d.get("metal", 0.0) > 0.0 or d.get("spec", 0.0) > 0.5 else [])
+	var defs := ["SHINE"] if d.get("metal", 0.0) > 0.0 or d.get("spec", 0.0) > 0.5 else []
+	if d.has("pano"): # peca que a simulacao move
+		d.erase("pano")
+		defs.append("PANO")
+	return make("cloth", d, defs)

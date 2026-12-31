@@ -28,3 +28,17 @@ Motor: Godot 4.7.2, renderizador `mobile` (Vulkan) no Android. Regra da casa: 60
 | folga do pé apoiado, 95% dos quadros | 12,5 mm no ar | 4 mm assentado na terra |
 | maior afundamento | 50 mm | 6 mm |
 | deslize somado, parado e andando | 7,4 m | 1,7 m |
+
+## Pano (`real/pano.gd`, `real/shaders/pano.glsl`)
+
+A hakama e as mangas do ronin e a hakama do samurai são simuladas na placa de vídeo: grade de 40×20 pontos por peça, 180 passos por segundo, com peso, vento, dobra, costura e o corpo como obstáculo.
+
+- A malha guarda em que ponto da grade está cada vértice (`tools/real/gaiola.py`, gera também `assets/real/*.pano.bin`).
+- O resultado é um *desvio* da pose normal dos ossos: textura zerada = roupa como antes. Sem Vulkan, ou se o app cair duas vezes no começo (`user://pano_prova`), voltam as molas.
+- Regra da hakama: o pano de cada perna fica fora da própria perna.
+
+## Golpes (`real/golpes.gd`)
+
+Cada golpe de katana é uma lista de 9 a 10 momentos com curva entre eles, em vez de 3 poses. `t` = 1 é o contato e cai no mesmo quadro da simulação: tempo, alcance e dano não mudaram. Um corte lateral com a lâmina já à esquerda volta pelo outro lado (`back`). A mão esquerda fica sempre no cabo (`_arm` em `real/rig.gd`); confira com `tools/dev/t.sh tools/dev/arms_real.gd`.
+
+Para olhar: `real/dev_golpes.tscn` (tira de um golpe) e `real/dev_luta.tscn` (luta com a câmera do jogo).

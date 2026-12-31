@@ -4,6 +4,8 @@ extends "res://view/duel_view.gd"
 const RealRig = preload("res://real/rig.gd")
 const RealArena = preload("res://real/arena.gd")
 const RealFx = preload("res://real/fx.gd")
+const Pano = preload("res://real/pano.gd")
+var pano: Pano
 
 
 func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training: bool, sd: int) -> void:
@@ -14,8 +16,14 @@ func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training:
 	sim.setup(a, b)
 	bot = Bot.new()
 	bot.setup(level, 1, sd)
+	if Pano.can():
+		pano = Pano.new()
+		add_child(pano)
+		pano.setup([a.get("real", "ronin"), b.get("real", "ronin")])
 	for d in [a, b]:
 		var r := RealRig.new()
+		r.pano = pano
+		r.slot = rigs.size()
 		add_child(r)
 		r.setup(d)
 		rigs.append(r)
@@ -38,6 +46,12 @@ func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training:
 	for i in 2:
 		was[i] = Vector3(sim.f[i].x, 0, sim.f[i].lane)
 	_sync(0.0, 0.0)
+
+
+func _sync(dt: float, frac: float) -> void:
+	super(dt, frac)
+	if pano:
+		pano.run()
 
 
 ## Poeira tambem marca: joelho e corpo afundam a terra; a esquiva levanta folhas.
