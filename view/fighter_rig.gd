@@ -68,6 +68,10 @@ var feet_ready := false
 var foot_len := [0.16, 0.16] ## duração do passo de cada pé
 var foot_tilt := [0.0, 0.0] ## ponta para baixo (+) ou para cima (-)
 var heel := [0.0, 0.0] ## calcanhar que já saiu do chão no fim do apoio
+var foot_amp := [0.05, 0.05] ## altura do passo de cada pé
+var pivot := 0.0 ## quanto o tornozelo pode subir girando pela ponta, quando a perna estica
+var reach := [0.0, 0.0] ## calcanhar que sobe para a perna alcançar, 0..1
+var fresh := true ## primeiro quadro depois de reiniciar: assenta direto
 var walk := 0.0 ## 0 parado, 1 andando
 var gait := 0.0 ## volta da passada: 0..1, cada pé pisa uma vez
 var bones := {} ## bases globais do quadro
@@ -330,6 +334,8 @@ func reset() -> void:
 	pose_v = {}
 	key = ""
 	feet_ready = false
+	fresh = true
+	reach = [0.0, 0.0]
 	walk = 0.0
 	heel = [0.0, 0.0]
 	foot_tilt = [0.0, 0.0]
@@ -719,7 +725,7 @@ func _feet(o: Sim.Fighter, p: Dictionary, fstep: float, delta: float, live: bool
 	# passada: o tamanho cresce com a velocidade e o tempo sai da distância, então o pé nunca patina
 	var stride := (0.62 + 0.30 * clampf(pace, 0.0, 2.6)) * k_size * lerpf(0.72, 1.0, absf(ahead.z)) * (0.8 if o.leg_wound else 1.0)
 	var lap := clampf(stride / maxf(pace, 0.05), 0.34, 1.0)
-	var walking := walk > 0.25 and strolling
+	var walking := walk > (0.25 if pivot == 0.0 else 0.22) and strolling
 	if walking:
 		gait = fposmod(gait + delta / lap, 1.0)
 	for i in 2:
@@ -727,11 +733,13 @@ func _feet(o: Sim.Fighter, p: Dictionary, fstep: float, delta: float, live: bool
 		want.y = global_position.y
 		if foot_t[i] < 1.0:
 			var span: float = 0.12 if quick else (lap * 0.44 if walking else lerpf(0.24, 0.17, clampf(pace / 1.2, 0.0, 1.0)))
+			span *= lerpf(1.0, 0.35, reach[1 - i]) # o outro pé já está no limite: este pousa logo
 			foot_len[i] = lerpf(foot_len[i], span, 1.0 - exp(-14.0 * delta))
 			foot_t[i] = minf(1.0, foot_t[i] + delta / foot_len[i])
 			var q := ease_io(foot_t[i])
 			foot[i] = foot_from[i].lerp(want, q)
-			foot_lift[i] = pow(sin(PI * pow(foot_t[i], 0.85)), 1.2) * (0.05 if quick else lerpf(0.045, 0.085, walk))
+			foot_amp[i] = lerpf(foot_amp[i], 0.05 if quick else lerpf(0.045, 0.085, walk), 1.0 - exp(-14.0 * delta))
+			foot_lift[i] = pow(sin(PI * pow(foot_t[i], 0.85)), 1.2) * foot_amp[i]
 			if foot_t[i] >= 1.0:
 				stepped = 1 + i
 		else:
@@ -741,7 +749,7 @@ func _feet(o: Sim.Fighter, p: Dictionary, fstep: float, delta: float, live: bool
 				# cada pé sai na sua metade da volta; na partida, sai já o que ficou para trás
 				var mine := fposmod(gait + 0.5 * i, 1.0)
 				var late: float = (inv * foot[i] - home[i]).dot(-ahead)
-				var first: bool = foot_t[1 - i] >= 1.0 and late > stride * 0.30 and late >= (inv * foot[1 - i] - home[1 - i]).dot(-ahead)
+				var first: bool = foot_t[1 - i] >= 1.0 and late > stride * (0.30 if pivot == 0.0 else 0.17) and late >= (inv * foot[1 - i] - home[1 - i]).dot(-ahead)
 				if foot_t[1 - i] >= 0.80 and ((mine < 0.42 and late > stride * 0.10) or first):
 					if first:
 						gait = fposmod(0.5 * i, 1.0)
@@ -778,6 +786,12 @@ func _feet(o: Sim.Fighter, p: Dictionary, fstep: float, delta: float, live: bool
 		var l: Vector3 = inv * foot[i]
 		var off: Vector3 = l - j
 		off.y = 0
+		if pivot > 0.0: # antes de arrastar, o calcanhar sobe: o tornozelo ganha altura e a perna alcança mais
+			var over := sqrt(maxf(0.04, leg * leg * 0.96 - pow(up - pivot, 2))) - far
+			var ask := smoothstep(-0.06, over, off.length() - far) if foot_t[i] >= 1.0 else 0.0
+			reach[i] = lerpf(reach[i], ask, 1.0 - exp(-22.0 * delta))
+			foot_tilt[i] = maxf(foot_tilt[i], 0.62 * reach[i])
+			far += over
 		if off.length() > far:
 			foot[i] = global_transform * (j + off.limit_length(far))
 
@@ -831,12 +845,13 @@ func _solve(p: Dictionary, live: bool, delta: float) -> void:
 	var hp: Vector3 = rest.Hips + p.hip * k_size
 	hp.x = p.hip.x
 	hp.z = p.hip.z
-	var ankle: float = rest.FootL.y
 	var ft := []
+	var fb := []
 	for i in 2:
-		var l: Vector3 = inv * foot[i]
-		l.y = l.y + ankle + foot_lift[i] + heel[i]
-		ft.append(l)
+		var pl := _plant(i, inv, p, live)
+		ft.append(pl[0])
+		fb.append(pl[1])
+	hp.y += _pelvis(delta)
 	# abaixa o quadril se a perna não alcança
 	var leg: float = (rest.LoLegL - rest.UpLegL).length() + (rest.FootL - rest.LoLegL).length()
 	var need := 0.0
@@ -848,8 +863,9 @@ func _solve(p: Dictionary, live: bool, delta: float) -> void:
 			var maxy: float = ft[i].y + sqrt(maxf(0.05, pow(leg * 0.985, 2) - hz * hz))
 			need = maxf(need, j.y - maxy)
 	# desce e sobe com amortecimento, nunca de um quadro para o outro
-	sink = lerpf(sink, minf(need, 0.12), 1.0 - exp(-(20.0 if need > sink else 9.0) * delta))
+	sink = minf(need, 0.12) if fresh else lerpf(sink, minf(need, 0.12), 1.0 - exp(-(20.0 if need > sink else 9.0) * delta))
 	hp.y = hp.y - sink
+	fresh = false
 	if live:
 		hp.y = maxf(hp.y, 0.56 * k_size) # ferido e agachado, o joelho segura o corpo
 	pos.Hips = hp
@@ -865,11 +881,15 @@ func _solve(p: Dictionary, live: bool, delta: float) -> void:
 	pos.Head = _child("Head")
 	for i in 2:
 		var s: String = ["L", "R"][i]
-		var yaw: float = p.yl if i == 0 else p.yr
+		var yaw := _foot_yaw(i, p)
 		var fdir := Basis(Vector3.UP, yaw) * Vector3(0, 0, 1)
-		_limb("UpLeg" + s, "LoLeg" + s, "Foot" + s, ft[i], (fdir + Vector3(0.10 if i == 0 else -0.10, 0.1, 0)) if live else (p.kl if i == 0 else p.kr) as Vector3)
-		var rest_yaw: float = 0.22 if i == 0 else -0.22
-		bones["Foot" + s] = Basis(Vector3.UP, yaw - rest_yaw) * Basis(Vector3.RIGHT, foot_tilt[i] if live else foot_lift[i] * 6.0)
+		var pole: Vector3 = (fdir + Vector3(0.10 if i == 0 else -0.10, 0.1, 0)) if live else (p.kl if i == 0 else p.kr)
+		for q in 7: # caído, o joelho que entraria no chão rola para cima em vez de levantar o corpo todo
+			_limb("UpLeg" + s, "LoLeg" + s, "Foot" + s, ft[i], pole.normalized().lerp(Vector3.UP, q / 6.0 * 0.9))
+			var knee: Vector3 = pos["LoLeg" + s]
+			if live or knee.y >= 0.055 * k_size + _floor(knee):
+				break
+		bones["Foot" + s] = fb[i]
 		if not live:
 			var flat: Quaternion = bones["Foot" + s].get_rotation_quaternion()
 			bones["Foot" + s] = Basis(flat.slerp((bones["LoLeg" + s] * Basis(Vector3.RIGHT, 0.95)).get_rotation_quaternion(), p.toe))
@@ -898,6 +918,27 @@ func _solve(p: Dictionary, live: bool, delta: float) -> void:
 	skel.set_bone_pose_rotation(ids.Hips, bones.Hips.get_rotation_quaternion())
 	for n in PARENTS:
 		skel.set_bone_pose_rotation(ids[n], (bones[PARENTS[n]].transposed() * bones[n]).get_rotation_quaternion())
+
+
+## Onde o tornozelo fica e como o pé gira. Aqui o chão é reto; o lugar realista troca por contato com o terreno.
+func _plant(i: int, inv: Transform3D, p: Dictionary, live: bool) -> Array:
+	var l: Vector3 = inv * foot[i]
+	l.y += rest.FootL.y + foot_lift[i] + heel[i]
+	return [l, Basis(Vector3.UP, _foot_yaw(i, p) - (0.22 if i == 0 else -0.22)) * Basis(Vector3.RIGHT, foot_tilt[i] if live else foot_lift[i] * 6.0)]
+
+
+func _foot_yaw(i: int, p: Dictionary) -> float:
+	return p.yl if i == 0 else p.yr
+
+
+## Quanto o quadril desce ou sobe com o chão.
+func _pelvis(_delta: float) -> float:
+	return 0.0
+
+
+## Altura do chão debaixo de um ponto do corpo (no espaço do lutador).
+func _floor(_l: Vector3) -> float:
+	return 0.0
 
 
 ## Quanto afastar um ponto da coluna para ele ficar fora do corpo.
@@ -1011,15 +1052,15 @@ func _sword_xf(p: Dictionary) -> Transform3D:
 
 
 ## Nada atravessa o chão: se algum osso passou, o corpo inteiro sobe o que falta.
-const FLESH := {"Hips": 0.115, "Spine": 0.11, "Chest": 0.12, "Neck": 0.08, "Head": 0.10, "LoLegL": 0.06, "LoLegR": 0.06, "LoArmL": 0.045, "LoArmR": 0.045, "UpArmL": 0.07, "UpArmR": 0.07}
+const FLESH := {"Hips": 0.115, "Spine": 0.11, "Chest": 0.12, "Neck": 0.08, "Head": 0.10, "LoArmL": 0.045, "LoArmR": 0.045, "UpArmL": 0.07, "UpArmR": 0.07}
 
 func _ground(p: Dictionary, delta: float) -> void:
 	for it in 2:
 		var up := 0.0
 		for n in FLESH:
-			up = maxf(up, FLESH[n] * k_size - pos[n].y)
+			up = maxf(up, FLESH[n] * k_size - pos[n].y + _floor(pos[n]))
 		var skull: Vector3 = pos.Head + bones.Head * Vector3(0, 0.13, 0.02)
-		up = maxf(up, 0.10 - skull.y)
+		up = maxf(up, 0.10 - skull.y + _floor(skull))
 		if up < 0.002:
 			return
 		p.hip.y += up / k_size
@@ -1033,7 +1074,8 @@ func _place_sword(o: Sim.Fighter, p: Dictionary, t: float, delta: float) -> void
 			drop_from = sword.transform
 		sword_drop += delta
 		# cai deitando: a lâmina guarda o rumo que tinha, bate, quica pouco e assenta
-		var h := maxf(0.02, drop_from.origin.y - 0.03)
+		var fl := _floor(drop_from.origin)
+		var h := maxf(0.02, drop_from.origin.y - 0.03 - fl)
 		var fall := sqrt(h / 4.9)
 		var q := clampf(sword_drop / fall, 0.0, 1.0)
 		var y := drop_from.basis.y
@@ -1041,10 +1083,10 @@ func _place_sword(o: Sim.Fighter, p: Dictionary, t: float, delta: float) -> void
 		y = y.normalized() if y.length() > 0.15 else Vector3(-0.5, 0, 0.86)
 		var land := Transform3D(Basis(y.cross(Vector3.UP), y, Vector3.UP).orthonormalized(), drop_from.origin + Vector3(-0.05, 0, 0.08))
 		var xf := drop_from.interpolate_with(land, minf(1.0, q * 1.02))
-		xf.origin.y = lerpf(drop_from.origin.y, 0.03, q * q)
+		xf.origin.y = lerpf(drop_from.origin.y, 0.03 + fl, q * q)
 		var tip: float = sword.get_meta("tip")
-		if xf.origin.y + xf.basis.y.y * tip < 0.02: # a ponta chega primeiro e escora
-			xf.origin.y = 0.02 - xf.basis.y.y * tip
+		if xf.origin.y + xf.basis.y.y * tip < 0.02 + fl: # a ponta chega primeiro e escora
+			xf.origin.y = 0.02 + fl - xf.basis.y.y * tip
 		if q >= 1.0:
 			var s := sword_drop - fall
 			var b := exp(-9.0 * s) * absf(sin(s * 17.0))

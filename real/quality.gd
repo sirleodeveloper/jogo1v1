@@ -20,6 +20,7 @@ static func wind() -> void:
 		_wind = true
 		if not RenderingServer.global_shader_parameter_get_list().has(&"real_wind"):
 			RenderingServer.global_shader_parameter_add(&"real_wind", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
+		load("res://real/clima.gd").born()
 
 
 static func now() -> Dictionary:

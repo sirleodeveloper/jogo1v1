@@ -72,7 +72,9 @@ func _photo(n: String) -> void:
 
 ## Sem placa de video cada quadro leva segundos: a luta anda por codigo e so' as fotos sao desenhadas.
 func _photos() -> void:
-	await _wait(20)
+	await _wait(40)
+	m.fade.color.a = 0.0
+	await _photo("app_menu")
 	m.fight()
 	await _wait(14)
 	m.fade.color.a = 0.0

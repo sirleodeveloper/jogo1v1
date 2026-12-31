@@ -2,12 +2,12 @@ shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, fog_disabled, shadows_disabled, depth_draw_never, depth_test_disabled;
 // Reflexo de lente: poucos discos apagados na linha que vai do sol ao centro, como numa camera de verdade. So' os pedacos acesos sao desenhados.
 // UV = canto do quadrado; UV2.x = lugar na linha (0 = sol, 1 = centro, 2 = lado oposto), UV2.y = tamanho; COLOR = tinta, a = forma.
-uniform vec3 to_sun = vec3(-0.5, 0.16, -0.85);
+global uniform vec4 real_disc;
 uniform float power = 1.0; // ja' descontado o que tapa o sol
 varying vec3 tint;
 varying float form;
 void vertex() {
-	vec3 s = (VIEW_MATRIX * vec4(to_sun, 0.0)).xyz;
+	vec3 s = (VIEW_MATRIX * vec4(real_disc.xyz, 0.0)).xyz;
 	vec4 c = PROJECTION_MATRIX * vec4(s, 1.0);
 	vec2 sun = c.xy / c.w;
 	float asp = VIEWPORT_SIZE.x / VIEWPORT_SIZE.y;

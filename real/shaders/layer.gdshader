@@ -5,8 +5,9 @@ uniform sampler2D tex : source_color, filter_linear_mipmap;
 uniform vec4 crop = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec2 tree = vec2(2.0, 3.0); // faixa de x com arvore; portal e pedra ficam parados
 uniform float root = 0.80; // onde o tronco nasce
-global uniform float real_wind;
-uniform vec3 grade = vec3(1.0);
+#include "res://real/shaders/luz.gdshaderinc"
+varying vec3 grade;
+void vertex() { grade = (SUN_C * 0.13 + SKY_C * 0.60) / vec3(0.874, 0.765, 0.699); }
 void fragment() {
 	vec2 uv = crop.xy + UV * (crop.zw - crop.xy);
 	// tronco quase parado, galhos devagar, folhas depressa; cada galho no seu tempo

@@ -6,11 +6,8 @@ const Quality = preload("res://real/quality.gd")
 const Marks = preload("res://real/marks.gd")
 const Flow = preload("res://real/flow.gd")
 const Leaves = preload("res://real/leaves.gd")
+const Clima = preload("res://real/clima.gd")
 const R := "res://assets/real/"
-const AZ := -30.0 ## para onde queremos o sol, em graus a partir do fundo (negativo = esquerda)
-const EL_SKY := 9.5 ## altura do disco no ceu
-const EL := 19.0 ## altura da luz (as fotos do capim e do chao usam a mesma; luz.gdshaderinc tambem)
-const SUN_COLOR := Color(1.0, 0.735, 0.485) ## linear
 const RECT := [-1.12, 1.12, 0.32, -0.38] ## o que a foto do fundo cobre: tangentes da camera de referencia
 const HW := 384 ## tamanho do mapa de altura
 const HH := 288
@@ -24,6 +21,8 @@ var ground: ShaderMaterial
 var soil: Marks
 var leaves: Leaves
 var wind := 0.0
+var now := {} ## luz deste instante (clima.gd)
+var _tick := 0
 var _was := [Vector3.INF, Vector3.INF]
 var _tip := [Vector3.INF, Vector3.INF]
 var _sol := {} ## recorte do portal e da arvore, para saber quando tapam o sol
@@ -39,8 +38,11 @@ func build(_id: String) -> void:
 	if _h.is_empty():
 		_h = FileAccess.get_file_as_bytes(R + "terreno.bin").to_float32_array()
 	soil = Marks.new(q.marks)
+	Quality.wind()
+	now = Clima.state()
 	_sky(q)
 	_suns(q)
+	_hour()
 	_back()
 	_ground_()
 	_field(q)
@@ -48,6 +50,7 @@ func build(_id: String) -> void:
 	if q.air:
 		_air()
 		_flare()
+		_dust_()
 	leaves = Leaves.new()
 	add_child(leaves)
 	leaves.fill(q.leaves, RM.make("leaf"))
@@ -56,10 +59,20 @@ func build(_id: String) -> void:
 	_fall({"n": 40, "color_a": "8e3018", "color_b": "5e2412", "size": 0.075, "slim": 0.85, "fall": 0.55, "gale": Vector2(0.75, 0.10), "sway": 0.6, "box": Vector3(18, 5, 8), "mid": Vector3(0, 0, -2.0)})
 
 
-static func _dir(el: float) -> Vector3:
-	var a := deg_to_rad(AZ)
-	var e := deg_to_rad(el)
-	return Vector3(sin(a) * cos(e), sin(e), -cos(a) * cos(e))
+## A hora chega ao sol de verdade (sombra dos lutadores), ao ar, ao reflexo e aos materiais.
+func _hour() -> void:
+	now = Clima.state()
+	# nuvem que passa na frente do sol: devagar e pouco
+	var veil := smoothstep(0.55, 0.95, 0.5 + 0.30 * sin(wind * 0.061 + 1.0) + 0.24 * sin(wind * 0.143)) * float(now.cloud)
+	Clima.put(now, veil)
+	var c: Vector3 = now.sun
+	var e := maxf(c.x, maxf(c.y, c.z))
+	sun.look_at_from_position(Clima.aim(now.el, now.az) * 10.0, Vector3.ZERO)
+	sun.light_color = Color(c.x / e, c.y / e, c.z / e).linear_to_srgb()
+	sun.light_energy = e * (1.0 - 0.42 * veil * (1.0 - float(now.cover)))
+	if Quality.now().penumbra:
+		sun.light_angular_distance = now.soft
+	env.tonemap_exposure = now.exp * (1.0 + 0.06 * veil)
 
 
 ## Altura do terreno em metros. Na clareira nunca passa de zero: o pe' nao atravessa o chao.
@@ -83,7 +96,7 @@ func _sky(q: Dictionary) -> void:
 	env.ambient_light_color = Color(0.62, 0.66, 0.74)
 	env.ambient_light_energy = 0.7
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	# exposicao fixa: a luz do lugar nao muda, entao nada pisca nem 'respira'
+	# exposicao vem de clima.gd, junto com a hora: acompanha a luz sem piscar nem 'respirar'
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.0
 	env.tonemap_agx_contrast = 1.25
@@ -95,9 +108,6 @@ func _sky(q: Dictionary) -> void:
 
 func _suns(q: Dictionary) -> void:
 	add_child(sun)
-	sun.look_at_from_position(_dir(EL) * 10.0, Vector3.ZERO)
-	sun.light_color = SUN_COLOR.linear_to_srgb()
-	sun.light_energy = 4.6
 	sun.shadow_enabled = true
 	# so' os lutadores fazem sombra ao vivo; copas, capim e pedrinhas ja' vem calculados
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -106,7 +116,6 @@ func _suns(q: Dictionary) -> void:
 	sun.shadow_bias = 0.03
 	sun.shadow_normal_bias = 1.0
 	sun.shadow_blur = 1.2 if q.soft > 1 else 1.0
-	sun.light_angular_distance = 1.1 if q.penumbra else 0.0 # sombra firme no pe', macia longe dele
 
 
 func _quad(size: Vector2, at: Vector3, mat: Material, order := 0) -> MeshInstance3D:
@@ -124,11 +133,12 @@ func _quad(size: Vector2, at: Vector3, mat: Material, order := 0) -> MeshInstanc
 
 ## Fotos do fundo: vistas da camera de referencia encaixam no chao de verdade.
 func _back() -> void:
-	var s := _dir(EL_SKY)
 	var z := -34.0
 	var k := CAM.z - z
-	_quad(Vector2((RECT[1] - RECT[0]) * k, (RECT[2] - RECT[3]) * k), Vector3(0, CAM.y + (RECT[2] + RECT[3]) * 0.5 * k, z),
-		RM.make("backdrop", {"far_tex": load(R + "scene/fundo.webp"), "tex": load(R + "scene/mata.webp"), "band": Vector2(0.04, 0.62), "ref_cam": CAM, "sun": Vector2(s.x, s.y) / -s.z}), 50)
+	var bg := _quad(Vector2((RECT[1] - RECT[0]) * k, (RECT[2] - RECT[3]) * k), Vector3(0, CAM.y + (RECT[2] + RECT[3]) * 0.5 * k, z),
+		RM.make("backdrop", {"clouds": load(R + "scene/nuvens.png"), "hills": load(R + "scene/serra.png"), "tex": load(R + "scene/mata.webp"), "band": Vector2(0.04, 0.62), "ref_cam": CAM}), 50)
+	(bg.mesh as QuadMesh).subdivide_width = 63
+	(bg.mesh as QuadMesh).subdivide_depth = 23
 	z = -9.0
 	k = CAM.z - z
 	# portal e arvores: cada um no seu arquivo, sem margem vazia
@@ -162,7 +172,7 @@ func _air() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.custom_aabb = AABB(Vector3(-50, -10, -50), Vector3(100, 40, 70))
-	air = RM.make("air", {"to_sun": _dir(EL_SKY)})
+	air = RM.make("air")
 	mi.material_override = air
 	air.render_priority = 2
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -191,16 +201,39 @@ func _flare() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.custom_aabb = AABB(Vector3(-50, -10, -50), Vector3(100, 40, 70))
-	flare = RM.make("flare", {"to_sun": _dir(EL_SKY)})
+	flare = RM.make("flare")
 	mi.material_override = flare
 	flare.render_priority = 3
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 
 
+## Po' suspenso que brilha na luz e, nas rajadas, uma poeira baixa que corre pela trilha. Tudo por vertice, num desenho so'.
+func _dust_() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 9
+	for i in 78:
+		var big := i >= 70
+		var c := Vector3(rn.randf(), rn.randf(), rn.randf())
+		for u in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+			st.set_uv(u)
+			st.set_uv2(Vector2(1.0 if big else 0.0, fmod(i * 0.618, 1.0)))
+			st.add_vertex(c)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.custom_aabb = AABB(Vector3(-50, -10, -50), Vector3(100, 40, 70))
+	var m := RM.make("poeira")
+	m.render_priority = 1
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
 ## Quanto do sol a camera ve: o portal e a arvore passam na frente quando ela anda.
 func _sun_open(cam: Vector3) -> float:
-	var s := _dir(EL_SKY)
+	var s := Clima.aim(now.disc, now.az)
 	var w := cam + s * ((cam.z + 9.0) / -s.z)
 	var o := 1.0
 	for k in _sol:
@@ -443,6 +476,10 @@ func thud(p: Vector3, big: bool, yaw: float) -> void:
 func _process(d: float) -> void:
 	wind += d * (0.92 + 0.22 * sin(wind * 0.19) + 0.14 * sin(wind * 0.071 + 2.0)) # o proprio vento acelera e acalma
 	RenderingServer.global_shader_parameter_set("real_wind", wind)
+	Clima.step(d)
+	_tick += 1
+	if _tick % 6 == 0: # dez vezes por segundo sobra: a luz anda devagar
+		_hour()
 	leaves.step(minf(d, 0.05))
 	flow.step(minf(d, 0.034))
 	soil.flush()
@@ -450,4 +487,4 @@ func _process(d: float) -> void:
 		var c := get_viewport().get_camera_3d()
 		if c:
 			# as folhas da mata passam na frente do sol: o brilho oscila devagar
-			flare.set_shader_parameter("power", _sun_open(c.global_position) * (0.86 + 0.10 * sin(wind * 0.83) + 0.06 * sin(wind * 1.91 + 1.0)))
+			flare.set_shader_parameter("power", now.flare * _sun_open(c.global_position) * (0.86 + 0.10 * sin(wind * 0.83) + 0.06 * sin(wind * 1.91 + 1.0)))

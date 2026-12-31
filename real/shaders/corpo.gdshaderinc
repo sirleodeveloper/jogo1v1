@@ -31,9 +31,9 @@ vec3 body_ambient(vec3 n_view, mat4 inv_view, float ao) {
 	vec3 n = (inv_view * vec4(n_view, 0.0)).xyz;
 	vec3 c = bounce(n, v_leaf.x) * 1.5;
 	// ceu aberto por cima da camera: da' forma ao corpo sem segunda luz de verdade
-	c += vec3(0.95, 0.97, 1.02) * 1.15 * max(dot(n, vec3(0.488, 0.390, 0.781)), 0.0);
+	c += real_hor.rgb * 1.15 * max(dot(n, vec3(0.488, 0.390, 0.781)), 0.0);
 	// clarao do sol, do ceu em volta dele e do capim aceso: vem de um lado largo, por tras
-	float g = max(dot(n, vec3(-0.822, 0.424, -0.380)) * 0.85 + 0.15, 0.0);
-	c += vec3(1.0, 0.70, 0.44) * 3.4 * g * g * mix(0.40, 1.0, v_leaf.x);
+	float g = max(dot(n, vec3(DISC.x * 1.65, 0.424, DISC.z * 0.445)) * 0.85 + 0.15, 0.0);
+	c += SUN_C * 0.74 * g * g * mix(0.40, 1.0, v_leaf.x);
 	return c * ao * mix(0.62, 1.0, v_leaf.y);
 }

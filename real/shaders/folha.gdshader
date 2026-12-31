@@ -32,7 +32,7 @@ void vertex() {
 	float low = clamp(m.r * 0.8 + m.g, 0.0, 1.0); // pisada
 	bh *= 1.0 - 0.62 * low;
 	vec2 d = vec2(cos(a), sin(a)) * mix(0.16, 0.72, COLOR.b) * (1.0 + low * 0.7);
-	vec2 mv = breeze(brush, at.xz, 1.75, own + COLOR.a * 0.35, up * 0.9);
+	vec2 mv = breeze(brush, at.xz, 1.75, own + COLOR.a * 0.35, up * 0.9) * open_air(at.y);
 	d += mv * mix(0.8, 1.2, COLOR.a) + shove(root.xz) * 1.25;
 	vec3 w = root + vec3(0.0, bh * up, 0.0) + lean(d, up, bh);
 	vec3 e = root + vec3(0.0, bh * (up + 0.08), 0.0) + lean(d, up + 0.08, bh);

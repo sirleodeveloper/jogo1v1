@@ -8,6 +8,13 @@ var kind := "ronin"
 static var _info := {}
 static var _take := []
 var nod := Vector3.ZERO
+const Arena = preload("res://real/arena.gd")
+const SOLE := [-0.050, 0.110, 0.185] ## calcanhar, bola do pe' e ponta, a partir do tornozelo
+const HALF := 0.045 ## meia largura da sola
+const PRESS := 0.004 ## a sandalia assenta um pouco na terra
+var yaw_w := [0.0, 0.0] ## rumo de cada pe' no mundo: apoiado, nao gira
+var yaw_ok := false
+var low := 0.0 ## quadril acompanha o chao
 
 
 static func outfit(k: String) -> Dictionary:
@@ -95,6 +102,8 @@ func setup(b: Dictionary) -> void:
 	_springs(m)
 	moved_ok = false
 	feet_ready = false
+	yaw_ok = false
+	pivot = 0.085
 	key = ""
 	sword_drop = -1.0
 
@@ -187,6 +196,68 @@ func _solve(p: Dictionary, live: bool, delta: float) -> void:
 	super(p, live, delta)
 	if live and ids.has("Head"):
 		skel.set_bone_pose_rotation(ids.Head, skel.get_bone_pose_rotation(ids.Head) * Quaternion.from_euler(nod))
+
+
+## Contato: a sola le o terreno em volta, deita na inclinacao dele e o tornozelo sobe so' o preciso para ela encostar.
+## O pe' gira pela bola apoiada, nao pelo tornozelo: o calcanhar sobe e a ponta nem entra na terra nem escorrega.
+func _plant(i: int, inv: Transform3D, p: Dictionary, live: bool) -> Array:
+	var ry := 0.22 if i == 0 else -0.22
+	var yaw := _foot_yaw(i, p)
+	var turn := Basis(Vector3.UP, yaw)
+	var at: Vector3 = inv * foot[i]
+	var deep: float = -rest.FootL.y - 0.008
+	var g := func(l: Vector3) -> float:
+		return _floor(at + turn * l)
+	var pitch := atan2(g.call(Vector3(0, 0, SOLE[0])) - g.call(Vector3(0, 0, SOLE[2])), SOLE[2] - SOLE[0])
+	var roll := atan2(g.call(Vector3(HALF, 0, SOLE[1])) - g.call(Vector3(-HALF, 0, SOLE[1])), HALF * 2.0)
+	var tilt: float = foot_tilt[i] if live else foot_lift[i] * 6.0
+	var b := turn * Basis(Vector3.RIGHT, clampf(pitch, -0.35, 0.35) + tilt) * Basis(Vector3.BACK, clampf(roll, -0.25, 0.25))
+	var ball := Vector3(0, deep, SOLE[1])
+	var d := turn * ball - b * ball
+	at.x += d.x
+	at.z += d.z
+	var y := -1.0
+	for z: float in SOLE:
+		for x: float in [-HALF, HALF]:
+			var c := b * Vector3(x, deep, z)
+			y = maxf(y, _floor(at + c) - c.y)
+	at.y = y - PRESS + foot_lift[i]
+	return [at, b * Basis(Vector3.UP, -ry)]
+
+
+## Pe' apoiado guarda o rumo mesmo que o corpo gire; no ar vai para o rumo novo.
+func _foot_yaw(i: int, p: Dictionary) -> float:
+	if not dead.is_empty():
+		return super(i, p)
+	return clampf(wrapf(yaw_w[i] - rotation.y, -PI, PI), super(i, p) - 0.75, super(i, p) + 0.75)
+
+
+func _feet(o: Sim.Fighter, p: Dictionary, fstep: float, delta: float, live: bool) -> void:
+	super(o, p, fstep, delta, live)
+	for i in 2:
+		var want: float = rotation.y + (p.yl if i == 0 else p.yr)
+		if not yaw_ok or not live:
+			yaw_w[i] = want
+		elif foot_t[i] < 1.0:
+			yaw_w[i] = lerp_angle(yaw_w[i], want, 1.0 - exp(-16.0 * delta))
+	yaw_ok = true
+
+
+func reset() -> void:
+	super()
+	yaw_ok = false
+
+
+func _pelvis(delta: float) -> float:
+	var a := Arena.height(foot[0].x, foot[0].z)
+	var b := Arena.height(foot[1].x, foot[1].z)
+	low = lerpf((a + b) * 0.5 if fresh else low, lerpf((a + b) * 0.5, minf(a, b), 0.5), 1.0 - exp(-10.0 * delta))
+	return low
+
+
+func _floor(l: Vector3) -> float:
+	var w := global_transform * l
+	return Arena.height(w.x, w.z) - global_position.y
 
 
 func _cloth(_delta: float, _live: bool) -> void:

@@ -11,6 +11,7 @@ const KATANA := {"blade": "katana", "length": 2, "weight": 2, "guard": 0, "hilt"
 const Clock = preload("res://real/clock.gd")
 const CFG := "user://real.json"
 const Quality = preload("res://real/quality.gd")
+const Clima = preload("res://real/clima.gd")
 
 var audio: Node
 var layer := CanvasLayer.new()
@@ -19,7 +20,7 @@ var duel: Node3D
 var fade := ColorRect.new()
 var fps := Label.new()
 var pausebox: Control
-var cfg := {"level": 3, "auto": true, "side": 0, "res": 1.0, "cap": 1.0}
+var cfg := {"level": 3, "auto": true, "side": 0, "res": 1.0, "cap": 1.0, "hour": -1}
 var t := 0.0
 var n := 0
 var low := 0
@@ -44,6 +45,8 @@ func _ready() -> void:
 		cfg.merge({"level": 3, "auto": true, "v": 4, "res": 0.80, "calm": false, "cap": 1.0}, true)
 	cfg.level = clampi(int(cfg.level), 0, 3)
 	cfg.side = clampi(int(cfg.side), 0, 1)
+	cfg.hour = clampi(int(cfg.hour), -1, Clima.HOURS.size() - 1)
+	Clima.hold = cfg.hour
 	add_child(clock)
 	audio = Audio.new()
 	add_child(audio)
@@ -131,7 +134,7 @@ func menu() -> void:
 		var v := VBoxContainer.new()
 		v.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 		v.offset_left = 90
-		v.offset_top = -210
+		v.offset_top = -245
 		v.add_theme_constant_override("separation", 14)
 		ui.add_child(v)
 		v.add_child(Kit.label("Um Golpe", 64, Kit.CREAM, true))
@@ -162,12 +165,21 @@ func menu() -> void:
 			_store()
 			pending = true # troca com a tela escura
 			menu())
-		v.add_child(q))
+		v.add_child(q)
+		var h := _btn("", func() -> void: pass)
+		h.text = "Luz do dia: %s" % Clima.names()[cfg.hour + 1]
+		h.pressed.connect(func() -> void:
+			cfg.hour = -1 if cfg.hour >= Clima.HOURS.size() - 1 else cfg.hour + 1
+			_store()
+			h.text = "Luz do dia: %s" % Clima.names()[cfg.hour + 1]
+			Clima.go(cfg.hour))
+		v.add_child(h))
 
 
 func fight() -> void:
 	_cut(func() -> void:
 		home = false
+		Clima.skip(0.35) # cada luta pega outro pedaco do dia
 		_world()
 		duel.audio = audio
 		var hud := Hud.new()

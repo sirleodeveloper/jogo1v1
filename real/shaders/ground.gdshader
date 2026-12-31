@@ -19,6 +19,7 @@ varying vec4 v_air;
 varying float v_field;
 varying float g_sun;
 varying vec2 v_copa;
+varying vec2 v_short;
 varying vec2 v_sway; // quanto a sombra do capim anda: o mesmo vento e o mesmo empurrao do capim que a faz
 
 void vertex() {
@@ -27,6 +28,7 @@ void vertex() {
 	v_copa = leaf_uv(wp);
 	vec2 from = wp.xz + SUN.xz * 0.35;
 	v_sway = breeze(brush, from, 1.75, 0.5, 0.6) + shove(from);
+	v_short = (SUN.xz / SUN.y - vec2(-1.4521, -2.5152)) * 0.24 / vec2(16.0, 6.40625);
 	v_air = haze(wp, CAMERA_POSITION_WORLD);
 	v_field = textureLod(land, (wp.xz + vec2(24.0, 30.0)) / vec2(48.0, 36.0), 1.0).b;
 }
@@ -43,7 +45,8 @@ void fragment() {
 	float press = smoothstep(0.10, 0.65, t.r);
 	vec2 sl = (n4.rg * 2.0 - 1.0) * 1.2;
 	vec2 sw = v_sway / vec2(16.0, 6.40625);
-	float sol = n4.b * texture(s_tex, u - sw * 0.34).r;
+	// sol mais alto: a sombra do capim encolhe para junto do pe' e a das pedrinhas some
+	float sol = mix(n4.b, 1.0, HIGH * 0.55) * texture(s_tex, u - sw * 0.34 + v_short).r;
 	float r = c4.a;
 #ifndef LITE
 	if (t.r + t.g > 0.01) {

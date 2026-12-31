@@ -42,7 +42,7 @@ void vertex() {
 	float size = length(MODEL_MATRIX[1].xyz);
 	// tufo com barriga: visto de lados diferentes, as hastes do meio passam na frente das pontas
 	w += normalize(MODEL_MATRIX[2].xyz) * (0.25 - sx * sx) * 1.1 * length(MODEL_MATRIX[0].xyz) * up;
-	vec2 mv = breeze(brush, at.xz, tallk ? 1.35 : 1.75, own, up * 0.9 + sx * 0.5) * (shrub ? 0.28 : 1.0);
+	vec2 mv = breeze(brush, at.xz, tallk ? 1.35 : 1.75, own, up * 0.9 + sx * 0.5) * (shrub ? 0.28 : 1.0) * open_air(at.y);
 	vec2 d = mv;
 	float g = clamp(0.5 + mv.x * 1.2, 0.0, 1.0);
 #ifdef NEAR

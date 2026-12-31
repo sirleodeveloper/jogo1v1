@@ -1,19 +1,35 @@
-// A luz do lugar, igual para tudo: sol, ceu, e a cor que o chao e o capim devolvem (calculada uma vez, fixa).
+// A luz do lugar, igual para tudo. Os valores vem de clima.gd e mudam aos poucos com a hora e o tempo.
 global uniform float real_wind;
-const vec3 SUN = vec3(-0.4728, 0.3256, -0.8188);      // rumo do sol
-const vec3 SUN_C = vec3(1.0, 0.735, 0.485) * 4.6;      // o mesmo da DirectionalLight3D
-const vec3 SKY_C = vec3(0.50, 0.59, 0.74) * 0.92;      // ceu aberto, do lado contrario ao sol
-const vec3 GLOW_C = vec3(1.0, 0.80, 0.60) * 0.85;      // ceu claro em volta do sol
-const vec3 EARTH_C = vec3(0.30, 0.215, 0.145) * 0.80;  // sol que bate na terra e volta
-const vec3 FIELD_C = vec3(0.52, 0.41, 0.25) * 0.80;    // sol que atravessa o capim e volta
-const vec3 AIR_C = vec3(0.56, 0.60, 0.66) * 0.62;
-const vec3 AIR_SUN = vec3(1.0, 0.83, 0.66) * 1.15;
+global uniform vec4 real_sun_dir;
+global uniform vec4 real_disc;
+global uniform vec4 real_sun;
+global uniform vec4 real_sky;
+global uniform vec4 real_glow;
+global uniform vec4 real_earth;
+global uniform vec4 real_field;
+global uniform vec4 real_air;
+global uniform vec4 real_airsun;
+global uniform vec4 real_hor;
+global uniform vec4 real_zen;
+global uniform vec4 real_env;
+#define SUN real_sun_dir.xyz
+#define HIGH real_sun_dir.w
+#define DISC real_disc.xyz
+#define SUN_C real_sun.rgb
+#define SKY_C real_sky.rgb
+#define GLOW_C real_glow.rgb
+#define EARTH_C real_earth.rgb
+#define FIELD_C real_field.rgb
+#define AIR_C real_air.rgb
+#define AIR_SUN real_airsun.rgb
+#define COVER real_env.x
+#define MIST real_env.z
 
 // luz indireta por direcao: o lado de baixo recebe a cor da terra, o de tras a do capim, o da camera o azul do ceu
 vec3 bounce(vec3 n, float lit) {
 	float up = n.y * 0.5 + 0.5;
 	vec3 c = SKY_C * (0.30 + 0.70 * up) * (0.72 + 0.28 * n.z);
-	float s = clamp(dot(n, vec3(-0.4970, 0.3479, -0.7952)) * 0.5 + 0.5, 0.0, 1.0);
+	float s = clamp(dot(n, SUN) * 0.5 + 0.5, 0.0, 1.0);
 	c += GLOW_C * s * s * s * 0.55;
 	c += EARTH_C * (1.0 - up) * (0.35 + 0.65 * lit);
 	c += FIELD_C * clamp(0.35 - n.z * 0.65, 0.0, 1.0) * (1.0 - 0.6 * up);
@@ -23,9 +39,9 @@ vec3 bounce(vec3 n, float lit) {
 // o lugar visto num espelho: ceu, sol, mata, capim e terra. Feito a mao porque o reflexo de ceu do motor sai preto em alguns celulares.
 vec3 mirror(vec3 r, float fosco, float lit) {
 	float w = 0.06 + fosco * 0.75; // quanto mais fosco, mais as faixas se misturam
-	vec3 sky = mix(vec3(0.95, 0.98, 1.02), vec3(0.30, 0.45, 0.74), smoothstep(0.05, 0.85, r.y));
-	float s = max(dot(r, vec3(-0.4931, 0.1650, -0.8541)), 0.0);
-	sky += vec3(1.0, 0.80, 0.58) * (pow(s, mix(40.0, 3.0, fosco)) * mix(4.0, 0.9, fosco) + s * s * 0.45);
+	vec3 sky = mix(real_hor.rgb, real_zen.rgb * 1.05, smoothstep(0.05, 0.85, r.y));
+	float s = max(dot(r, DISC), 0.0);
+	sky += AIR_SUN * 0.87 * (1.0 - COVER * 0.8) * (pow(s, mix(40.0, 3.0, fosco)) * mix(4.0, 0.9, fosco) + s * s * 0.45);
 	vec3 low = mix(EARTH_C * (0.45 + 0.55 * lit), FIELD_C * 1.1, smoothstep(-0.45, 0.02, r.y));
 	vec3 trees = mix(vec3(0.16, 0.16, 0.13), AIR_C, 0.35 + 0.4 * s);
 	vec3 c = mix(low, trees, smoothstep(0.06 - w, 0.06 + w, r.y));
@@ -36,8 +52,8 @@ vec3 mirror(vec3 r, float fosco, float lit) {
 vec4 haze(vec3 w, vec3 cam) {
 	vec3 d = w - cam;
 	float l = length(d);
-	float s = clamp(dot(d / l, vec3(-0.4931, 0.1650, -0.8541)), 0.0, 1.0);
-	float k = 1.0 - exp(-max(l - 7.0, 0.0) * 0.013 * mix(1.0, 1.35, smoothstep(1.5, 0.0, w.y)));
+	float s = clamp(dot(d / l, DISC), 0.0, 1.0);
+	float k = 1.0 - exp(-max(l - 7.0, 0.0) * 0.013 * MIST * mix(1.0, 1.35, smoothstep(1.5, 0.0, w.y)));
 	return vec4(mix(AIR_C, AIR_SUN, pow(s, 7.0)), k);
 }
 
@@ -55,7 +71,7 @@ float leaves(sampler2D t, vec3 w) { return leaves_at(t, leaf_uv(w)); }
 // nuvens que atravessam o campo, longe da luta
 float cloud(sampler2D b, vec2 xz) {
 	float n = textureLod(b, xz * 0.014 + vec2(real_wind * 0.005, real_wind * 0.0012), 3.0).r;
-	return mix(1.0, mix(0.22, 1.0, smoothstep(0.40, 0.58, n)), smoothstep(-3.0, -7.0, xz.y));
+	return mix(1.0, mix(0.22, 1.0, smoothstep(0.40, 0.58, n) * (1.0 - COVER) + COVER), smoothstep(-3.0, -7.0, xz.y));
 }
 // rajadas: periodos fortes e calmos, nunca no mesmo compasso
 float gale() { return 0.62 + 0.24 * sin(real_wind * 0.21) + 0.20 * sin(real_wind * 0.083 + 1.7); }
