@@ -1,12 +1,17 @@
 {
-  "8": "sys",
-  "15": "build",
-  "35": "numpy",
-  "41": "build_character.py",
-  "42": "cv2",
-  "43": "mapa.py",
-  "44": "real/arena.gd",
-  "45": "grass.gd",
-  "46": "lugares.gd",
-  "47": "test_touch.gd"
+  "6": "duel_sim.gd",
+  "17": "view/arena.gd",
+  "27": "arsenal.gd",
+  "29": "lugar.py",
+  "30": "lugares.gd",
+  "33": "build",
+  "41": "real/arena.gd",
+  "43": "_init",
+  "44": "bot.gd",
+  "47": "touch.gd",
+  "48": "spruce",
+  "51": "arms_real.gd",
+  "52": "subprocess",
+  "54": "mocap.py",
+  "55": "tour.gd"
 }

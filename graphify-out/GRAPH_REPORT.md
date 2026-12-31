@@ -9,7 +9,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ff08e127`
+- Built from commit: `5232f58e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -65,10 +65,10 @@
 - math
 - test_touch.gd
 - sons_corte.py
-- engrave.gd
-- view/fx.gd
-- nuvens
 - Glb
+- engrave.gd
+- nuvens
+- view/fx.gd
 
 ## God Nodes (most connected - your core abstractions)
 1. `build()` - 41 edges
@@ -259,17 +259,17 @@ Nodes (5): dr(), fr(), ok(), run(), t()
 Cohesion: 0.19
 Nodes (14): add(), add(), bub(), filt(), grains(), hiss(), save(), T() (+6 more)
 
-### Community 51 - "engrave.gd"
+### Community 52 - "engrave.gd"
 Cohesion: 0.60
 Nodes (5): any(), decode(), paint(), preset(), texture()
-
-### Community 52 - "view/fx.gd"
-Cohesion: 0.47
-Nodes (4): _make(), _ready(), stain(), step()
 
 ### Community 53 - "nuvens"
 Cohesion: 0.67
 Nodes (3): nuvens(), spire(), f()
+
+### Community 54 - "view/fx.gd"
+Cohesion: 0.47
+Nodes (4): _make(), _ready(), stain(), step()
 
 ## Knowledge Gaps
 - **12 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
@@ -278,7 +278,7 @@ Nodes (3): nuvens(), spire(), f()
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `build()` connect `build` to `lugar.py`, `numpy`?**
-  _High betweenness centrality (0.028) - this node is a cross-community bridge._
+  _High betweenness centrality (0.026) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `build()` (e.g. with `.mesh()` and `.save()`) actually correct?**
   _`build()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `fighter_rig.gd` be split into smaller, more focused modules?**
@@ -287,7 +287,7 @@ _Questions this graph is uniquely positioned to answer:_
   _High betweenness centrality (0.006) - this node is a cross-community bridge._
 - **Should `game/main.gd` be split into smaller, more focused modules?**
   _Cohesion score 0.07699089039083162 - nodes in this community are weakly interconnected._
-- **Why does `nuvens()` connect `nuvens` to `_mount`, `scenes.py`, `numpy`, `math`?**
-  _High betweenness centrality (0.006) - this node is a cross-community bridge._
+- **Why does `_bridge()` connect `build` to `real/arena.gd`, `ponte.gd`?**
+  _High betweenness centrality (0.005) - this node is a cross-community bridge._
 - **Should `build` be split into smaller, more focused modules?**
   _Cohesion score 0.05827505827505827 - nodes in this community are weakly interconnected._

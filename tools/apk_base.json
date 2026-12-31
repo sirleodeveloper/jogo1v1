@@ -32,8 +32,8 @@
 "57ac1b48228d1d2777210a2ec4563e9b"
 ],
 ".godot/imported/amb_chuva.ogg-feb623cea2d1d31fe419850039fe1ed3.oggvorbisstr": [
-263539,
-"c965dd69d4d9feb52a27a277cfe3930b"
+513727,
+"1617fc6860d8998ce306fe78b14c63d8"
 ],
 ".godot/imported/amb_colina.ogg-be181ad731e30cb5d6d1dee6a0811e50.oggvorbisstr": [
 311611,
@@ -113,7 +113,39 @@
 ],
 ".godot/imported/campo_tapete.png-fe380d3c0bce9daa72074bb451696f8d.astc.ctex": [
 147620,
-"768785bc444218f58d4831042c87ca43"
+"d4f00292edce26847e9725cec70cbe73"
+],
+".godot/imported/carne_0.ogg-bc8282c13be628596e0c6d717aa0267c.oggvorbisstr": [
+8551,
+"220089d4796075e175039478a080016c"
+],
+".godot/imported/carne_1.ogg-d12b060f7d1b91d0d33ba291ee20355a.oggvorbisstr": [
+8623,
+"54e1b31f3875fc46b230a9edae9af0fd"
+],
+".godot/imported/carne_2.ogg-b3b6f586890e4435f5005325ef693c31.oggvorbisstr": [
+8175,
+"9babf395491b0d0c2b5db6d476c5826e"
+],
+".godot/imported/carne_3.ogg-7375d68a4037081c870125a144353971.oggvorbisstr": [
+8687,
+"9560149dd94130bce1249a1ae3bd8e31"
+],
+".godot/imported/carnef_0.ogg-7f79f198bd3edfa01a4f57e088b7d33a.oggvorbisstr": [
+11015,
+"20288bc391896da1bf775f1237c2bbf9"
+],
+".godot/imported/carnef_1.ogg-ea88452558d657cc40bf53e2af547026.oggvorbisstr": [
+10995,
+"c04bd60793ff683b5ef4088f1021681c"
+],
+".godot/imported/carnef_2.ogg-61bd8af6c75fe692908ffee1c16ac14e.oggvorbisstr": [
+10859,
+"266ae22dfb627dfa48cbb7822c39cb6e"
+],
+".godot/imported/carnef_3.ogg-3ced3d6a973bc7e0ab3c1b7d86b2c3ab.oggvorbisstr": [
+10971,
+"88d159fedda1b6139619f021b8beefcb"
 ],
 ".godot/imported/chao_c.png-554fca221a4502c20769e9c1426a50e1.astc.ctex": [
 3495364,
@@ -121,47 +153,47 @@
 ],
 ".godot/imported/chao_n.png-f30759f76e3b33adec619479f7f331b9.astc.ctex": [
 3495364,
-"f8f4accf484a93d45472d3bee35945ad"
+"58f75856ce88dfb023ecfdbd4da88ee0"
 ],
 ".godot/imported/chao_s.png-e8771d97c98eba6967ab1e2419f2fc56.astc.ctex": [
 873924,
-"cf67d7810875b7e3cd53971f650acbde"
+"bf94a41ed450177f6f25c5222f34ee78"
 ],
 ".godot/imported/chuva_chao_c.png-ab67fcd11ce25126cd3cd45db14e719b.etc2.ctex": [
 1747708,
-"54d52d2293c4bc25a0148bcd8380b913"
+"96aa50da4828825f5ebbefee10cffc97"
 ],
 ".godot/imported/chuva_chao_n.png-fcc4d6ced194ace6502d2e3d79a3335f.astc.ctex": [
 3495364,
-"a61566e6fd49978a54df568f0df7e467"
+"16663d2105b08489d7180bfa75caee7b"
 ],
 ".godot/imported/chuva_chao_s.png-30a3cd1c42e0c89615736bd3ee69ee0e.etc2.ctex": [
 436988,
-"8449088faeb14d24e00e9300b34e0f03"
+"50204336eae00c503efbac6ce5a64b73"
 ],
 ".godot/imported/chuva_land.png-985177d36c88e5c9d05fffd6196965d1.astc.ctex": [
 589988,
-"8684519d38f7bdaa7b66051bf70be2c9"
+"704019754aadbe414f9351e32cc466aa"
 ],
 ".godot/imported/chuva_longe.webp-fb7eddb4b5c76adf378bbe79984afec4.astc.ctex": [
-941252,
-"603e13049f0a3bcd2fed479a583e3630"
+953540,
+"b709b332245e7469ff7352ea8dea2321"
 ],
 ".godot/imported/chuva_perto0.webp-820839b7649533fabb8f18e0f67fab76.astc.ctex": [
 408436,
-"530abc9e1f2467a0012e86cd662af362"
+"741909aa4edc11e770b23d6ea1739205"
 ],
 ".godot/imported/chuva_perto1.webp-12fd31a30fb099d3ba88831a7ed41b72.astc.ctex": [
 380516,
-"238650897d82d97a1cea490a714e0eea"
+"8117feb0f4e0529a1510a4a385541e61"
 ],
 ".godot/imported/chuva_raios.png-ed73211906d53df0ff254867f2595359.ctex": [
-39450,
-"5775859a71a6fc0f343136c3832b6d30"
+44548,
+"426527dc53ca83f3a2b7fd84883242ab"
 ],
 ".godot/imported/chuva_tapete.png-0d7a0bc411d008d6ed5afd94ad9fd2a3.astc.ctex": [
 147620,
-"8c6b7cdd0dc0fb85305032ab74dcb475"
+"ddd0d00494f0ebbdfa33f88a87946d0e"
 ],
 ".godot/imported/clang_0.ogg-c73d1e8755af680cfb4be55c55e47653.oggvorbisstr": [
 14407,
@@ -190,6 +222,22 @@
 ".godot/imported/copa_luz.png-6b37f3e6c972e2a328e0042a25562a19.astc.ctex": [
 349604,
 "cd4ecc09dd513bd25c3399521adcf2c2"
+],
+".godot/imported/corte_0.ogg-4765a99ab5b47aa017160f3659e6df7f.oggvorbisstr": [
+7783,
+"9450dde7d104b10a98dbc45b254de389"
+],
+".godot/imported/corte_1.ogg-380ca86c27d412608fc3a3b434eae382.oggvorbisstr": [
+7843,
+"452e342a471506b9f4ef24c467a9e174"
+],
+".godot/imported/corte_2.ogg-4b38efaf77d84dfce9e71a1724703e22.oggvorbisstr": [
+7795,
+"f3b26257b370b7be0dd8fbf68037ece1"
+],
+".godot/imported/corte_3.ogg-d91d70931512cafe14edcad94c9af161.oggvorbisstr": [
+7327,
+"1c050130993fe9809823693a15c1b842"
 ],
 ".godot/imported/death_0.ogg-6ed0476082e4fced258e18b0386ccffc.oggvorbisstr": [
 17395,
@@ -242,6 +290,18 @@
 ".godot/imported/effort_3.ogg-05735ea2598da4ec38bc9c923775aeda.oggvorbisstr": [
 6591,
 "45b58b05bb2c97c3d45636b48ce108cb"
+],
+".godot/imported/estoque.jpg-08c15477a92ad3674a23cef92f98146d.ctex": [
+865986,
+"83d86fbada5d979185cdfe1ff36c6f6c"
+],
+".godot/imported/estoque_m.jpg-1029e07b2edbe1f25726b8c9f70f3ea2.ctex": [
+394680,
+"fff68b58648c0810bdb5a4986c881d72"
+],
+".godot/imported/estoque_n.jpg-7108f0ed55ebec751b7b4850bfadad4b.ctex": [
+1037376,
+"1f9454e3b8f0b2b3756c4f97c2c43b42"
 ],
 ".godot/imported/eye.png-d43857f922f6075d0331b4f8dad3a860.astc.ctex": [
 349604,
@@ -379,9 +439,41 @@
 349604,
 "11ee08500346f87a8832b58704932276"
 ],
+".godot/imported/logo.png-d34d183e6fc605a54aaa32000f044bbc.ctex": [
+105734,
+"2662b74965090fa37201fe48a66574ec"
+],
 ".godot/imported/lose.ogg-aee449e799d6379837dbd4a84caf868b.oggvorbisstr": [
 38255,
 "3d9a0c7015db11593a29ff44d43e8289"
+],
+".godot/imported/mapa_agua.webp-03a21f37669f0f4aee9c6f19e875f661.ctex": [
+57268,
+"963fbfd9e201eff9c5d5bf4c42a1db67"
+],
+".godot/imported/mapa_campo.webp-a0efa98758214c54acf9651a30e738ac.ctex": [
+135410,
+"11b49022fef7ac5698ecc65b56df00d3"
+],
+".godot/imported/mapa_chuva.webp-0b2afd58459c79eaa73201e9dcc57ea6.ctex": [
+92340,
+"d203c80f9f2f85195023e6829a0044e5"
+],
+".godot/imported/mapa_mata.webp-85245ee5fdcc7b035f5b6dfb59515ade.ctex": [
+108812,
+"701a5d9217bab701e66bda391c434982"
+],
+".godot/imported/mapa_neve.webp-f9d8a992a8acaae31aaffa1ec10cf2e8.ctex": [
+58500,
+"8af5102f753cd77bafe886a076da660b"
+],
+".godot/imported/mapa_ponte.webp-64987f1f4aa0090ea01e84a3fbb8b08f.ctex": [
+70980,
+"c015ebf80a1a17fa2ea0c16d25474976"
+],
+".godot/imported/mapa_sakura.webp-3d734a05175954677b8c571befa20539.ctex": [
+133412,
+"4125ba70d791afeb1189ad410a521780"
 ],
 ".godot/imported/mata.webp-3ad1d28b9183a832e34a50fd6c4abde3.astc.ctex": [
 2295044,
@@ -389,39 +481,67 @@
 ],
 ".godot/imported/mata_chao_c.png-bba9fe632d300e07a76f6b58fa78ed0f.etc2.ctex": [
 1121756,
-"9c9e3cf22cbc5979cfdb11444ae9b636"
+"c9a3bd8132bc37eb5b2ec627cba4ca6a"
 ],
 ".godot/imported/mata_chao_n.png-d0d2834a3611c692427d92e13a352f47.astc.ctex": [
 2243460,
-"ee1a194860e06ba3ab63a1b43d816644"
+"94d1ed4e49a21c4fffbcb505bd0df873"
 ],
 ".godot/imported/mata_chao_s.png-29d98920ad4bab0a11b5da35b9de40b3.etc2.ctex": [
 279004,
-"b929b505aa294e6779d2a75fd1063c44"
+"37e04e8df58a1af35f0d1be88026ecdc"
 ],
 ".godot/imported/mata_land.png-5ff70f5384d52404cb0ed9a9e2bca3ea.astc.ctex": [
 589988,
-"d08ce72cea1c1f00b1c08ae5888320bd"
+"b5e0c6f2366428648cfc66e78a91ed34"
 ],
 ".godot/imported/mata_longe.webp-c97d04a67d7ad5f3ce6f930754c737e8.astc.ctex": [
-941252,
-"73a210fda36f34e6b1a981981e8ac0b4"
+766276,
+"0f19ca50e412028a7e2654f9b8e8cf6f"
 ],
 ".godot/imported/mata_perto0.webp-e333d092ef2c97ec7991973639c81526.astc.ctex": [
-405908,
-"a4d47535169fda909fadde8773ea52c6"
+318196,
+"69e70a7660899c72c68300b6568d0283"
 ],
 ".godot/imported/mata_perto1.webp-6f8db4e4979bb06cf429ab5cfad21934.astc.ctex": [
-490132,
-"1093dafafb8d3f40ac8900f976a97b5b"
+348692,
+"bc8a476025c730c56c43cf6aa56952b6"
 ],
 ".godot/imported/mata_raios.png-0cec001dd0abb663594ceb69e15eaafe.ctex": [
-56202,
-"7ad836798c711eed604ca85ba32f4ee8"
+49680,
+"963fbda188f601df01332eba53749db9"
 ],
 ".godot/imported/mata_tapete.png-7183f02324210231f381d69d8adaa788.astc.ctex": [
 147620,
-"563b5b0042cca7e0cc17ac7d30f841fd"
+"4357cc872678a37895c2690a34396623"
+],
+".godot/imported/mato_0.ogg-579fec02276648ddf3e77a1c7df79c0c.oggvorbisstr": [
+8951,
+"4b5e3ffbbe564fe4bfb987a92c209077"
+],
+".godot/imported/mato_1.ogg-c9ef7f2b174067ccf1947467db040415.oggvorbisstr": [
+8715,
+"722381a49809cbf18480d371f077b9c3"
+],
+".godot/imported/mato_2.ogg-ad076bd6d6b70b1516564ba986f6ec96.oggvorbisstr": [
+8515,
+"2a8209e963f3abe16f479e4a42fed418"
+],
+".godot/imported/mato_3.ogg-700bfe1a173725092a0410855929726b.oggvorbisstr": [
+8683,
+"fb815fea4da7a4387e53d7ea4755831b"
+],
+".godot/imported/mato_4.ogg-d50c7215dd5ed1a26bdf07e7ee21bd58.oggvorbisstr": [
+8675,
+"79b37a884e6166832e6055eae0cedcf6"
+],
+".godot/imported/menu.woff2-93e3e37fefc745cba40941d946186ea4.fontdata": [
+40260,
+"54baeef922efca94f1e3172005df9fea"
+],
+".godot/imported/menu_fina.woff2-3681475e8ac409d0f87358b38153603e.fontdata": [
+38967,
+"f52f580b267cdfc2a740b6b5d0f89e74"
 ],
 ".godot/imported/neve_chao_n.png-0f8e0783e87a52eb6bd1ac805e2fda5a.astc.ctex": [
 2243460,
@@ -456,8 +576,8 @@
 "779c4352c5d765c9293a488a8447322b"
 ],
 ".godot/imported/pano.glsl-c1cb90502167f5e544182e55bce3b1f5.res": [
-40788,
-"4e9c73776e7e28e68b820c3e3fdb4fb4"
+41432,
+"fb00a5f3bd6ed4e4f218307a637a5e99"
 ],
 ".godot/imported/parry_0.ogg-e40604cd4e02c9524fa13866a23dc53b.oggvorbisstr": [
 21323,
@@ -470,6 +590,38 @@
 ".godot/imported/parry_2.ogg-299eec1d6492eb19b83c304bce14d794.oggvorbisstr": [
 25007,
 "d5ccfa3fc98c2d1961e124060a2c45f0"
+],
+".godot/imported/placa_0.ogg-c7df7cc9622db5b99da9062d92c3d9ab.oggvorbisstr": [
+9271,
+"6fd1b1b0a15b4a33bd6e6dcf14a9bb8d"
+],
+".godot/imported/placa_1.ogg-7ea999370898440cff5c6c57b1e3d5d6.oggvorbisstr": [
+9247,
+"798fa772c9f04fc7ca3d84a8e2cfd664"
+],
+".godot/imported/placa_2.ogg-221c4f217043d888095f4ee7cc2f347d.oggvorbisstr": [
+9003,
+"19a9a24549a7ff44a3c2d268dc42cc41"
+],
+".godot/imported/placa_3.ogg-5f9d7ef636b64ce8b0a75110280d0c5a.oggvorbisstr": [
+8883,
+"3ea035e941b25e3151aa81328e68d78f"
+],
+".godot/imported/placaf_0.ogg-14d1e8aedc98da4e43f39ade448558bc.oggvorbisstr": [
+9219,
+"f926ad9f097b120afc0b38c6b3362c6e"
+],
+".godot/imported/placaf_1.ogg-2e6bb07beec5123c1e9b81eb1408263d.oggvorbisstr": [
+9331,
+"4cc312938bfa1e501b54bddd73c6ef78"
+],
+".godot/imported/placaf_2.ogg-c876bdde7acd74d7c2d695c73fcac72b.oggvorbisstr": [
+9351,
+"fec84177171c88b67428d5469ecea308"
+],
+".godot/imported/placaf_3.ogg-439eb6625a92cf9fe262270ccca443fa.oggvorbisstr": [
+9143,
+"4d1d3acd095b92e9f6741cea19c168ff"
 ],
 ".godot/imported/planta.png-66a0468db7ed0a9444577ff596134c41.astc.ctex": [
 2796292,
@@ -507,25 +659,57 @@
 1256596,
 "5e2c434598f73bf1b94b5911191b2eea"
 ],
+".godot/imported/rajada_0.ogg-982e0d4316fa183947e1553b70c52de2.oggvorbisstr": [
+38295,
+"6d0be5827e14e6232a11309aea2794ed"
+],
+".godot/imported/rajada_1.ogg-b823523ece94bc032048b52decc666ee.oggvorbisstr": [
+31767,
+"10349a81a3ff68b8950e6ef5a550d87a"
+],
+".godot/imported/rajada_2.ogg-38f1e47c89f89c2185e5bc5d3a2d9a80.oggvorbisstr": [
+33887,
+"90fce9f546859bdcb2fe9336bafa0455"
+],
+".godot/imported/risco.png-70d77082cac31ab42bace9138fc8593e.ctex": [
+1460,
+"fe13ef3b6a06e40d94f5d3beee2f8136"
+],
 ".godot/imported/ronin.glb-fdaf649b68043f8715c6e0f28123461d.scn": [
-3030613,
-"a49bdc0b0f26d3f2c00775b6c7db3b3f"
+3854909,
+"fda780a916e1666cf1476abf81338b15"
+],
+".godot/imported/ronin_f.glb-7a97e6b1018519999c44bea2e25b5743.scn": [
+3790756,
+"f8273bed827b375e738f606dcfa16b9b"
+],
+".godot/imported/sabre.jpg-877dbc551191952521eb53cb22d45b9f.ctex": [
+540466,
+"65b768a87c738622e79d47e646309644"
+],
+".godot/imported/sabre_m.jpg-68499f050f175b76f0f17398e536d284.ctex": [
+313380,
+"ab4f7656796fcc490a68cb7cbf22c3ff"
+],
+".godot/imported/sabre_n.jpg-a254bb88b409c0669538f4ac9882be73.ctex": [
+713970,
+"6feef743739ebd119f8f0c866f0db915"
 ],
 ".godot/imported/sakura_chao_c.png-b30b8f8e80071a6d5c1b9db6f7b682f6.etc2.ctex": [
 1747708,
-"77ab77f7defc35742446e0317b57e72c"
+"a9d0a2f14c0b10e565652462d52a4a47"
 ],
 ".godot/imported/sakura_chao_n.png-60968c108f6b92a78b8d70cd99e3671d.astc.ctex": [
 3495364,
-"784b9bd095330d6f979ced47ccc96ade"
+"24ef4ab78720dbfdea8916d8358e74bb"
 ],
 ".godot/imported/sakura_chao_s.png-0b4778a609995d3543e2d1c0fd404602.etc2.ctex": [
 436988,
-"3ef3882cc0d998b971005d749cc8cf8e"
+"4616cb76e2e28ad5099fdb08cae10d23"
 ],
 ".godot/imported/sakura_land.png-3ff6cf19bccd2fb2c6da04dae7cce97b.astc.ctex": [
 589988,
-"2f3e9485a5eef8a17bbbbf3ed399b3f6"
+"26b1c6c2daf75b86dee37c428def975b"
 ],
 ".godot/imported/sakura_longe.webp-8b9e17e6796c34418fd2e82735d0979e.astc.ctex": [
 678724,
@@ -545,11 +729,27 @@
 ],
 ".godot/imported/sakura_tapete.png-ed09c45abdb0c66e2a0a8b2bedaba23c.astc.ctex": [
 147620,
-"647f096c4da3d74ba571c948c4f8affb"
+"b023f321e75b6a15afc3c0d532641bc4"
 ],
 ".godot/imported/samurai.glb-6b6328530b0944dcbc6628e58dd1c363.scn": [
-3871794,
-"e540e68e615cbaa2a1ed26362060c7c0"
+4177632,
+"7898af9aab1f51bd8b33bf6b233a43c6"
+],
+".godot/imported/samurai_f.glb-c668fd36f5b3166e5dc59e3e3aa19a76.scn": [
+4137353,
+"15ef74e386b9d9e5c7a7fe00e1e3b90a"
+],
+".godot/imported/sangue_0.ogg-7337616cdb7dc8559c2fc663bdd49905.oggvorbisstr": [
+10511,
+"d70afa3b51824bbd52fbd6abbad7650c"
+],
+".godot/imported/sangue_1.ogg-5e31413a0192b190cc1dd39e2889456b.oggvorbisstr": [
+10955,
+"a40eb18d2380a89bb6b0ed68832600ec"
+],
+".godot/imported/sangue_2.ogg-9b4e7d0bc78c2dc4c6a774b73524abb6.oggvorbisstr": [
+10871,
+"03e3bf9a512beb5758f2789d3808e1d9"
 ],
 ".godot/imported/serra.png-8f518fecf82764ee01885b332105d56b.astc.ctex": [
 838164,
@@ -558,6 +758,38 @@
 ".godot/imported/sheathe.ogg-cb4a1beb1c61a42268662f45e0069322.oggvorbisstr": [
 11743,
 "9ea445c8ee94ee716967bf7e39908159"
+],
+".godot/imported/skin_claro.jpg-acb41506c71141a208c137973c027c63.ctex": [
+1246710,
+"3c49c779978e9f083a855cd20e0525e5"
+],
+".godot/imported/skin_escuro.jpg-e85870b4029cc47515e529b74310fe3d.ctex": [
+1019716,
+"7be63949e47ed3a142946b1164e71e77"
+],
+".godot/imported/skin_f_clara.jpg-79b56a8989315723cf3635eb570492ce.ctex": [
+1079446,
+"86c1d27318f69d153ac3b5fc851c2241"
+],
+".godot/imported/skin_f_escura.jpg-943af39e99c475ed634bb781ca990ce5.ctex": [
+1103804,
+"d3995ebe4c7ba7bead553c8f916cf3bc"
+],
+".godot/imported/skin_f_jovem.jpg-cf3cad248c50fabd1bf8d12eddb8c104.ctex": [
+1018266,
+"9ec513a30ecdb008962db91809133585"
+],
+".godot/imported/skin_f_jovem_n.png-5c07a13537e728a93829fd272675f076.ctex": [
+2184188,
+"3cc79181e7adee65fde1f5a704cdc212"
+],
+".godot/imported/skin_f_madura.jpg-796b2585e1d0846ce2f903c8bcc57834.ctex": [
+1131452,
+"354385651c24ca65e4e159dd77f60919"
+],
+".godot/imported/skin_jovem.jpg-2e4f2f54797f31074f606e9f41b8a0b0.ctex": [
+1046112,
+"f361ae57a127bce2ad58dd1b89689fa8"
 ],
 ".godot/imported/skin_ronin.jpg-6bf89718df2c3a33b0895bc0acab8433.astc.ctex": [
 5592484,
@@ -591,13 +823,113 @@
 7391,
 "c5277f96b054baadeee86d059c08a3bf"
 ],
+".godot/imported/step_agua_0.ogg-ecd37ef6197aa9839540f4e2641de5d3.oggvorbisstr": [
+10775,
+"1fc6d756765f8ba32537c0ac7bac4d3f"
+],
+".godot/imported/step_agua_1.ogg-2754fcd0c2c75d4ca56b4375beaecabb.oggvorbisstr": [
+9903,
+"c54b1c580c2ba7a5adf92505e8077809"
+],
+".godot/imported/step_agua_2.ogg-e8ca2885e4f8305743b5e0c6324e0d63.oggvorbisstr": [
+10599,
+"ad12d4316b6ef9c0fd37bcbecb2fdf30"
+],
+".godot/imported/step_agua_3.ogg-c87947f8988b5694008b17bd93fbc767.oggvorbisstr": [
+10103,
+"cf3167109b69c2d748e711c3b4cf5e5a"
+],
+".godot/imported/step_agua_4.ogg-3a40838ee928308b04f727366b9e855c.oggvorbisstr": [
+10643,
+"ac40cce36c204859ef87afce296aa6a3"
+],
+".godot/imported/step_grama_0.ogg-a6844ce30b2587a7eca7931ad4fc6edb.oggvorbisstr": [
+7575,
+"a6eb210b78f2261d69836b1ac61f472d"
+],
+".godot/imported/step_grama_1.ogg-b0d27ad5a0df714f4d6288012be368b9.oggvorbisstr": [
+7655,
+"7fb182346b9f516dcd1a3efd817c07cd"
+],
+".godot/imported/step_grama_2.ogg-e23b9e6f606540050b5291571178a7d5.oggvorbisstr": [
+7611,
+"43b945edc0c0e53e36ea1304b93a5dbc"
+],
+".godot/imported/step_grama_3.ogg-c0808538bd1e256a5d98f5e5df522c4a.oggvorbisstr": [
+7603,
+"c2f8688af4278193a02f6bf23e175039"
+],
+".godot/imported/step_grama_4.ogg-17f51cf237e934c388f5061eb36af8e1.oggvorbisstr": [
+7767,
+"8c057e790f47f1247f59c2dc38b9a537"
+],
+".godot/imported/step_lama_0.ogg-c4d2a973de7ef1567388d5b12f9d858c.oggvorbisstr": [
+8867,
+"7cc0f65930b01389a0993496327b7192"
+],
+".godot/imported/step_lama_1.ogg-2a9e0c631ae77d7233cd10ec77c41587.oggvorbisstr": [
+8979,
+"203244bc2b0c2bd1f57606ca4157a3a0"
+],
+".godot/imported/step_lama_2.ogg-c9e1f0e488c1f35d0900f4901d3afc3e.oggvorbisstr": [
+8247,
+"5c51ba4f0e8fea31af4128698fab3990"
+],
+".godot/imported/step_lama_3.ogg-6931e4775bd4804e9277ae80d82a5655.oggvorbisstr": [
+9351,
+"093b1bc236549462a3ea4a52382c1ea3"
+],
+".godot/imported/step_lama_4.ogg-78c6e9c109d4b50a3fde5a11adefed6d.oggvorbisstr": [
+8951,
+"5f31a8b5f2eb264ff7fe72102cdc5bfd"
+],
+".godot/imported/step_madeira_0.ogg-533b3c41adc075838e416e14d8e39717.oggvorbisstr": [
+7447,
+"a7431da0887d421e81b752a5346e309c"
+],
+".godot/imported/step_madeira_1.ogg-e97709f52db89777ec18288323f84be0.oggvorbisstr": [
+7979,
+"46911424353326a218a86fc004e54009"
+],
+".godot/imported/step_madeira_2.ogg-cce98a5ea0a1b8e7031232b2ac426344.oggvorbisstr": [
+7815,
+"778e61a3fc835ffefa0a58e09744e73c"
+],
+".godot/imported/step_madeira_3.ogg-70b7143ecf00f0aa47c21ae02c37f94f.oggvorbisstr": [
+8243,
+"4b68923941224f8df66804a94a249656"
+],
+".godot/imported/step_madeira_4.ogg-1efafff21bc2583c60bc367800acf118.oggvorbisstr": [
+7643,
+"ed0d61a3dd235f6ea46bfa15d945d0de"
+],
+".godot/imported/step_neve_0.ogg-b4dc3843d2cb29c82fefc30d63e55ab4.oggvorbisstr": [
+6987,
+"651a1e22d9085d61d486fd6b1010f910"
+],
+".godot/imported/step_neve_1.ogg-d3add16f58449533c35fbc0f2bc124fe.oggvorbisstr": [
+6919,
+"9621ef75a79c18db0fcfac9353dc42fb"
+],
+".godot/imported/step_neve_2.ogg-375ea2b2e7723abbb62f93df9b9a4f0c.oggvorbisstr": [
+6991,
+"fa38f52e481940b4486f4fd7b90713f4"
+],
+".godot/imported/step_neve_3.ogg-42c72073cad3428f06400a0c327f1e27.oggvorbisstr": [
+6947,
+"2c6b887e500d16f0b43d5757bfc08ee0"
+],
+".godot/imported/step_neve_4.ogg-1a49b5f7635aabcd35e6d10b12a241b3.oggvorbisstr": [
+6775,
+"84c95ca7630b3f531a66b31bed447130"
+],
 ".godot/imported/sword_drop.ogg-d6f5953234d6efacb9b56f36b7fe594d.oggvorbisstr": [
 14131,
 "9c71ffc649c9be5263e11850a030f272"
 ],
 ".godot/imported/terreno.png-34190c48c7c4785c4ccffca33c3e0fa8.astc.ctex": [
 2359460,
-"7a78270f3b16f276f9e7e9eef3854220"
+"66ef4ed3d7666ede4fdad011ec2804e4"
 ],
 ".godot/imported/tired.ogg-9981363c8fef79fc8ffed6acf9bea260.oggvorbisstr": [
 25347,
@@ -606,6 +938,18 @@
 ".godot/imported/title.woff2-bd2568f6a460189885650e1666d454e0.fontdata": [
 28082,
 "e03f036ea9e9c5630f6d63bfba413c2d"
+],
+".godot/imported/trovao_0.ogg-c1eccd5c50f9553428080f4e49530fb7.oggvorbisstr": [
+51039,
+"4bbc3d973b92fee06417295d5cc299fe"
+],
+".godot/imported/trovao_1.ogg-c666cdb4c3e4ab41d38febda2a8e737f.oggvorbisstr": [
+56491,
+"c36f2e2759fa391af5a3e1244d1d161d"
+],
+".godot/imported/trovao_2.ogg-c6b2ed821be25f7f206d5d5262d86061.oggvorbisstr": [
+55591,
+"b63aa4e160460543040648bfa6ee2131"
 ],
 ".godot/imported/ui_ok.ogg-1954f3105609a0fb857d9f86672018f6.oggvorbisstr": [
 7115,
@@ -617,11 +961,11 @@
 ],
 ".godot/imported/verde.png-4f56aca200f0823d4595f2e37422c18d.astc.ctex": [
 2796292,
-"aacee3e27040ce5eea9e108dfb193149"
+"b9ff73e668c22d3c83e110230673507b"
 ],
 ".godot/imported/verde_l.png-f91e601209776d498792ccc2900da7d9.etc2.ctex": [
 349596,
-"46e103c54b610151e5e9e07844210ca6"
+"755da863dce92be9ea52b87c7bd70afe"
 ],
 ".godot/imported/whoosh_0_0.ogg-108b9f61115579e5fde8650a9aee6cbc.oggvorbisstr": [
 14187,
@@ -672,16 +1016,16 @@
 "4a79b9fff6b9e1314e203bac04178212"
 ],
 ".godot/uid_cache.bin": [
-10642,
-"e8f6c94e8704516cd69200b3a2529394"
+14665,
+"e10e8e26e5bbc5b74f9c3868ba6906a9"
 ],
 "_cl_": [
 94,
 "2e7defcd658f0d622c6b79e09b26e4df"
 ],
 "assets.sparsepck": [
-41988,
-"3fa54627930c013c674d8d540b6c6ddb"
+59700,
+"5292a07da87688b508a538c89cc2c1fc"
 ],
 "assets/audio/amb_capim.ogg.import": [
 176,
@@ -739,6 +1083,38 @@
 174,
 "a46efa4e79905f0d391125340600369e"
 ],
+"assets/audio/carne_0.ogg.import": [
+175,
+"639ddc103c3797f710e977ae4962e0d0"
+],
+"assets/audio/carne_1.ogg.import": [
+175,
+"adb9aa42c42602c55f33dea9503c6376"
+],
+"assets/audio/carne_2.ogg.import": [
+174,
+"069e84d2923251657571c52ca23d1191"
+],
+"assets/audio/carne_3.ogg.import": [
+175,
+"2d035c1161da8cd15813d0aba9834c4b"
+],
+"assets/audio/carnef_0.ogg.import": [
+176,
+"bb838ec3e162313b013c3f1afdad85b2"
+],
+"assets/audio/carnef_1.ogg.import": [
+176,
+"13c4e3f7d5ca55a781c8b26131c8aed3"
+],
+"assets/audio/carnef_2.ogg.import": [
+175,
+"5850741b9c74e28ddb21fb97e4c859f9"
+],
+"assets/audio/carnef_3.ogg.import": [
+176,
+"a0ae60db5e657b1d39118d3dffb3357c"
+],
 "assets/audio/clang_0.ogg.import": [
 175,
 "18c24bd357f58a5654299b48b0f8c974"
@@ -762,6 +1138,22 @@
 "assets/audio/clang_5.ogg.import": [
 175,
 "e6549eca5b5e9565c900d4bc7951f12e"
+],
+"assets/audio/corte_0.ogg.import": [
+175,
+"d26617612ce9c99d0e01fd14d34f7f97"
+],
+"assets/audio/corte_1.ogg.import": [
+174,
+"f5a640a2de6ff8120c8c69df78d3175d"
+],
+"assets/audio/corte_2.ogg.import": [
+175,
+"606992eb81e7e42980c6d870ca1a8a47"
+],
+"assets/audio/corte_3.ogg.import": [
+175,
+"c1e8a7b748d9463ba07dcb7305fb8155"
 ],
 "assets/audio/death_0.ogg.import": [
 175,
@@ -871,6 +1263,26 @@
 171,
 "b933cb9a94aee1f4e119ada774757bfa"
 ],
+"assets/audio/mato_0.ogg.import": [
+174,
+"e67b01a46ffc028b3fb0fcc8dbd37a76"
+],
+"assets/audio/mato_1.ogg.import": [
+173,
+"5d6406518e66ebd30072494d4f343545"
+],
+"assets/audio/mato_2.ogg.import": [
+173,
+"05812d5df12ecb08f5187e6b57f377cc"
+],
+"assets/audio/mato_3.ogg.import": [
+174,
+"d28ea7161dff4f0482cedc5a73cb8a56"
+],
+"assets/audio/mato_4.ogg.import": [
+174,
+"f4d423febd6e819b3779b882d43cc50e"
+],
 "assets/audio/parry_0.ogg.import": [
 175,
 "e85899e42609c9f39b237502fbc643a5"
@@ -882,6 +1294,62 @@
 "assets/audio/parry_2.ogg.import": [
 175,
 "2ba3a434e3d930e53fcd3c2f8bdef11b"
+],
+"assets/audio/placa_0.ogg.import": [
+175,
+"33cb5f16b2e38c510f68206912c8b6d1"
+],
+"assets/audio/placa_1.ogg.import": [
+175,
+"c6f80e4655a8f0293ccc82f8a67083a6"
+],
+"assets/audio/placa_2.ogg.import": [
+175,
+"d20a7ad59c9121cf8a850c6f4d3b5cc9"
+],
+"assets/audio/placa_3.ogg.import": [
+175,
+"48818ba2e80853daeeafcf0093facadd"
+],
+"assets/audio/placaf_0.ogg.import": [
+176,
+"ad5e90d4e3d1180af6c81d5a81a30065"
+],
+"assets/audio/placaf_1.ogg.import": [
+176,
+"ce5ce333fc4e3511535c3e3634a6cffa"
+],
+"assets/audio/placaf_2.ogg.import": [
+176,
+"f1199590f2d1eb5f97364e6e0f5d7358"
+],
+"assets/audio/placaf_3.ogg.import": [
+176,
+"44ed714f503dc44296607329375b4ffb"
+],
+"assets/audio/rajada_0.ogg.import": [
+176,
+"1d0f6e0d69343541b14c398f0b1ca1ca"
+],
+"assets/audio/rajada_1.ogg.import": [
+175,
+"189ef278535110ef5d6612b30c47f189"
+],
+"assets/audio/rajada_2.ogg.import": [
+176,
+"8550f26dc63557277de84b3b3418edf4"
+],
+"assets/audio/sangue_0.ogg.import": [
+176,
+"bfcf9ed6a8d2ae03e1d3bae1df66bd31"
+],
+"assets/audio/sangue_1.ogg.import": [
+175,
+"b009542b1ef34c6cc979ca22b9171f58"
+],
+"assets/audio/sangue_2.ogg.import": [
+176,
+"9473e2c824be5367221e2d4ca1eb4878"
 ],
 "assets/audio/sheathe.ogg.import": [
 174,
@@ -903,6 +1371,106 @@
 174,
 "e35f3bf347e31993f5edc0675cccd6de"
 ],
+"assets/audio/step_agua_0.ogg.import": [
+179,
+"632cc71530bccb3c7bd1123ffc09386b"
+],
+"assets/audio/step_agua_1.ogg.import": [
+179,
+"cee4ae73e9bf264d3dfbe76bd244be41"
+],
+"assets/audio/step_agua_2.ogg.import": [
+179,
+"302496739550f404f669d994c6db15b0"
+],
+"assets/audio/step_agua_3.ogg.import": [
+179,
+"024fafa7a29569d9fb83f8aa141423db"
+],
+"assets/audio/step_agua_4.ogg.import": [
+179,
+"4a81b34f60cfa0f8d117ddd28095a49f"
+],
+"assets/audio/step_grama_0.ogg.import": [
+180,
+"a602372fa933c4adc6376bc68388158d"
+],
+"assets/audio/step_grama_1.ogg.import": [
+179,
+"6d66362bcb18b0dbc1630f7dd7d5891d"
+],
+"assets/audio/step_grama_2.ogg.import": [
+178,
+"7a769bd6f6eea204ad0cc24e364076c6"
+],
+"assets/audio/step_grama_3.ogg.import": [
+179,
+"bbb568aff332474bc72532a52606d0ef"
+],
+"assets/audio/step_grama_4.ogg.import": [
+180,
+"c85c5901f63c994199ba0bfd115b1398"
+],
+"assets/audio/step_lama_0.ogg.import": [
+179,
+"1acb8429b99f6d495aefe746194c42a5"
+],
+"assets/audio/step_lama_1.ogg.import": [
+178,
+"862100fad774aa1d613087ac345935bb"
+],
+"assets/audio/step_lama_2.ogg.import": [
+179,
+"a17709f0f4a3343b27da6321da38bf98"
+],
+"assets/audio/step_lama_3.ogg.import": [
+179,
+"e507154a6c11834809fc3daf2401a295"
+],
+"assets/audio/step_lama_4.ogg.import": [
+179,
+"e7587dd6a2b23715488b70a39cdcc3e7"
+],
+"assets/audio/step_madeira_0.ogg.import": [
+182,
+"77afa421d281c43de3b7abc4a6c70bb7"
+],
+"assets/audio/step_madeira_1.ogg.import": [
+182,
+"1971840fab536b3a0cc005d6ae3d8df7"
+],
+"assets/audio/step_madeira_2.ogg.import": [
+182,
+"e1b5be048dd6a993e3c560487f3edaab"
+],
+"assets/audio/step_madeira_3.ogg.import": [
+182,
+"70b487b23f6d49d71709c89e8f273710"
+],
+"assets/audio/step_madeira_4.ogg.import": [
+182,
+"7dacae1a6f0ed74e9839e73b051e43c4"
+],
+"assets/audio/step_neve_0.ogg.import": [
+179,
+"feb937f5f917d3f07c3dfb9f14236406"
+],
+"assets/audio/step_neve_1.ogg.import": [
+179,
+"97acec7a3788d5982a31327cb07c083e"
+],
+"assets/audio/step_neve_2.ogg.import": [
+179,
+"ee28a29a2a9f67c3a4d52e8279029bb2"
+],
+"assets/audio/step_neve_3.ogg.import": [
+179,
+"d052e0f5133cc4ae4eb9a821cb8f3f7f"
+],
+"assets/audio/step_neve_4.ogg.import": [
+178,
+"f337f246db0888b0a5a561984cb60571"
+],
 "assets/audio/sword_drop.ogg.import": [
 178,
 "07ba16676367ebd1f77071ddd9e858bf"
@@ -910,6 +1478,18 @@
 "assets/audio/tired.ogg.import": [
 173,
 "c483ae0f843f9cc913373d5d124ebad2"
+],
+"assets/audio/trovao_0.ogg.import": [
+175,
+"53ee7ca5625f283ff980f850bdf79999"
+],
+"assets/audio/trovao_1.ogg.import": [
+176,
+"9def469b1e5455abc9fa182792795031"
+],
+"assets/audio/trovao_2.ogg.import": [
+175,
+"f052371011bf7cfc782797af9157ef50"
 ],
 "assets/audio/ui_ok.ogg.import": [
 173,
@@ -963,6 +1543,10 @@
 4405,
 "2feaaabf4a3857da202c9b99f2059c6f"
 ],
+"assets/fonts/OFL-Lato.txt": [
+4407,
+"39591640d6982378c43eba1db4b68e12"
+],
 "assets/fonts/OFL-ShipporiMincho.txt": [
 4399,
 "71303c0acb661804e658cb83ff11fd4e"
@@ -970,6 +1554,14 @@
 "assets/fonts/body.woff2.import": [
 163,
 "d8483a63fbe3ebc3107190b11853b581"
+],
+"assets/fonts/menu.woff2.import": [
+163,
+"998b6a75156012bf0472ceb301506e7c"
+],
+"assets/fonts/menu_fina.woff2.import": [
+168,
+"845240776f5d9f47044b139011bf2a65"
 ],
 "assets/fonts/title.woff2.import": [
 164,
@@ -996,12 +1588,20 @@
 "6d30aeeb4b799e98fc9cf50a203fd63f"
 ],
 "assets/real/capim.bin": [
-243600,
-"04dfbd60b315dfe0b1c100f51fdfa2fd"
+281560,
+"2dbd87478d0a933aca1c9b657a6c2fe7"
+],
+"assets/real/espadas.bin": [
+1497764,
+"d10274e3a9e638e2be32cb7dd6c98838"
+],
+"assets/real/espadas.json": [
+529,
+"bdcede1bb68d1123da55259a66f69b0c"
 ],
 "assets/real/folhas.bin": [
 198400,
-"80694f38de29305206ad298f652f0dcd"
+"de92289e4b5ad7670641ce6c854391ca"
 ],
 "assets/real/guarda.json": [
 38354,
@@ -1032,8 +1632,8 @@
 "168124e9d1ee74e9333df7a8920ed087"
 ],
 "assets/real/lugar/chuva_capim.bin": [
-181600,
-"502c11927d1af85eb49373d19b57a7ec"
+182400,
+"9c97c7b78b0b6a5637336969194046fb"
 ],
 "assets/real/lugar/chuva_chao_c.png.import": [
 258,
@@ -1048,8 +1648,8 @@
 "70bc88df41b27ec90144f97695b841e5"
 ],
 "assets/real/lugar/chuva_folhas.bin": [
-134400,
-"3a98282e344a395cd3f2f5fca154029a"
+153600,
+"373f263ca274593f8acee1096271e7c3"
 ],
 "assets/real/lugar/chuva_land.png.import": [
 255,
@@ -1060,8 +1660,8 @@
 "d60e7e4b46d57a402b80feca52d1011b"
 ],
 "assets/real/lugar/chuva_oculta.bin": [
-18160,
-"a598e86d53647ea2f03339a052747a22"
+18240,
+"fb6bdf1af015f2c360ccef3b3a56a3c5"
 ],
 "assets/real/lugar/chuva_perto0.webp.import": [
 259,
@@ -1096,12 +1696,12 @@
 "02dfa5642c0ba75a5d433a751554ba0f"
 ],
 "assets/real/lugar/fundos.json": [
-49792,
-"de17dec8788e1716308943c4675fc1cd"
+73233,
+"496b90a01d1092fd762499bb52cb7ecf"
 ],
 "assets/real/lugar/mata_capim.bin": [
-185600,
-"d4d14f3381855560c3889b71b02706ed"
+155040,
+"538edcf806a783bb8d6f52e87256fca7"
 ],
 "assets/real/lugar/mata_chao_c.png.import": [
 256,
@@ -1117,7 +1717,7 @@
 ],
 "assets/real/lugar/mata_folhas.bin": [
 179200,
-"75763026c18aa6c33dfeaf3c156b06e8"
+"16637262da669863e4f45105fe2d56ec"
 ],
 "assets/real/lugar/mata_land.png.import": [
 255,
@@ -1128,8 +1728,8 @@
 "38d5eed27ffdaadbe221c58a4cfa9984"
 ],
 "assets/real/lugar/mata_oculta.bin": [
-18560,
-"40bc6862ccc63e4fc233b09f0e8ee126"
+15504,
+"af0cbda79fbbcb1f6508afd08ffb168d"
 ],
 "assets/real/lugar/mata_perto0.webp.import": [
 258,
@@ -1212,8 +1812,8 @@
 "c03a97166b6c69261f6c463040395549"
 ],
 "assets/real/lugar/sakura_capim.bin": [
-232800,
-"14c9ec77902a8b5b71fca2f7a3fb76e1"
+261600,
+"edc4b41a2c53cb8f1963794dd558f533"
 ],
 "assets/real/lugar/sakura_chao_c.png.import": [
 259,
@@ -1229,7 +1829,7 @@
 ],
 "assets/real/lugar/sakura_folhas.bin": [
 160000,
-"ef383071129d03e85f327ec374e498cd"
+"3fedfc02fc6f3e2be36046342b55434d"
 ],
 "assets/real/lugar/sakura_land.png.import": [
 257,
@@ -1240,8 +1840,8 @@
 "3708981184d0f6b7c7120055d2d5750e"
 ],
 "assets/real/lugar/sakura_oculta.bin": [
-23280,
-"9722fca83f3a4622de5b284dbac5f3d0"
+26160,
+"4b8dd10591bc160294e243f5d54962e8"
 ],
 "assets/real/lugar/sakura_perto0.webp.import": [
 259,
@@ -1264,8 +1864,8 @@
 "9f9eb2306b7aa20f7b19fe6a69894b2a"
 ],
 "assets/real/lugar/verde.json": [
-2141,
-"b30d7f34f0d839d0b60aa9112669f3e6"
+2345,
+"e5033b9ad92675b471b2ce1181a4b4a5"
 ],
 "assets/real/lugar/verde.png.import": [
 251,
@@ -1276,8 +1876,28 @@
 "7f88fd7a1c2af6716e4446f4b7e3d863"
 ],
 "assets/real/oculta.bin": [
-24360,
-"08586e688cf329db3b518cf267c5eed9"
+28156,
+"7961ea73fefcfdc55d00d27ceb00b66d"
+],
+"assets/real/pelo.json": [
+3641,
+"3b12a464d0ae99eccef6ce10c81d6f7f"
+],
+"assets/real/pelo_ronin.bin": [
+1925654,
+"164c0665227e21265cf7e311b00e5320"
+],
+"assets/real/pelo_ronin_f.bin": [
+1363933,
+"fae33fbcf20c7545dd37102735695cdf"
+],
+"assets/real/pelo_samurai.bin": [
+1926377,
+"5a7813925f4719ed150f57dd5ff6266e"
+],
+"assets/real/pelo_tex.bin": [
+1462088,
+"4a72700858ca2d69ff2daf462f256bce"
 ],
 "assets/real/planta.json": [
 2148,
@@ -1295,6 +1915,18 @@
 307430,
 "2669bdbceaf0ac1ab6e8591bb19747ca"
 ],
+"assets/real/ronin_f.glb.import": [
+169,
+"76558af99133bdf01626b01491c8328f"
+],
+"assets/real/ronin_f.json": [
+4240,
+"64eeba3f8e0ad3b3a912fcf83ee79a0b"
+],
+"assets/real/ronin_f.pano.bin": [
+307430,
+"9e57be354639146108560c82c9c9cd11"
+],
 "assets/real/samurai.glb.import": [
 169,
 "d15e9f8aa169b6311e2f3115104f0d9a"
@@ -1306,6 +1938,18 @@
 "assets/real/samurai.pano.bin": [
 153648,
 "2bc559c94f8c31ce47e29e9a490dc1e8"
+],
+"assets/real/samurai_f.glb.import": [
+171,
+"40ceaef2985a2a0d741b1441c4965422"
+],
+"assets/real/samurai_f.json": [
+3747,
+"41aa12a469306dc4ecd76c14c0e86c77"
+],
+"assets/real/samurai_f.pano.bin": [
+153648,
+"ea1f4a1b1f61797bd3db3295a654b2f8"
 ],
 "assets/real/scene/arvore.webp.import": [
 252,
@@ -1362,6 +2006,18 @@
 "assets/real/tex/dry.jpg.import": [
 249,
 "bce60d6fa435f507719a24de63d28439"
+],
+"assets/real/tex/estoque.jpg.import": [
+196,
+"dba4deedc938e1c024a42793199f8741"
+],
+"assets/real/tex/estoque_m.jpg.import": [
+198,
+"06ba51ea6ebec17db40fc8de8a7b99e7"
+],
+"assets/real/tex/estoque_n.jpg.import": [
+197,
+"edcc2b3c9aaf6b0198da7acbf9b6fb51"
 ],
 "assets/real/tex/eye.png.import": [
 249,
@@ -1427,6 +2083,50 @@
 253,
 "fc3e0bdba33f422bb87ea02189b60c7d"
 ],
+"assets/real/tex/sabre.jpg.import": [
+194,
+"848af975e95549079a7b90871c0cb966"
+],
+"assets/real/tex/sabre_m.jpg.import": [
+196,
+"71d8ebcd7a616659bb8204722fa87914"
+],
+"assets/real/tex/sabre_n.jpg.import": [
+196,
+"781b4b0d200ac4e1a3a1da52789d5eeb"
+],
+"assets/real/tex/skin_claro.jpg.import": [
+199,
+"15de018375f55375b1aa04b89515292e"
+],
+"assets/real/tex/skin_escuro.jpg.import": [
+199,
+"93438a4aaf7087a8691026bc224c7d9c"
+],
+"assets/real/tex/skin_f_clara.jpg.import": [
+200,
+"3a520c3ebc7e0a519fc8017f476c37a9"
+],
+"assets/real/tex/skin_f_escura.jpg.import": [
+202,
+"c0b404eedd7cf68120f183a82f8137b6"
+],
+"assets/real/tex/skin_f_jovem.jpg.import": [
+201,
+"a2c01524244407de83eb71a825bbf919"
+],
+"assets/real/tex/skin_f_jovem_n.png.import": [
+202,
+"717949beae87fe6d8ccfa9991a476592"
+],
+"assets/real/tex/skin_f_madura.jpg.import": [
+202,
+"a0b51181dc2816a530ed7f4ed38427b9"
+],
+"assets/real/tex/skin_jovem.jpg.import": [
+199,
+"9c8ca8cc97ed9f01d4dcff48d3b65eb6"
+],
 "assets/real/tex/skin_ronin.jpg.import": [
 256,
 "320a06162aaceadfed7a8430442c425d"
@@ -1459,6 +2159,42 @@
 194,
 "9915114ed37e19efe79c985a852932b8"
 ],
+"assets/ui/logo.png.import": [
+193,
+"e226382f6a71138e0001cfd9f7fae47a"
+],
+"assets/ui/mapa_agua.webp.import": [
+199,
+"020d242a5aab5cd2046a02f23fbba790"
+],
+"assets/ui/mapa_campo.webp.import": [
+200,
+"e05f2c8640da84a5938b6b6e4e6b068a"
+],
+"assets/ui/mapa_chuva.webp.import": [
+198,
+"2bcc4a6391880c7326893fb6f3442f05"
+],
+"assets/ui/mapa_mata.webp.import": [
+199,
+"44559b9de2646c7476a0ade03de50721"
+],
+"assets/ui/mapa_neve.webp.import": [
+199,
+"731a97172ab0d728ae7668cdade13c05"
+],
+"assets/ui/mapa_ponte.webp.import": [
+200,
+"9b492215e8c62098633700f139592372"
+],
+"assets/ui/mapa_sakura.webp.import": [
+201,
+"83fb46b1812f9be5d23406658169a40d"
+],
+"assets/ui/risco.png.import": [
+194,
+"33cd3064d97fa47eb15c64b3adf093c4"
+],
 "boot.gd.remap": [
 31,
 "1a7c822fc99b2e55b56c5ce1cfc17450"
@@ -1484,24 +2220,24 @@
 "33decbadbd82d9dc1714f8667d961d5c"
 ],
 "game/audio.gdc": [
-2280,
-"a2c864fef9dcdf69a34ebf29b8e81a29"
+2597,
+"5d0d83e33e5d6205d46525e0b707304a"
 ],
 "game/diary.gd.remap": [
 37,
 "07d7d00f4abac68adcd35b6a55c6d413"
 ],
 "game/diary.gdc": [
-3535,
-"e0339f1e9ba094ed832e57e2c9f7a4c7"
+3542,
+"1d6f54a187d6aa43ad52e07d64230701"
 ],
 "game/main.gd.remap": [
 36,
 "dde28395b20d1aba01200bbd42940c93"
 ],
 "game/main.gdc": [
-33089,
-"21f6894d2e07d071370485cfb7c818d8"
+33103,
+"281cce1fe4f068ff5fa67ab38b7c91c2"
 ],
 "game/main.tscn.remap": [
 97,
@@ -1528,20 +2264,20 @@
 "576ad7c1e115d31df4cf231e6c787581"
 ],
 "game/save.gdc": [
-1684,
-"63cca89a81ca32154d6cf3c1f8b699d9"
+1718,
+"6edda0def1d8bff4edcce034531532d6"
 ],
 "project.binary": [
-1190,
-"5ffc5b74b2d43f8a42ee7d95bdfa56cf"
+1198,
+"b27fafed0e080d4117e86376392f94eb"
 ],
 "real/arena.gd.remap": [
 37,
 "e6574b2e4c31fc10966a02635956cc79"
 ],
 "real/arena.gdc": [
-27444,
-"2d7274138c60244f1c0a5410f245f24b"
+32374,
+"84eaebace54053aa07f000cb58814d6f"
 ],
 "real/atualiza.gd.remap": [
 40,
@@ -1556,8 +2292,8 @@
 "a09d1ea83a02e54e30d296b58bb3eda6"
 ],
 "real/clima.gdc": [
-4231,
-"31f9691dd17a1dc18acaf967eb9550dc"
+4808,
+"43b2f98b3691f933e3bda7fc507c4244"
 ],
 "real/clock.gd.remap": [
 37,
@@ -1572,16 +2308,16 @@
 "8027b9d6bfac7927b401dcd881a82f1e"
 ],
 "real/corte.gdc": [
-1649,
-"8ef69c826487074e812a5e8cd6bb338a"
+2676,
+"f37f00c8fa4680b2e396380b4ded1d2c"
 ],
 "real/duel.gd.remap": [
 36,
 "a0e8d132c90c05afb9f7a80707fdb529"
 ],
 "real/duel.gdc": [
-2660,
-"0c134ad5b579773676e2b7b1c1d13427"
+4319,
+"90a0e778d7c7f4cc8b2c1e077a5fc053"
 ],
 "real/flow.gd.remap": [
 36,
@@ -1596,8 +2332,8 @@
 "c9d8e0062ef8bf74e052ea3d539d6f55"
 ],
 "real/fx.gdc": [
-513,
-"d4ea68d01492c246ddc9716ecd19f93c"
+5863,
+"516ddf8dedacb63368dd1dbc0a72692a"
 ],
 "real/golpes.gd.remap": [
 38,
@@ -1620,16 +2356,16 @@
 "4cede0734705fae0b88ad6436f08d7b6"
 ],
 "real/lugares.gdc": [
-4696,
-"252d2a450c41ac948d0f0f240f8871b2"
+5502,
+"368406d0246ad287035e4211d82542ce"
 ],
 "real/main.gd.remap": [
 36,
 "fdd492da914415dd648af6836d269fc8"
 ],
 "real/main.gdc": [
-11175,
-"8aafa434dae61de4761c0d3c13f480ed"
+10303,
+"26955688a815ede43ea718b9ebd7a49d"
 ],
 "real/main.tscn.remap": [
 97,
@@ -1656,8 +2392,24 @@
 "d137fab5d8b664e1040172cbec6017fe"
 ],
 "real/pano.gdc": [
-7591,
-"8e7335e6247a557ef80d77264fcb136f"
+7584,
+"242899676cb9919d4e7a55149d4442d6"
+],
+"real/pecas.gd.remap": [
+37,
+"4108a64ad6a7c48063f5361bbefb108e"
+],
+"real/pecas.gdc": [
+7346,
+"e42bf35f9ad626d955920a86d9d13b4b"
+],
+"real/placas.gd.remap": [
+38,
+"8a5f59e0b878d2ec2d36a672f3b7b36d"
+],
+"real/placas.gdc": [
+5425,
+"bfd1649b76e44881f77fc956f421f485"
 ],
 "real/ponte.gd.remap": [
 37,
@@ -1672,16 +2424,16 @@
 "e99bb95aee4e3f3b5cf10294db17ed1f"
 ],
 "real/quality.gdc": [
-1927,
-"07abaac83b959688e6cb1c511378ab3d"
+1853,
+"8d5eaa4ac6156063ae59d0f62e547f11"
 ],
 "real/rig.gd.remap": [
 35,
 "61d189544c7451d60864a346eee41446"
 ],
 "real/rig.gdc": [
-16345,
-"2f5bbb72a753b403745a6096a4eaf45c"
+20778,
+"d7be00bbf38ec9bf1d6f4d43b4794ae2"
 ],
 "real/shaders/agua.gdshader": [
 4683,
@@ -1692,28 +2444,28 @@
 "5056831be88aa4b9667f62a60fdef5b5"
 ],
 "real/shaders/backdrop.gdshader": [
-3918,
-"ea15fb099bcd6e71224ebbca17811b1d"
+4621,
+"63891a81e09ad1b567d160674e50148c"
 ],
 "real/shaders/campo.gdshader": [
 1925,
 "cb6d85b5bf2089e90dd0c876899534c0"
 ],
 "real/shaders/chuva.gdshader": [
-2260,
-"e9be7c254d76970b3e461e562ff62586"
+5433,
+"c08a3fb0ced36ed62abf62f40ab4787a"
 ],
 "real/shaders/cloth.gdshader": [
-5356,
-"42d6014b74588e3b80c14a841977bde0"
+9388,
+"1739f7a98b1d3ab41cb3e163368fdf5e"
 ],
 "real/shaders/corda.gdshader": [
 1639,
 "338125be71da92dc406ff160b3075148"
 ],
 "real/shaders/corpo.gdshaderinc": [
-2156,
-"65ec45e505dc054909fe1f928a07b738"
+3477,
+"61703abd8fd149b20625eeded61f085a"
 ],
 "real/shaders/eye.gdshader": [
 716,
@@ -1728,16 +2480,16 @@
 "95a66497fd062984ed88f6693e0154f7"
 ],
 "real/shaders/folha.gdshader": [
-3687,
-"c4f185c19ff0fe7a3506d8edfd71357b"
+3778,
+"372734cb02ac9ef388ee62e9986b0024"
 ],
 "real/shaders/ground.gdshader": [
 8855,
 "6bfdb036196244f58824c4844f31bdf1"
 ],
 "real/shaders/hair.gdshader": [
-1253,
-"c5579a833673887b1520dddefe4906e9"
+1804,
+"dc578398f75621176a651f040888e0ce"
 ],
 "real/shaders/layer.gdshader": [
 1364,
@@ -1764,28 +2516,48 @@
 "208f569e5a715ecc32814fd89ed0b65f"
 ],
 "real/shaders/planta.gdshader": [
-5171,
-"7ea5dd2d5c6f14e0408ef789bdf26d9f"
+5547,
+"3b5c78f37c5aa5e31ba478637c4f9f02"
 ],
 "real/shaders/poeira.gdshader": [
 1954,
 "bff22906ceaf07dec70816d868d278ca"
 ],
 "real/shaders/skin.gdshader": [
-1900,
-"52503dc46b5017363ec7efb6e172cd09"
+2314,
+"e4e4dfa6c0715348ac9d3005b6b4ced7"
+],
+"real/shaders/solto.gdshader": [
+1490,
+"e807b5126592f25e08a0d9d85b90b5a5"
 ],
 "real/shaders/steel.gdshader": [
-1645,
-"f775c999e19dcea8d42a6b1b2741f37b"
+3355,
+"b2f5f1c86b3e3508462a9ab21b340679"
 ],
 "real/shaders/tabua.gdshader": [
 2787,
 "92434b4dc1bdeec64a4c3184195c2534"
 ],
 "real/shaders/vento.gdshaderinc": [
-1532,
-"fc1c1fec43538b17ab6b5dc9e660a498"
+1811,
+"f071f22a0223e4ac6c8ebba785849185"
+],
+"real/telas.gd.remap": [
+37,
+"6fce7bd8f2afce4ab19e17c6a094a2e8"
+],
+"real/telas.gdc": [
+16951,
+"82cb59d6a97a70308530df9a00fb8603"
+],
+"real/visual.gd.remap": [
+38,
+"8b8357f27a7e26d522d750517f8e2232"
+],
+"real/visual.gdc": [
+6731,
+"121d0feb82feddb1f8b1aeb06d8410f7"
 ],
 "shaders/back.gdshader": [
 979,
@@ -1891,6 +2663,14 @@
 1430,
 "70871cc89104d3f708da56eec7fd3596"
 ],
+"ui/fino.gd.remap": [
+34,
+"d429a10e43da47bef33b387b97d4b4c0"
+],
+"ui/fino.gdc": [
+8545,
+"bcaa350fc1f3a01cde25e2d3aa8c3532"
+],
 "ui/hud.gd.remap": [
 33,
 "ba5dfd74c9e540ebd2eb814de4ffed07"
@@ -1924,8 +2704,8 @@
 "2073957b31294cd7946a2d2d9b52c042"
 ],
 "version.json": [
-40,
-"eb26e6f53f12f6c4ed92cf19789fdd35"
+41,
+"efc8f81f98622dc258c66b204a3a4234"
 ],
 "view/arena.gd.remap": [
 37,
@@ -1941,7 +2721,7 @@
 ],
 "view/duel_view.gdc": [
 13724,
-"94d217432d1445c8f97a6c2a06367bda"
+"d662b34ec4fe25800c20951dc50630ef"
 ],
 "view/engrave.gd.remap": [
 39,
@@ -2004,7 +2784,7 @@
 "f3940633a3b9523d1308b43deede6bb6"
 ],
 "view/trail.gdc": [
-2112,
-"7ce7574678f4a22837222ade8b9c5735"
+2114,
+"31762a3f24f409e237a0e93cd8cb15cb"
 ]
 }

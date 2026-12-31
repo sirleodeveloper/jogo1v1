@@ -1347,6 +1347,14 @@
       "tools_real_sons_corte_wet"
     ],
     "51": [
+      "tools_real_cloth_glb",
+      "tools_real_cloth_glb_acc",
+      "tools_real_cloth_glb_init",
+      "tools_real_cloth_glb_mesh",
+      "tools_real_cloth_glb_save",
+      "tools_real_cloth_rationale_247"
+    ],
+    "52": [
       "view_engrave",
       "view_engrave_any",
       "view_engrave_decode",
@@ -1354,27 +1362,19 @@
       "view_engrave_preset",
       "view_engrave_texture"
     ],
-    "52": [
-      "view_fx",
-      "view_fx_clean",
-      "view_fx_make",
-      "view_fx_ready",
-      "view_fx_stain",
-      "view_fx_step"
-    ],
     "53": [
       "tools_scenes_nuvens",
       "tools_scenes_nuvens_spire",
       "tools_scenes_nuvens_spire_f",
       "tools_scenes_rationale_377"
     ],
-    "56": [
-      "tools_real_cloth_glb",
-      "tools_real_cloth_glb_acc",
-      "tools_real_cloth_glb_init",
-      "tools_real_cloth_glb_mesh",
-      "tools_real_cloth_glb_save",
-      "tools_real_cloth_rationale_247"
+    "54": [
+      "view_fx",
+      "view_fx_clean",
+      "view_fx_make",
+      "view_fx_ready",
+      "view_fx_stain",
+      "view_fx_step"
     ]
   },
   "cohesion": {
@@ -1429,10 +1429,10 @@
     "48": 0.2857142857142857,
     "49": 0.47619047619047616,
     "50": 0.18571428571428572,
-    "51": 0.6,
-    "52": 0.4666666666666667,
+    "51": 0.4666666666666667,
+    "52": 0.6,
     "53": 0.6666666666666666,
-    "56": 0.4666666666666667
+    "54": 0.4666666666666667
   },
   "gods": [
     {
@@ -1547,7 +1547,7 @@
     {
       "type": "bridge_node",
       "question": "Why does `build()` connect `build` to `lugar.py`, `numpy`?",
-      "why": "High betweenness centrality (0.028) - this node is a cross-community bridge."
+      "why": "High betweenness centrality (0.026) - this node is a cross-community bridge."
     },
     {
       "type": "verify_inferred",
@@ -1571,8 +1571,8 @@
     },
     {
       "type": "bridge_node",
-      "question": "Why does `nuvens()` connect `nuvens` to `_mount`, `scenes.py`, `numpy`, `math`?",
-      "why": "High betweenness centrality (0.006) - this node is a cross-community bridge."
+      "question": "Why does `_bridge()` connect `build` to `real/arena.gd`, `ponte.gd`?",
+      "why": "High betweenness centrality (0.005) - this node is a cross-community bridge."
     },
     {
       "type": "low_cohesion",
