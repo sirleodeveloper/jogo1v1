@@ -1,9 +1,9 @@
 {
- "build": 4,
- "name": "realista 0.4",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-4.pck",
- "sha256": "84795f21b2e5159587632354e2d53f06ce0d7f91c3e852250e0fec17567d82fb",
- "size": 78047000,
+ "build": 5,
+ "name": "realista 0.5",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-5.pck",
+ "sha256": "d92cd170e387fd64611f24024aab13fcc99c1662e42f460c4cd4bb9fb3d718e0",
+ "size": 80530436,
  "min_apk": 1,
- "notes": "Aço das espadas e do elmo corrigido, dobras das roupas escuras visíveis, desenho mais leve e nitidez que sobe sozinha quando sobra folga."
+ "notes": "Raios de sol entre as árvores e reflexo de lente. Sombras mais fundas, que balançam com o capim. Grama mais densa, folha a folha, que se abre com os passos e com a espada."
 }
