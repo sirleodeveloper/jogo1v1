@@ -2,8 +2,9 @@
 um byte por planta e por nivel de imagem (0..3), base escondida em 1/255 da altura do recorte; 255 = nunca aparece. Rodar depois de field.py e recorte.py."""
 import cv2, json, numpy as np, sys
 from multiprocessing import Pool
-R = "assets/real/"; P = np.fromfile(R + "capim.bin", np.float32).reshape(-1, 10); J = json.load(open(R + "planta.json")); GR = [.45, .70, .88, 1.01]
-at = cv2.imread(R + "tex/planta.png", -1)[..., 3]; H, W = at.shape; TX = []
+R = "assets/real/"; ID = sys.argv[1] if len(sys.argv) > 1 else ""; B, AT, JS = (R + "lugar/" + ID + "_", R + "lugar/verde.png", R + "lugar/verde.json") if ID in ("mata", "sakura") else (R + ("lugar/" + ID + "_" if ID else ""), R + "tex/planta.png", R + "planta.json")
+P = np.fromfile(B + "capim.bin", np.float32).reshape(-1, 10); J = json.load(open(JS)); GR = [.45, .70, .88, 1.01]
+at = cv2.imread(AT, -1)[..., 3]; H, W = at.shape; TX = []
 for k in range(24):
     if k < 8: x, y, h = k * W // 8, 0, H // 2
     else: j = k - 8; x, y, h = (j % 8) * W // 8, H // 2 + (j // 8) * H // 4, H // 4
@@ -38,4 +39,4 @@ if __name__ == "__main__":
             dead = (amt < 40) | (low > 1); tops = np.array([J["tops"][int(k)] for k in P[:, 6]]); cut = np.clip((low - .07) / tops, 0, .9); cut[cut < .06] = 0
             out[:, lv] = np.where(dead, 255, (cut * 254).astype(int)); use = P[:, 9] < GR[lv]; a = (P[:, 4] * P[:, 5])[use]
             print("nivel", lv, "plantas", use.sum(), "somem", (dead & use).sum(), "area que sobra %.2f" % ((np.where(dead, 0, 1 - cut)[use] * a).sum() / a.sum()), flush=True)
-    out.tofile(R + "oculta.bin")
+    out.tofile(B + "oculta.bin")

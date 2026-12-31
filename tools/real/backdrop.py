@@ -1,4 +1,5 @@
-"""Fundo fotorrealista do campo: python backdrop.py camada saida.webp [escala] [amostras]
+"""Fundos fotorrealistas: python backdrop.py camada saida.webp [escala] [amostras]
+campo: mata, perto | cerejeiras: sakura_longe, sakura_perto | neve: neve_longe, neve_perto | mata alta: verde_longe, verde_perto | agua: montanha
 Mesma camera e mesmo sol do jogo. RGB gravado como sRGB(linear / 4)."""
 import bpy, sys, math, os, glob, numpy as np
 from mathutils import Vector
@@ -42,6 +43,8 @@ def scan(name, tex, m, k, lying=False):
 def model(name, leaf=None, k=.006):
     """traz um modelo do Poly Haven; leaf = (matiz, saturacao, valor) das folhas"""
     old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=glob.glob(D + "/mod/%s/*.gltf" % name)[0]); new = [o for o in bpy.data.objects if o not in old and o.type == "MESH"]
+    for im in bpy.data.images:  # de longe 1024 pontos sobram; em tamanho cheio as arvores nao cabem na memoria
+        if im.size[0] > 1024 and im.name not in ("k4.hdr",): im.scale(1024, 1024)
     for m in {s.material for o in new for s in o.material_slots}:
         b = [x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED"][0]
         if leaf and any(t in m.name for t in ("leaves", "twig")):
@@ -56,6 +59,62 @@ def model(name, leaf=None, k=.006):
             m.node_tree.links.new(last, o_.inputs[0])
         haze(m, k)
     return new
+
+
+def snow(new, k=.9):
+    """neve pousada no que olha para cima"""
+    for m in {s.material for o in new for s in o.material_slots}:
+        n = m.node_tree; L = n.links; b = [x for x in n.nodes if x.type == "BSDF_PRINCIPLED"][0]; src = b.inputs["Base Color"].links[0].from_socket
+        ge = n.nodes.new("ShaderNodeNewGeometry"); sp = n.nodes.new("ShaderNodeSeparateXYZ"); L.new(ge.outputs["Normal"], sp.inputs[0]); ab = n.nodes.new("ShaderNodeMath"); ab.operation = "ABSOLUTE"; L.new(sp.outputs[2], ab.inputs[0])
+        no = n.nodes.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value = 2.2; L.new(ge.outputs["Position"], no.inputs["Vector"]); ad = n.nodes.new("ShaderNodeMath"); ad.operation = "MULTIPLY_ADD"; L.new(no.outputs[0], ad.inputs[0]); ad.inputs[1].default_value = 1.1; ad.inputs[2].default_value = -.55; sm = n.nodes.new("ShaderNodeMath"); L.new(ab.outputs[0], sm.inputs[0]); L.new(ad.outputs[0], sm.inputs[1])
+        r = n.nodes.new("ShaderNodeMapRange"); r.inputs[1].default_value = .10; r.inputs[2].default_value = .48; r.inputs[4].default_value = k; L.new(sm.outputs[0], r.inputs[0]); mx = n.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs[7].default_value = (.80, .82, .86, 1); L.new(r.outputs[0], mx.inputs[0]); L.new(src, mx.inputs[6]); L.new(mx.outputs[2], b.inputs["Base Color"])
+        for t in n.nodes:
+            if t.type == "BSDF_TRANSLUCENT": L.new(mx.outputs[2], t.inputs[0])
+
+
+def spruce(v, H=9., k=.0058):
+    """abeto carregado de neve: varas caidas em andares, raminhos verdes por baixo e neve pousada por cima"""
+    r = np.random.default_rng(40 + v); P, Q, M = [], [], []
+    def strip(a, b, w, up, m, sag=0.):
+        d = b - a; s_ = np.cross(d, up); s_ /= max(np.linalg.norm(s_), 1e-6); c = (a + b) / 2 + np.array([0, sag, 0]); k_ = len(P)
+        for p_, q in ((a, .55), (c, 1.), (b, .12)): P.extend([p_ - s_ * w * q, p_ + up * w * .35, p_ + s_ * w * q])
+        for i in (0, 1):
+            for j in (0, 1): Q.append((k_ + i * 3 + j, k_ + i * 3 + j + 1, k_ + i * 3 + j + 4, k_ + i * 3 + j + 3)); M.append(m)
+    n = 230; Y = np.array([0, 1., 0])
+    for i in range(12):
+        a = np.array([0, H * i / 12, 0]); t = .13 * (1 - i / 12) + .01
+        for q in range(6): an = q * math.pi / 3; e = np.array([math.cos(an), 0, math.sin(an)]); strip(a + e * t * .5, a + e * t * .5 + Y * H / 12, t * .7, e, 2)
+    for i in range(n):
+        u = (i / n) ** .85; y = H * (.04 + .95 * u); L = (H * .24 * (1 - u) ** .85 + .12) * r.uniform(.72, 1.12); a = i * 2.39996 + r.uniform(-.3, .3); d = np.array([math.cos(a), 0, math.sin(a)]); side = np.cross(d, Y); dr = r.uniform(.25, .50) + .25 * (1 - u)
+        c = lambda t: np.array([0, y, 0]) + d * L * t + Y * L * (.16 * t - dr * t * t); load = r.random() < .88; N_ = max(4, int(9 * (1 - u) + 4))
+        strip(c(.05), c(1.), .05 + .03 * L, Y, 0)
+        for j in range(N_):
+            t = (j + .6) / N_; o = c(t); ll = L * (.42 * (1 - t) + .13) * r.uniform(.7, 1.2)
+            for q in (-1, 1):
+                e = o + (side * q * .80 + d * .55) * ll - Y * ll * r.uniform(.25, .55); strip(o, e, .055 + .04 * ll, Y, 0, .02)
+                if load and r.random() < .92: up = Y * (.035 + .03 * r.random()); strip(o + up, o + (e - o) * r.uniform(.72, .96) + up, (.060 + .055 * ll) * r.uniform(.7, 1.15), Y, 1, .03)
+        if load: strip(c(.10) + Y * .05, c(.93) + Y * .05, .07 + .05 * L, Y, 1, .03)
+    o = obj("abeto%d" % v, np.array(P), Q)
+    for nm, col in (("agulha", (.028, .045, .030)), ("neve", (.82, .84, .88)), ("casca", (.07, .052, .040))): o.data.materials.append(bpy.data.materials.get(nm) or plain(nm, col, var=.08 if nm == "neve" else .4, sc_=1., k=k))
+    o.data.polygons.foreach_set("material_index", M); return o
+
+
+def turf(cols, hill, n=26000, size=.5, z0=28, h=(.35, .95), k=.0034, zspan=88):
+    """capinzal de tufos soltos, de cores diferentes"""
+    for v in range(len(cols)):
+        P, Q = [], []
+        for i in range(70):
+            a = g.uniform(0, 6.28); r0 = g.uniform(0, .55); hh = g.uniform(*h); w = .035; d = np.array([math.cos(a), 0, math.sin(a)]); t = np.array([-d[2], 0, d[0]]); b = d * r0; k_ = len(P); lean = g.uniform(.1, .5)
+            P += [b - t * w, b + t * w, b + d * lean * .35 + [0, hh * .6, 0] + t * w * .7, b + d * lean * .35 + [0, hh * .6, 0] - t * w * .7, b + d * lean + [0, hh, 0]]; Q += [(k_, k_ + 1, k_ + 2, k_ + 3), (k_ + 3, k_ + 2, k_ + 4)]
+        o = obj("tufo%d" % v, np.array(P), Q); o.data.materials.append(plain("palha%d" % v, cols[v], var=.4, sc_=.25, k=k))
+        X = g.uniform(-1.3, 1.3, n); Zf = -(z0 + zspan * g.random(n) ** 1.5); X = X * (8.6 - Zf); cl = np.sin(X * .21 + v) * np.sin(Zf * .17 + 2 * v) + .5 * np.sin(X * .6) * np.sin(Zf * .7); on = cl > g.uniform(-1.4, .4, len(X)); X, Zf = X[on], Zf[on]
+        an = g.uniform(0, 6.28, len(X)); sz = g.uniform(.55, 1.25, len(X)) * size; Yf = hill(X, Zf); c, s_ = np.cos(an) * sz, np.sin(an) * sz
+        F = np.stack([np.stack([X + a * c - b * s_, Yf, Zf - (a * s_ + b * c)], -1) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], 1).reshape(-1, 3); e_ = obj("planta%d" % v, F, np.arange(len(F)).reshape(-1, 4).tolist()); o.parent = e_; e_.instance_type = "FACES"; e_.use_instance_faces_scale = True; e_.show_instancer_for_render = False
+
+
+def stand(o, s_, x, z, y, a):
+    """planta um modelo pelo meio dele, e nao pela origem do arquivo"""
+    c0 = np.array(o.bound_box).mean(0); put([o], x - s_ * (c0[0] * math.cos(a) - c0[1] * math.sin(a)), z + s_ * (c0[0] * math.sin(a) + c0[1] * math.cos(a)), s_, a, y)
 
 
 def put(src, x, z, s=1., yaw=0., y=0., tilt=0., sq=1.):
@@ -109,6 +168,73 @@ elif layer == "mata":
         else: put(mq, x, z, g.uniform(.7, 1.2), g.uniform(0, 6.28), y - .1)
     for s in (fir, mp, mq): hide(s)
     sc.render.film_transparent = True
+elif layer == "sakura_longe":
+    A, B = (.055, .100, .034), (.075, .120, .042); PINK = ((.52, .27, .29), (.95, .71, .72)); PALE = ((.60, .39, .39), (.97, .82, .81)); fz = dict(k=.0062)
+    t1 = model("tree_small_02", PINK, .0062); t2 = model("tree_small_02", PALE, .0062); t3 = model("island_tree_02", ((.018, .030, .012), (.13, .17, .06)), .0062)
+    hill = lambda X, Z, n=None: np.maximum(0, (-Z - 40) * .055) * (1 + .4 * np.sin(X * .03 + 2) + .25 * np.sin(X * .09)) - .22
+    terrain("morro", -150, 150, -28, -125, lambda X, Z, n: hill(X, Z) + .08 * noise(n, ((1.5, 1.),), 3), 420, 160, plain("morro", (.065, .095, .034), var=.35, sc_=.5, k=.0062))
+    turf((A, B, (.10, .13, .055)), hill, 20000, .42, 26, (.14, .42), .0062)
+    for i in range(150):
+        z = -(30 + 80 * g.random() ** 1.25); x = g.uniform(-1.25, 1.25) * (8.6 - z); y = float(hill(np.array(x), np.array(z)))
+        if abs(x / (8.6 - z) + .16) < .15 and z > -84: continue
+        q = g.random(); s_ = g.uniform(1.5, 2.3); a = g.uniform(0, 6.28); src = t1 if q < .5 else (t2 if q < .88 else t3)
+        put(src, x, z, s_, a, y - .1)
+        if q < .88: put(src, x, z, s_ * .94, a + 2.2, y - .1)  # copa cheia: a mesma arvore, girada
+    for s in (t1, t2, t3): hide(s)
+    sc.render.film_transparent = True
+elif layer == "sakura_perto":
+    t1 = model("tree_small_02", ((.50, .25, .27), (.95, .70, .71)), .009); t2 = model("tree_small_02", ((.60, .38, .385), (.97, .81, .80)), .009)
+    for x, z, s_, a, t in ((-9.2, -10.2, 2.05, .4, t1), (-16.5, -14.5, 2.3, 2.0, t2), (6.6, -10.4, 1.95, 3.9, t2), (13.6, -12.6, 2.2, 5.2, t1)):
+        for j in range(3): put(t, x, z, s_ * (1 - .05 * j), a + 2.1 * j, -.12)
+    hide(t1); hide(t2); sc.render.film_transparent = True
+elif layer in ("neve_longe", "neve_perto"):
+    far = layer == "neve_longe"; kh = .0058 if far else .010; cold = dict(far=(.74, .74, .76), away=(.58, .64, .72)); haze.__defaults__ = (cold["far"], cold["away"])
+    fir = [spruce(v, k=kh) for v in range(5)]
+    if far:
+        hill = lambda X, Z, n=None: np.maximum(0, (-Z - 36) * .085) * (1 + .5 * np.sin(X * .03 + 1.6) + .3 * np.sin(X * .10)) - .15
+        terrain("morro", -150, 150, -28, -125, lambda X, Z, n: hill(X, Z) + .16 * noise(n, ((5., 1.), (1.6, .25)), 3), 420, 160, plain("morro", (.80, .82, .86), var=.05, sc_=.4, k=kh))
+        for i in range(190):
+            z = -(38 + 78 * g.random()); x = g.uniform(-1.25, 1.25) * (8.6 - z); y = float(hill(np.array(x), np.array(z)))
+            if abs(x / (8.6 - z) + .14) < .17 and z > -88: continue
+            s_ = g.uniform(.55, 1.25); put([fir[g.integers(len(fir))]], x, z, s_, g.uniform(0, 6.28), y - .1)
+    else:
+        for x, z, s_, a in ((-9.6, -10.5, .82, .4), (-16.4, -13., 1.05, 2.), (8.6, -11., .62, 4.), (13.4, -12.5, .95, 1.)): put([fir[int(a * 2) % len(fir)]], x, z, s_, a, -.15)
+    hide(fir); sc.render.film_transparent = True
+elif layer in ("verde_longe", "verde_perto"):
+    far = layer == "verde_longe"; kh = .0068 if far else .010; haze.__defaults__ = ((.74, .72, .58), (.50, .58, .56))
+    t1 = model("tree_small_02", ((.012, .022, .008), (.115, .175, .050)), kh); t2 = model("island_tree_02", ((.014, .024, .009), (.15, .19, .06)), kh)
+    if far:
+        fir = model("fir_tree_01", ((.010, .018, .009), (.075, .115, .045)), kh)
+        hill = lambda X, Z, n=None: np.maximum(0, (-Z - 32) * .13) * (1 + .4 * np.sin(X * .035 + .4) + .3 * np.sin(X * .11)) - .2
+        terrain("morro", -150, 150, -28, -125, lambda X, Z, n: hill(X, Z) + .12 * noise(n, ((1.5, 1.),), 3), 420, 160, plain("morro", (.045, .070, .024), var=.4, sc_=.6, k=kh))
+        turf(((.060, .105, .030), (.085, .130, .040), (.045, .080, .025)), hill, 26000, .6, 26, (.4, 1.1), kh)
+        for i in range(330):
+            z = -(38 + 76 * g.random()); x = g.uniform(-1.25, 1.25) * (8.6 - z); y = float(hill(np.array(x), np.array(z))); q = g.random()
+            if abs(x / (8.6 - z) + .15) < .10 and z > -66: continue
+            if q < .34: stand(fir[g.integers(len(fir))], g.uniform(.5, .95), x, z, y - .2, g.uniform(0, 6.28))
+            elif q < .78: put(t1, x, z, g.uniform(1.5, 2.6), g.uniform(0, 6.28), y - .1)
+            else: put(t2, x, z, g.uniform(1.0, 1.8), g.uniform(0, 6.28), y - .1)
+        hide(fir)
+    else:
+        for x, z, s_, a, t in ((-9.0, -10.2, 2.1, .9, t1), (-15.6, -12.5, 2.4, 3., t1), (7.4, -10.5, 2.1, 4.4, t1), (14.0, -13., 2.3, 1.4, t2)):
+            for j in range(2): put(t, x, z, s_ * (1 - .05 * j), a + 2.1 * j, -.15)
+    hide(t1); hide(t2); sc.render.film_transparent = True
+elif layer == "montanha":
+    # um pico so', alto, com neve no topo, e contrafortes que somem na nevoa da agua. Escala real: 9 km de distancia
+    haze.__defaults__ = ((.70, .69, .68), (.52, .59, .67)); D0 = 9000.
+    def rid(n, sd, o=7):
+        r = np.random.default_rng(sd); t = np.zeros(n); w = 1.; amp = 1.
+        for i in range(o):
+            q = gf(r.normal(size=n), 60. / 2 ** i, mode="wrap"); q = 1 - np.abs(q / q.std()) * .8; t += amp * q * w; w = np.clip(q * .9 + .1, 0, 1); amp *= .5
+        return t
+    def fn(X, Z, n):
+        r = rid(n, 21); r2 = rid(n, 5); cx = np.hypot((X - 1500) / 1.18, Z + D0); cone = 2150 * np.exp(-cx / 1750); a = np.arctan2(Z + D0, X - 1500); ribs = 1 + .16 * np.sin(a * 9 + r * 1.2 + cx * .0012) * np.clip(cx / 900, 0, 1)
+        low = 330 * np.exp(-((X + 5200) / 2600) ** 2) + 260 * np.exp(-((X - 6800) / 1900) ** 2) + 120
+        return np.maximum(0, cone * ribs * (.86 + .10 * r * np.clip(cx / 700, .25, 1)) + low * (.35 + .42 * r2) * np.clip((-Z - D0 + 3800) / 3000, 0, 1)) - 30
+    P = terrain("pico", -13000, 13000, -D0 + 3600, -D0 - 3000, fn, 1500, 520, plain("rocha", (.105, .105, .110), var=.45, sc_=.004, k=.000085))
+    mt = bpy.data.materials["rocha"]; n = mt.node_tree; L = n.links; b = n.nodes["Principled BSDF"]; src = b.inputs["Base Color"].links[0].from_socket; ge = n.nodes.new("ShaderNodeNewGeometry"); sp = n.nodes.new("ShaderNodeSeparateXYZ"); L.new(ge.outputs["Position"], sp.inputs[0]); sn = n.nodes.new("ShaderNodeSeparateXYZ"); L.new(ge.outputs["Normal"], sn.inputs[0])
+    h1 = n.nodes.new("ShaderNodeMapRange"); h1.inputs[1].default_value = 620; h1.inputs[2].default_value = 1250; L.new(sp.outputs[2], h1.inputs[0]); s1 = n.nodes.new("ShaderNodeMapRange"); s1.inputs[1].default_value = .62; s1.inputs[2].default_value = .86; L.new(sn.outputs[2], s1.inputs[0]); mu = n.nodes.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(h1.outputs[0], mu.inputs[0]); L.new(s1.outputs[0], mu.inputs[1])
+    mx = n.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs[7].default_value = (.82, .84, .88, 1); L.new(mu.outputs[0], mx.inputs[0]); L.new(src, mx.inputs[6]); L.new(mx.outputs[2], b.inputs["Base Color"]); cam.data.clip_end = 40000; sc.render.film_transparent = True
 else:
     mp = model("tree_small_02", ((.045, .007, .004), (.72, .19, .06)), .006); rk = model("rock_moss_set_01", None, .006); bl = model("namaqualand_boulder_02", None, .006); ln = model("wooden_lantern_01", None, .006)
     put(mp, 6.6, -9.0, 1.45, .6); put(mp, 9.4, -11.5, 1.25, 2.4); put(mp, -11.5, -13.5, 1.35, 4.0)

@@ -42,3 +42,13 @@ A hakama e as mangas do ronin e a hakama do samurai são simuladas na placa de v
 Cada golpe de katana é uma lista de 9 a 10 momentos com curva entre eles, em vez de 3 poses. `t` = 1 é o contato e cai no mesmo quadro da simulação: tempo, alcance e dano não mudaram. Um corte lateral com a lâmina já à esquerda volta pelo outro lado (`back`). A mão esquerda fica sempre no cabo (`_arm` em `real/rig.gd`); confira com `tools/dev/t.sh tools/dev/arms_real.gd`.
 
 Para olhar: `real/dev_golpes.tscn` (tira de um golpe) e `real/dev_luta.tscn` (luta com a câmera do jogo).
+
+## Lugares (`real/lugares.gd`)
+Um só `arena.gd` monta os cinco: a ficha de cada lugar diz arquivos, cores, folhas, poeira, som e o que o chão devolve de luz. A luz do dia é a mesma em todos.
+- **Raios de sol** (`air.gdshader`): saem sempre do sol e só passam onde a máscara `<lugar>_raios.png` mostra céu aberto entre as árvores.
+- **Mata alta**: o mato tapa as pernas. O corpo abre caminho (`flow.gd`), o pé amassa (`marks.gd`) e a lâmina ceifa de verdade (`corte.gd`, mapa de 10 cm).
+- **Cerejeiras**: grama rala, pétalas pintadas no chão, soltas (voam com o passo) e caindo.
+- **Neve** (`ground.gdshader`, `SNOW`): malha fina que afunda com pé, arrasto e corpo; torrões na beira.
+- **Espelho d'água** (`agua.gdshader`): céu e montanha refletidos por conta, lutadores por uma segunda câmera (desligada no Leve), ondas a cada passo.
+
+Para refazer: `backdrop.py` (fundos no Blender) → `fundos.py` (recortes, `fundos.json`, raios) → `lugar.py` (chão e plantas) → `oculta.py` → `godot --import` → `importar.py` → `godot --import`. Ver um lugar: `real/dev_lugar.tscn`. O pacote não pode passar de 100 MiB (limite do GitHub).

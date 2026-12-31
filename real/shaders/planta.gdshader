@@ -16,10 +16,14 @@ uniform sampler2D marks : repeat_disable, filter_linear;
 uniform sampler2D copa : repeat_enable, filter_linear;
 uniform vec2 trim[120]; // por tipo e altura: onde a planta comeca e termina de lado; sem isso o video gasta em pontos vazios
 uniform float tops[24];
+uniform vec3 tone_a = vec3(0.70, 0.76, 0.60);
+uniform vec3 tone_b = vec3(1.10, 0.98, 0.82);
+uniform sampler2D cuts : repeat_disable, filter_linear, hint_default_white; // altura em que a lamina ceifou (1 = inteiro)
 varying vec3 v_sun;
 varying vec3 v_sky;
 varying vec4 v_air;
 varying float v_up;
+varying float v_high; // metros acima do chao
 
 void vertex() {
 	vec3 at = MODEL_MATRIX[3].xyz;
@@ -27,6 +31,9 @@ void vertex() {
 	float own = fract(INSTANCE_CUSTOM.z * 7.31);
 	int ki = int(kind);
 	float row = mix(INSTANCE_CUSTOM.w, 1.0, 1.0 - UV.y); // w = base que as plantas da frente sempre tapam (oculta.py)
+#ifdef NEAR
+	row = min(row, max(textureLod(cuts, (at.xz + vec2(6.4, 2.6)) / vec2(12.8, 5.2), 0.0).r * 2.0 / (length(MODEL_MATRIX[1].xyz) * tops[ki]), INSTANCE_CUSTOM.w) + step(0.99, textureLod(cuts, (at.xz + vec2(6.4, 2.6)) / vec2(12.8, 5.2), 0.0).r));
+#endif
 	float rb = min(row * 4.0, 3.999);
 	int ri = ki * 5 + int(rb);
 	vec2 tr = mix(trim[ri], trim[ri + 1], fract(rb)) + vec2(-0.02, 0.02) * step(0.01, INSTANCE_CUSTOM.w);
@@ -53,6 +60,7 @@ void vertex() {
 	w += lean(d, up, size);
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
 	v_up = up;
+	v_high = up * size - 0.07;
 	// luz: o capim da frente cobre o sol da base; a rajada vira as folhas e muda o brilho
 	vec4 gd = textureLod(land, (at.xz + vec2(24.0, 30.0)) / vec2(48.0, 36.0), 1.0);
 	float top = smoothstep(0.05, 0.85, up * size / (tallk ? 1.1 : 0.55));
@@ -63,7 +71,7 @@ void vertex() {
 #endif
 	float n1 = textureLod(brush, at.xz * 0.045, 2.0).g;
 	float tn = clamp(INSTANCE_CUSTOM.y * 0.75 + smoothstep(0.35, 0.65, n1) * 0.45 - 0.10, 0.0, 1.0);
-	vec3 tone = mix(vec3(0.70, 0.76, 0.60), vec3(1.10, 0.98, 0.82), tn) * mix(0.82, 1.14, fract(own * 13.3));
+	vec3 tone = mix(tone_a, tone_b, tn) * mix(0.82, 1.14, fract(own * 13.3));
 	v_sun = tone * SUN_C * sun * 1.25;
 	v_sky = tone * (SKY_C * 0.95 + GLOW_C * 0.22) * mix(gd.a * 0.85, 1.0, top) * 1.25;
 	v_air = haze(w, CAMERA_POSITION_WORLD);
@@ -74,6 +82,10 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(tex, UV);
+#ifdef FROST
+	// neve juntada no pe' e pousada nas pontas
+	t.rgb = mix(t.rgb, vec3(0.80, 0.82, 0.85), clamp(smoothstep(0.17, 0.05, v_high + t.g * 0.10) + smoothstep(0.62, 0.95, fract(v_high * 7.0 + t.r * 3.0)) * 0.45, 0.0, 1.0));
+#endif
 	// folhas finas somem nas versoes pequenas da textura: o corte acompanha para o tufo nao rarear nem piscar
 	float lod = textureQueryLod(tex, UV).x;
 	if (t.a < mix(0.46, 0.20, clamp(lod * 0.45, 0.0, 1.0))) discard;

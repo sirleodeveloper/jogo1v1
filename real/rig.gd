@@ -23,6 +23,8 @@ const Golpes = preload("res://real/golpes.gd")
 var cut := "" ## caminho escolhido para o golpe atual
 var cut_of := ""
 var last_cut := 0
+const CALM := {"hip": Vector3(0, -0.01, 0), "hr": Vector3(0, 0.10, 0), "ch": Vector3(0.0, 0.10, 0), "fl": Vector3(0.12, 0, -0.04), "fr": Vector3(-0.12, 0, 0.06), "yl": 0.35, "yr": -0.25,
+	"h": Vector3(-0.285, 0.775, 0.10), "b": Vector3(-0.22, -0.80, 0.50), "e": Vector3(0, -0.6, -0.8), "o": Vector3(0.265, 0.775, 0.045), "two": 0.0}
 const REACH := 1.05 ## braco esquerdo quase esticado, contando a palma
 var hang := {"L": 0.0, "R": 0.0} ## giro da manga em volta do antebraco
 ## corpo por dentro do pano: osso, osso, raio, peca que mora em volta (-1 = nenhuma)
@@ -199,6 +201,13 @@ func _springs(m: Dictionary) -> void:
 			c.rotation_offset = Basis(x, y, x.cross(y)).get_rotation_quaternion()
 
 
+## Em pe', a' espera: bracos soltos ao lado do corpo, cotovelo para tras, ponta da espada baixa.
+func _stance() -> Dictionary:
+	if calm:
+		return CALM
+	return super()
+
+
 ## Golpe em momentos (real/golpes.gd). O contato cai no mesmo quadro de sempre: so' muda o caminho do corpo.
 func _swing(o: Sim.Fighter, st: Dictionary, t: float) -> Array:
 	if cls != "duas":
@@ -279,6 +288,11 @@ func _sleeve(s: String, delta: float) -> void:
 	now -= a * now.dot(a)
 	var want := Vector3.DOWN - a * Vector3.DOWN.dot(a)
 	var flat := smoothstep(0.2, 0.6, want.length()) # braco em pe' nao tem lado de baixo
+	if a.y < -0.6: # braco caido: a boca da manga repousa atras do antebraco, junto do corpo
+		var k := smoothstep(-0.6, -0.95, a.y)
+		var back: Vector3 = bones.Chest * Vector3(0.10 if s == "L" else -0.10, 0, -1)
+		want = want.lerp((back - a * back.dot(a)).normalized(), k)
+		flat = maxf(flat, k)
 	var to := clampf(now.signed_angle_to(want, a), -1.7, 1.7) if want.length() > 0.05 and now.length() > 0.05 else 0.0
 	hang[s] = to * flat if restart else lerpf(hang[s], to, (1.0 - exp(-14.0 * delta)) * flat)
 	var n := "Slv" + s

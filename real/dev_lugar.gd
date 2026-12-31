@@ -1,0 +1,78 @@
+extends Node
+## Um lugar visto do menu ou no meio de uma luta (so' para trabalhar).
+## godot --fixed-fps 60 res://real/dev_lugar.tscn -- saida.png lugar hora(0..4) nivel menu|luta quadros=60,200 [cam=x,y,z,ax,ay,az,fov] [semente=7]
+const Bot = preload("res://sim/bot.gd")
+
+
+func _ready() -> void:
+	RenderingServer.render_loop_enabled = false
+	var a := OS.get_cmdline_user_args()
+	var want := [40]
+	var cam := []
+	var sd := 7
+	for x in a:
+		if x.begins_with("quadros="):
+			want = Array(x.trim_prefix("quadros=").split(",")).map(func(q: String) -> int: return int(q))
+		elif x.begins_with("cam="):
+			cam = Array(x.trim_prefix("cam=").split(",")).map(func(q: String) -> float: return float(q))
+		elif x.begins_with("semente="):
+			sd = int(x.trim_prefix("semente="))
+	seed(sd)
+	var t0 := Time.get_ticks_msec()
+	var m: Node = load("res://real/main.tscn").instantiate()
+	m.set("force", {"level": int(a[3]), "place": a[1], "hour": int(a[2]), "auto": false, "res": 1.0})
+	add_child(m)
+	while m.duel == null:
+		await get_tree().process_frame
+	print("montou ", Time.get_ticks_msec() - t0)
+	if a[4] == "luta":
+		m.fight()
+		var old: Node3D = m.duel
+		while m.duel == null or m.duel == old:
+			await get_tree().process_frame
+		m.duel.demo = Bot.new()
+		m.duel.demo.setup(2, 0, sd)
+	m.fade.color.a = 0.0
+	m.process_mode = Node.PROCESS_MODE_DISABLED
+	var d: Node3D = m.duel
+	var n := -1
+	while n < want.max():
+		n += 1
+		if a[4] == "luta":
+			d._process(1.0 / 60.0)
+		else:
+			m._process(1.0 / 60.0)
+			if d.pano:
+				d.pano.run()
+		d.arena._process(1.0 / 60.0)
+		if d.arena.bits and d.arena.bits.live.size() > 6 and not m.has_meta("ceifou"):
+			m.set_meta("ceifou", n)
+			print("foto ceifou ", n)
+			if "ceifa" in a:
+				want.append(n + 5)
+				want.append(n + 60)
+		if n % int(m.get_meta('passo', 12)) == 0: # o pano roda na fila do video
+			await get_tree().process_frame
+		if n in want:
+			var xf: Transform3D = d.cam.transform
+			var fv: float = d.cam.fov
+			if not cam.is_empty():
+				d.cam.position = Vector3(cam[0], cam[1], cam[2])
+				d.cam.look_at(Vector3(cam[3], cam[4], cam[5]))
+				d.cam.fov = cam[6]
+				if d.arena.twin:
+					d.arena._look_up()
+				m.ui.visible = false
+				m.fps.visible = false
+			RenderingServer.render_loop_enabled = true
+			for i in 3:
+				await RenderingServer.frame_post_draw
+			var f: String = a[0]
+			if want.size() > 1:
+				f = f.replace(".png", "_%d.png" % n)
+			get_viewport().get_texture().get_image().save_png(f)
+			print("foto ", n, " ", Time.get_ticks_msec() - t0, " ms", " tri ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " desenhos ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " mem ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576)
+			RenderingServer.render_loop_enabled = false
+			d.cam.transform = xf
+			d.cam.fov = fv
+	OS.kill(OS.get_process_id()) # sair do jeito normal trava com o desenho parado

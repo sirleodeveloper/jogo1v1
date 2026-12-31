@@ -12,6 +12,9 @@ uniform sampler2D land : repeat_disable, filter_linear_mipmap;
 uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
 uniform sampler2D marks : repeat_disable, filter_linear;
 uniform sampler2D copa : repeat_enable, filter_linear;
+uniform vec3 tone_a = vec3(0.120, 0.128, 0.046);
+uniform vec3 tone_b = vec3(0.300, 0.225, 0.105);
+uniform sampler2D cuts : repeat_disable, filter_linear, hint_default_white;
 varying vec3 v_sun;
 varying vec3 v_sky;
 
@@ -31,6 +34,8 @@ void vertex() {
 	vec2 m = textureLod(marks, (root.xz + vec2(6.4, 2.0)) / vec2(12.8, 4.0), 0.0).rg;
 	float low = clamp(m.r * 0.8 + m.g, 0.0, 1.0); // pisada
 	bh *= 1.0 - 0.62 * low;
+	float cut = textureLod(cuts, (root.xz + vec2(6.4, 2.6)) / vec2(12.8, 5.2), 0.0).r;
+	bh = min(bh, cut * 2.0 + step(0.99, cut));
 	vec2 d = vec2(cos(a), sin(a)) * mix(0.16, 0.72, COLOR.b) * (1.0 + low * 0.7);
 	vec2 mv = breeze(brush, at.xz, 1.75, own + COLOR.a * 0.35, up * 0.9) * open_air(at.y);
 	d += mv * mix(0.8, 1.2, COLOR.a) + shove(root.xz) * 1.25;
@@ -52,7 +57,7 @@ void vertex() {
 	// contra a luz a folha acende por dentro; as viradas de lado, menos. Inclinar muda o brilho: e' o que faz a onda aparecer
 	sun *= mix(0.55, 1.15, abs(sin(a * 1.0 + 0.6))) * (1.0 + 0.55 * clamp(mv.x, -0.4, 0.5));
 	float g = clamp(tone * 0.8 + COLOR.a * 0.45 - 0.1, 0.0, 1.0);
-	vec3 c = mix(vec3(0.120, 0.128, 0.046), vec3(0.300, 0.225, 0.105), g);
+	vec3 c = mix(tone_a, tone_b, g);
 	c = mix(c * 0.62, c * 1.28, top);
 	vec4 air = haze(w, CAMERA_POSITION_WORLD);
 	v_sun = c * SUN_C * sun * 0.62 * (1.0 - air.a);

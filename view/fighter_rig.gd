@@ -971,6 +971,8 @@ func _arm(s: String, g: Vector3, axis: Vector3, free: float, edge := Vector3.ZER
 	var gr: Dictionary = grip[s]
 	var rel: Vector3 = gr.pos - rest[hd]
 	var pole: Vector3 = bones.Chest * Vector3(side * 0.50, -1.0, -0.22)
+	if calm:
+		pole = bones.Chest * Vector3(side * 0.25, -0.3, -1.0)
 	if not dead.is_empty(): # deitado, o cotovelo fica de lado e para cima, nunca dentro do chão
 		pole = pole.lerp(bones.Chest * Vector3(side, 0, 0) * Vector3(1, 0, 1) + Vector3(0, 0.12, 0), clampf(1.6 - pos.Chest.y * 1.6, 0.0, 1.0))
 	pos[up] = _child(up)

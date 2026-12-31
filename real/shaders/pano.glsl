@@ -180,7 +180,10 @@ void main() {
 				vec3 o = goal - m;
 				o -= (Bb - A) * dot(o, Bb - A) / max(dot(Bb - A, Bb - A), 1e-6);
 				float lo = length(o);
-				if (lo > 0.02 && len < r * 1.6 && dot(e, o) < -0.15 * len * lo) { e = o; len = lo; x = m + o / lo * r; }
+				if (lo > 0.02 && dot(e, o) < -0.15 * len * lo) { // perto: poe na pele; longe (a perna saiu do tubo): traz de volta sem tranco
+					if (len < r * 1.6) { e = o; len = lo; x = m + o / lo * r; }
+					else { x = mix(x, goal, 0.45); e = x - m; len = length(e); }
+				}
 			}
 			if (len < r) {
 				x = m + e / max(len, 1e-5) * r;

@@ -2,6 +2,7 @@ extends RefCounted
 ## Materiais iluminados do teste realista.
 
 const Quality = preload("res://real/quality.gd")
+const Lugares = preload("res://real/lugares.gd")
 const T := "res://assets/real/tex/"
 static var _sh := {}
 
@@ -27,7 +28,7 @@ static func make(shader: String, params := {}, defs := []) -> ShaderMaterial:
 	m.shader = _sh[id]
 	for k in params:
 		m.set_shader_parameter(k, params[k])
-	for k in [["brush", "res://assets/textures/brush.png"], ["copa", T + "copa_luz.png"], ["land", T + "terreno.png"]]:
+	for k: Array in [["brush", "res://assets/textures/brush.png"], ["copa", T + "copa_luz.png"], ["land", Lugares.path("land.png") if Lugares.id != "agua" else T + "terreno.png"]]:
 		if not params.has(k[0]):
 			m.set_shader_parameter(k[0], load(k[1]))
 	return m

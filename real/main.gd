@@ -12,6 +12,7 @@ const Clock = preload("res://real/clock.gd")
 const CFG := "user://real.json"
 const Quality = preload("res://real/quality.gd")
 const Clima = preload("res://real/clima.gd")
+const Lugares = preload("res://real/lugares.gd")
 
 var audio: Node
 var layer := CanvasLayer.new()
@@ -20,7 +21,7 @@ var duel: Node3D
 var fade := ColorRect.new()
 var fps := Label.new()
 var pausebox: Control
-var cfg := {"level": 3, "auto": true, "side": 0, "res": 1.0, "cap": 1.0, "hour": -1}
+var cfg := {"level": 3, "auto": true, "side": 0, "res": 1.0, "cap": 1.0, "hour": -1, "place": "campo"}
 var t := 0.0
 var n := 0
 var low := 0
@@ -32,6 +33,7 @@ var high := 0 ## segundos seguidos com folga
 var clock := Clock.new()
 var home := true
 var spin := 0.0
+var force := {} ## so' para fotos de trabalho: vale por cima do que esta' guardado
 
 
 func _ready() -> void:
@@ -43,10 +45,13 @@ func _ready() -> void:
 			cfg.merge(v, true)
 	if int(cfg.get("v", 0)) < 4: # desenho mais leve: mede de novo a partir de um ponto seguro
 		cfg.merge({"level": 3, "auto": true, "v": 4, "res": 0.80, "calm": false, "cap": 1.0}, true)
+	cfg.merge(force, true)
 	cfg.level = clampi(int(cfg.level), 0, 3)
 	cfg.side = clampi(int(cfg.side), 0, 1)
 	cfg.hour = clampi(int(cfg.hour), -1, Clima.HOURS.size() - 1)
 	Clima.hold = cfg.hour
+	if not Lugares.ALL.has(cfg.place):
+		cfg.place = "campo"
 	add_child(clock)
 	audio = Audio.new()
 	add_child(audio)
@@ -119,7 +124,7 @@ func _world(training := false) -> void:
 	add_child(duel)
 	var a := {"sword": KATANA.duplicate(), "style": "rio", "look": {}, "real": ["ronin", "samurai"][cfg.side]}
 	var b := {"sword": KATANA.duplicate(), "style": "pedra", "look": {}, "real": ["samurai", "ronin"][cfg.side]}
-	duel.start(a, b, "capim", 1, training, randi())
+	duel.start(a, b, cfg.place, 1, training, randi())
 
 
 func menu() -> void:
@@ -130,11 +135,11 @@ func menu() -> void:
 		for r in duel.rigs:
 			r.calm = true
 		audio.set_music("")
-		audio.set_ambience("amb_capim", 0.6)
+		audio.set_ambience(Lugares.now().amb, 0.6)
 		var v := VBoxContainer.new()
 		v.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 		v.offset_left = 90
-		v.offset_top = -245
+		v.offset_top = -280
 		v.add_theme_constant_override("separation", 14)
 		ui.add_child(v)
 		v.add_child(Kit.label("Um Golpe", 64, Kit.CREAM, true))
@@ -166,6 +171,13 @@ func menu() -> void:
 			pending = true # troca com a tela escura
 			menu())
 		v.add_child(q)
+		var p := _btn("", func() -> void: pass)
+		p.text = "Lugar: %s" % Lugares.now().name
+		p.pressed.connect(func() -> void:
+			cfg.place = Lugares.ORDER[(Lugares.ORDER.find(cfg.place) + 1) % Lugares.ORDER.size()]
+			_store()
+			menu())
+		v.add_child(p)
 		var h := _btn("", func() -> void: pass)
 		h.text = "Luz do dia: %s" % Clima.names()[cfg.hour + 1]
 		h.pressed.connect(func() -> void:

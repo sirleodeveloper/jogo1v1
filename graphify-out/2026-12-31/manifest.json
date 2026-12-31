@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "version.json": {
-    "mtime": 1798688583.5566895,
-    "seen": 1798688698.3264616,
-    "ast_hash": "1654d5da7b8846e884bf66352b47129e",
+    "mtime": 1798708767.5517616,
+    "seen": 1798709031.7834098,
+    "ast_hash": "e427b63cdc0935d85bdf4d15131120c2",
     "semantic_hash": ""
   },
   "README.md": {
@@ -78,15 +78,15 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1798685854.044968,
-    "seen": 1798685855.998041,
-    "ast_hash": "82f86f82594d86e58686528deaafde36",
+    "mtime": 1798688699.5592601,
+    "seen": 1798709031.7834122,
+    "ast_hash": "14a399e8304e3aa9a0c7a431c357c045",
     "semantic_hash": ""
   },
   "updates/version.json": {
-    "mtime": 1798685884.8810632,
-    "seen": 1798688110.1698844,
-    "ast_hash": "fc9b416f23c6efdcebd53664e4c14863",
+    "mtime": 1798688728.4886947,
+    "seen": 1798709031.783408,
+    "ast_hash": "4944839e6ff8324701c6c3282cc7869e",
     "semantic_hash": ""
   },
   "tools/dev/shots.sh": {
@@ -132,15 +132,15 @@
     "semantic_hash": ""
   },
   "tools/real/atlas.py": {
-    "mtime": 1798669408.5708258,
-    "seen": 1798685855.9980152,
-    "ast_hash": "3e21c00be4f7a84cb2b736a38d0ea3c2",
+    "mtime": 1798706888.9903286,
+    "seen": 1798709031.7833533,
+    "ast_hash": "5a5ad34784297f675831e2bc35b0d2f3",
     "semantic_hash": ""
   },
   "tools/real/backdrop.py": {
-    "mtime": 1798671213.6421573,
-    "seen": 1798685855.9980168,
-    "ast_hash": "b2522055f1c74946a1a052b98d5cb1ca",
+    "mtime": 1798707324.5663173,
+    "seen": 1798709031.7833562,
+    "ast_hash": "89aabaa2454601f8e29beed82b6f5ebb",
     "semantic_hash": ""
   },
   "tools/real/body.py": {
@@ -204,15 +204,15 @@
     "semantic_hash": ""
   },
   "tools/real/oculta.py": {
-    "mtime": 1798675740.9345922,
-    "seen": 1798685855.998029,
-    "ast_hash": "161628ed8868f691bec56a4c5278dc80",
+    "mtime": 1798707792.7814622,
+    "seen": 1798709031.7833877,
+    "ast_hash": "3e1abbdd84bccdfaa6cb77ada828e2da",
     "semantic_hash": ""
   },
   "tools/real/recorte.py": {
-    "mtime": 1798674184.8010733,
-    "seen": 1798685855.9980302,
-    "ast_hash": "7c7920690befd65429f8e9afd57dc43d",
+    "mtime": 1798707792.7774756,
+    "seen": 1798709031.783393,
+    "ast_hash": "59e0eb54166a768847716fb1627db691",
     "semantic_hash": ""
   },
   "tools/real/sim.py": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "tools/real/tufts.py": {
-    "mtime": 1798669482.8688967,
-    "seen": 1798685855.9980342,
-    "ast_hash": "80e5b2d614a0f474a55249426de64742",
+    "mtime": 1798707026.8477678,
+    "seen": 1798709031.783402,
+    "ast_hash": "26f4813c2d6a092fa69859805da72ee7",
     "semantic_hash": ""
   },
   "CREDITOS.md": {
@@ -246,15 +246,39 @@
     "semantic_hash": ""
   },
   "design/render.md": {
-    "mtime": 1798688340.7497098,
-    "seen": 1798688698.3264678,
-    "ast_hash": "e8931875913e75ccfbf5fb73e7205c97",
+    "mtime": 1798709026.5397768,
+    "seen": 1798709031.7834206,
+    "ast_hash": "fb290af074c4e94d316e0e96f6dfac62",
     "semantic_hash": ""
   },
   "tools/real/gaiola.py": {
     "mtime": 1798686766.3526745,
     "seen": 1798688110.1698666,
     "ast_hash": "efc93acfb7acafd1a35c8a64343b3d44",
+    "semantic_hash": ""
+  },
+  "tools/real/fundos.py": {
+    "mtime": 1798707792.7776635,
+    "seen": 1798709031.783374,
+    "ast_hash": "d6f5aa9d43592a2349562eae305ba87a",
+    "semantic_hash": ""
+  },
+  "tools/real/importar.py": {
+    "mtime": 1798706817.0196455,
+    "seen": 1798709031.7833784,
+    "ast_hash": "9acc943728c438f77ea8e47884a010bf",
+    "semantic_hash": ""
+  },
+  "tools/real/lugar.py": {
+    "mtime": 1798708324.1888604,
+    "seen": 1798709031.7833834,
+    "ast_hash": "cbde861d80fe4677913c3e6b5fd8481d",
+    "semantic_hash": ""
+  },
+  "tools/real/raios.py": {
+    "mtime": 1798706802.1430798,
+    "seen": 1798709031.7833898,
+    "ast_hash": "99d69abbf8623e59afe9d86459c84acc",
     "semantic_hash": ""
   }
 }

@@ -19,12 +19,12 @@ void vertex() {
 	vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), view));
 	vec3 up = cross(view, side);
 	vec2 q = UV * 2.0 - 1.0;
-	float s = low ? 0.0 : mix(0.0035, 0.0075, own);
+	float s = low ? 0.0 : mix(0.0024, 0.0048, own);
 	w += low ? side * q.x * mix(0.7, 1.25, own) + up * q.y * mix(0.13, 0.24, own) : (side * q.x + up * q.y) * s;
 	float lit = leaves(copa, w) * (1.0 - COVER);
 	vec3 c = low ? vec3(0.30, 0.22, 0.15) * (SUN_C * 0.16 * (0.3 + 0.7 * lit) + SKY_C) : AIR_SUN * (0.5 + 0.9 * lit);
 	// a poeira so' levanta quando a rajada passa
-	float a = low ? 0.17 * smoothstep(0.72, 1.0, g + 0.18 * sin(real_wind * 0.7 + own * 30.0)) : 0.62 * lit * smoothstep(-0.2, 0.7, sin(real_wind * 1.3 + own * 50.0));
+	float a = low ? 0.17 * smoothstep(0.72, 1.0, g + 0.18 * sin(real_wind * 0.7 + own * 30.0)) : 0.45 * lit * smoothstep(-0.2, 0.7, sin(real_wind * 1.3 + own * 50.0));
 	tint = vec4(c, a * edge);
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
 	if (tint.a < 0.004) VERTEX = vec3(0.0, -50.0, 0.0);

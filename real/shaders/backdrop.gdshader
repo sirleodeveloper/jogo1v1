@@ -7,6 +7,10 @@ uniform sampler2D hills : repeat_disable, filter_linear_mipmap; // relevo da ser
 uniform sampler2D tex : source_color, repeat_disable, filter_linear_mipmap;
 uniform vec2 band = vec2(0.0, 1.0); // faixa da foto que a mata ocupa
 uniform vec3 ref_cam = vec3(0.0, 1.6, 8.6);
+uniform float hills_k = 1.0; // 0 = sem serra
+uniform float sway_k = 1.0; // 0 = montanha, nada balanca
+uniform float fog = 0.0; // nevoa deitada no horizonte
+uniform float white = 0.0; // serra nevada
 varying vec2 uv_far;
 varying vec2 uv_cloud;
 varying vec3 v_sky; // ceu limpo
@@ -39,21 +43,23 @@ void vertex() {
 void fragment() {
 	// cada copa balanca devagar no seu tempo; o morro fica parado
 	float up = smoothstep(0.46, 0.20, UV.y);
-	vec2 sway = vec2(sin(real_wind * 0.8 + UV.x * 55.0) * 0.00055 + sin(real_wind * 2.6 + UV.y * 160.0 + UV.x * 210.0) * 0.00020, sin(real_wind * 2.1 + UV.x * 260.0) * 0.00025) * up;
+	vec2 sway = vec2(sin(real_wind * 0.8 + UV.x * 55.0) * 0.00055 + sin(real_wind * 2.6 + UV.y * 160.0 + UV.x * 210.0) * 0.00020, sin(real_wind * 2.1 + UV.x * 260.0) * 0.00025) * up * sway_k;
 	vec4 b = texture(tex, vec2(UV.x + sway.x, clamp((UV.y + sway.y - band.x) / (band.y - band.x), 0.002, 0.998)));
 	// a mata foi fotografada a' tarde: aqui recebe a luz da hora e o ar da distancia
 	vec3 c = mix(b.rgb * v_wood, v_far, clamp((MIST - 1.0) * 0.28, 0.0, 0.4));
 	if (b.a < 0.99) {
 		vec4 m = textureLod(hills, clamp(uv_far, vec2(0.002), vec2(0.998)), 0.0);
 		vec3 back = v_far * mix(1.10, 0.92, uv_far.y) * (0.35 + 1.30 * m.r);
-		if (m.a < 0.99) {
+		back = mix(back, back * 1.05 + (SKY_C * 0.28 + SUN_C * 0.030) * smoothstep(0.30, 0.75, m.r), white);
+		if (m.a * hills_k < 0.99) {
 			vec3 k = textureLod(clouds, uv_cloud, 0.0).rgb;
 			// nuvem: escura por baixo, acesa na beira que olha para o sol
 			vec3 sky = mix(v_sky, real_hor.rgb * 0.72 + v_puff * smoothstep(0.25, 0.85, k.g), k.r * v_low);
 			sky = mix(sky, v_grey * (0.45 + 1.15 * k.b), COVER * 0.92);
-			back = mix(sky, back, m.a);
+			back = mix(sky, back, m.a * hills_k);
 		}
 		c = mix(back, c, b.a);
 	}
+	if (fog > 0.0) c = mix(c, v_far, clamp(exp(-max(0.457 - UV.y, 0.0) * fog) * (0.75 + 0.2 * sin(UV.x * 9.0 + real_wind * 0.03) * sin(UV.x * 23.0 - real_wind * 0.05)), 0.0, 1.0));
 	ALBEDO = c;
 }

@@ -7,6 +7,8 @@ const Marks = preload("res://real/marks.gd")
 const Flow = preload("res://real/flow.gd")
 const Leaves = preload("res://real/leaves.gd")
 const Clima = preload("res://real/clima.gd")
+const Corte = preload("res://real/corte.gd")
+const Lugares = preload("res://real/lugares.gd")
 const R := "res://assets/real/"
 const RECT := [-1.12, 1.12, 0.32, -0.38] ## o que a foto do fundo cobre: tangentes da camera de referencia
 const HW := 384 ## tamanho do mapa de altura
@@ -21,47 +23,82 @@ var ground: ShaderMaterial
 var soil: Marks
 var leaves: Leaves
 var wind := 0.0
+var place := "campo"
+var me := {} ## a ficha do lugar (lugares.gd)
+var inf := {}
+var cuts := Corte.new()
+var bits: Leaves
+var fx: Node3D
+var lift := 0.0 ## altura da neve
+var lake: ShaderMaterial
+var twin: SubViewport
+var eye: Camera3D
+var age := 0.0
 var now := {} ## luz deste instante (clima.gd)
 var _tick := 0
 var _was := [Vector3.INF, Vector3.INF]
 var _tip := [Vector3.INF, Vector3.INF]
 var _sol := {} ## recorte do portal e da arvore, para saber quando tapam o sol
 static var _h := PackedFloat32Array()
+static var _of := ""
 static var _seen := {}
 
 
-func build(_id: String) -> void:
+func build(id: String) -> void:
+	place = id if Lugares.ALL.has(id) else "campo"
+	Lugares.id = place
+	me = Lugares.now()
+	inf = Lugares.info()
+	lift = me.get("snow", 0.0)
 	theme = THEMES["capim"].duplicate()
-	theme.dust = "7d5f42"
+	theme.dust = me.dust
 	light("capim")
 	var q := Quality.now()
-	if _h.is_empty():
-		_h = FileAccess.get_file_as_bytes(R + "terreno.bin").to_float32_array()
+	if _of != place:
+		_of = place
+		if me.has("water"):
+			_h = PackedFloat32Array()
+			_h.resize(HW * HH)
+		else:
+			_h = FileAccess.get_file_as_bytes(Lugares.path("terreno.bin")).to_float32_array()
 	soil = Marks.new(q.marks)
 	Quality.wind()
-	now = Clima.state()
+	now = Lugares.tint(Clima.state())
 	_sky(q)
 	_suns(q)
 	_hour()
 	_back()
-	_ground_()
-	_field(q)
-	_blades(q)
+	if me.has("water"):
+		_water(q)
+	else:
+		_ground_()
+		_field(q)
+		if FileAccess.file_exists(Lugares.path("folhas.bin")):
+			_blades(q)
 	if q.air:
 		_air()
 		_flare()
-		_dust_()
+		if not me.has("water") and lift == 0.0:
+			_dust_()
 	leaves = Leaves.new()
 	add_child(leaves)
-	leaves.fill(q.leaves, RM.make("leaf"))
+	var petal: bool = me.get("petal", false)
+	var lt := {"tone_a": me.leaf[0], "tone_b": me.leaf[1]} if me.has("leaf") else {}
+	leaves.fill(int(q.leaves * me.leaves), RM.make("leaf", lt, ["PETAL"] if petal else []), 0.022 if petal else 0.045, 0.034 if petal else 0.085)
+	if me.has("blade"):
+		bits = Leaves.new()
+		bits.slim = 0.07
+		add_child(bits)
+		bits.fill(70, RM.make("leaf", {"tone_a": me.blade[0] * 1.25, "tone_b": me.blade[1] * 1.15}, ["BIT"]), 0.08, 0.24, true)
 	RenderingServer.global_shader_parameter_set("real_wind", 40.0)
 	wind = 40.0
-	_fall({"n": 40, "color_a": "8e3018", "color_b": "5e2412", "size": 0.075, "slim": 0.85, "fall": 0.55, "gale": Vector2(0.75, 0.10), "sway": 0.6, "box": Vector3(18, 5, 8), "mid": Vector3(0, 0, -2.0)})
+	if me.has("fall"):
+		_fall(me.fall)
 
 
 ## A hora chega ao sol de verdade (sombra dos lutadores), ao ar, ao reflexo e aos materiais.
 func _hour() -> void:
-	now = Clima.state()
+	now = Lugares.tint(Clima.state())
 	# nuvem que passa na frente do sol: devagar e pouco
 	var veil := smoothstep(0.55, 0.95, 0.5 + 0.30 * sin(wind * 0.061 + 1.0) + 0.24 * sin(wind * 0.143)) * float(now.cloud)
 	Clima.put(now, veil)
@@ -131,23 +168,109 @@ func _quad(size: Vector2, at: Vector3, mat: Material, order := 0) -> MeshInstanc
 	return mi
 
 
-## Fotos do fundo: vistas da camera de referencia encaixam no chao de verdade.
+## Fotos do fundo: vistas da camera de referencia encaixam no chao de verdade. Faixas e recortes vem de lugar/fundos.json.
 func _back() -> void:
-	var z := -34.0
+	var z: float = me.get("far", -34.0)
 	var k := CAM.z - z
-	var bg := _quad(Vector2((RECT[1] - RECT[0]) * k, (RECT[2] - RECT[3]) * k), Vector3(0, CAM.y + (RECT[2] + RECT[3]) * 0.5 * k, z),
-		RM.make("backdrop", {"clouds": load(R + "scene/nuvens.png"), "hills": load(R + "scene/serra.png"), "tex": load(R + "scene/mata.webp"), "band": Vector2(0.04, 0.62), "ref_cam": CAM}), 50)
+	var d := {"clouds": load(R + "scene/nuvens.png"), "hills": load(R + "scene/serra.png"), "tex": load(inf.tex), "band": Vector2(inf.band[0], inf.band[1]), "ref_cam": CAM}
+	if me.has("water"):
+		d.merge({"hills_k": 0.0, "sway_k": 0.0, "fog": 26.0})
+	elif lift > 0.0:
+		d.merge({"sway_k": 0.35, "white": 1.0})
+	var bg := _quad(Vector2((RECT[1] - RECT[0]) * k, (RECT[2] - RECT[3]) * k), Vector3(0, CAM.y + (RECT[2] + RECT[3]) * 0.5 * k, z), RM.make("backdrop", d), 50)
 	(bg.mesh as QuadMesh).subdivide_width = 63
 	(bg.mesh as QuadMesh).subdivide_depth = 23
 	z = -9.0
 	k = CAM.z - z
-	# portal e arvores: cada um no seu arquivo, sem margem vazia
-	for c in [["portal", 546, 0, 1274, 503, Vector2(-1, 0.31)], ["arvore", 1536, 0, 2006, 503, Vector2(-1, 2)]]:
-		var u := Rect2(c[1] / 2560.0, c[2] / 799.0, (c[3] - c[1]) / 2560.0, (c[4] - c[2]) / 799.0)
+	# o que esta' perto (portal, arvores): cada um no seu arquivo, sem margem vazia. rect em fracao da foto inteira
+	for c: Dictionary in inf.near:
+		var u := Rect2(c.rect[0], c.rect[1], c.rect[2] - c.rect[0], c.rect[3] - c.rect[1])
 		var w: float = (RECT[1] - RECT[0]) * k
 		var h: float = (RECT[2] - RECT[3]) * k
 		_quad(Vector2(u.size.x * w, u.size.y * h), Vector3(RECT[0] * k + (u.position.x + u.size.x * 0.5) * w, CAM.y + RECT[2] * k - (u.position.y + u.size.y * 0.5) * h, z),
-			RM.make("layer", {"tex": load(R + "scene/%s.webp" % c[0]), "tree": c[5], "root": 0.88}), -5)
+			RM.make("layer", {"tex": load(c.tex), "tree": Vector2(c.tree[0], c.tree[1]), "root": c.root, "stiff": 0.3 if lift > 0.0 else 1.0}), -5)
+
+
+## Agua ate' o horizonte, nevoa em lencois e, fora do nivel Leve, uma segunda camera por baixo que ve os lutadores no espelho.
+func _water(q: Dictionary) -> void:
+	var y: float = me.water
+	var z: float = me.far
+	var k := CAM.z - z
+	lake = RM.make("agua", {"tex": load(inf.tex), "clouds": load(R + "scene/nuvens.png"), "waves": load(Lugares.path("onda.png")), "marks": soil.tex, "band": Vector2(inf.band[0], inf.band[1]),
+		"far": Vector4(RECT[1] * k, CAM.y + RECT[2] * k, CAM.y + RECT[3] * k, z), "fog": 26.0})
+	var p := PlaneMesh.new()
+	p.size = Vector2(330, -z + 6.0)
+	var mi := MeshInstance3D.new()
+	mi.mesh = p
+	mi.position = Vector3(0, y, (z + 6.0) * 0.5)
+	mi.material_override = lake
+	lake.render_priority = -20
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	for i in 12:
+		rings.append(Vector4(0, 0, -99, 0))
+	lake.set_shader_parameter("rings", rings)
+	# perto rala, longe fechada
+	for c in [[-3.6, 26.0, 1.2, 0.22, 0.085], [-9.0, 40.0, 2.4, 0.42, 0.050], [-19.0, 74.0, 5.2, 0.58, 0.028], [-42.0, 140.0, 11.0, 0.72, 0.014], [-85.0, 260.0, 26.0, 0.85, 0.008]]:
+		var m := RM.make("nevoa", {"power": c[3], "seed_": absf(c[0]) * 0.137, "scale": c[4]})
+		_quad(Vector2(c[1], c[2]), Vector3(0, y + c[2] * 0.5 - 0.01, c[0]), m, -4 + int(c[0] * 0.1))
+	if q.lite:
+		return
+	twin = SubViewport.new()
+	twin.transparent_bg = true
+	twin.msaa_3d = Viewport.MSAA_DISABLED
+	twin.positional_shadow_atlas_size = 0
+	twin.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	twin.mesh_lod_threshold = 6.0
+	add_child(twin)
+	eye = Camera3D.new()
+	eye.cull_mask = 16
+	eye.near = 0.1
+	eye.far = 40.0
+	var e := Environment.new()
+	e.background_mode = Environment.BG_CLEAR_COLOR
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	e.tonemap_exposure = 0.4
+	eye.environment = e
+	twin.add_child(eye)
+	eye.current = true
+	lake.set_shader_parameter("twin", twin.get_texture())
+	lake.set_shader_parameter("gain", 1.0 / 0.4)
+
+
+## Os lutadores aparecem tambem na camera do espelho.
+func twins(rigs: Array) -> void:
+	if twin == null:
+		return
+	for r: Node in rigs:
+		for n in r.find_children("*", "VisualInstance3D", true, false):
+			n.layers |= 16
+
+
+func _look_up() -> void:
+	var c := get_viewport().get_camera_3d()
+	if c == null:
+		return
+	var s := get_viewport().get_visible_rect().size
+	var h := clampi(int(minf(DisplayServer.window_get_size().y, Quality.now().px) * 0.5), 180, 540)
+	var want := Vector2i(int(h * s.x / s.y), h)
+	if twin.size != want:
+		twin.size = want
+	# camera espelhada no plano da agua; a imagem sai de cabeca para baixo e o shader desvira
+	var y: float = me.water
+	var t := c.global_transform
+	var f := func(v: Vector3) -> Vector3: return Vector3(v.x, -v.y, v.z)
+	eye.global_transform = Transform3D(Basis(f.call(t.basis.x), -f.call(t.basis.y), f.call(t.basis.z)), Vector3(t.origin.x, 2.0 * y - t.origin.y, t.origin.z))
+	eye.fov = c.fov
+
+
+## Onda que nasce em p e se abre.
+func ripple(p: Vector3, k: float) -> void:
+	rings.pop_front()
+	rings.append(Vector4(p.x, p.z, age, k))
+	lake.set_shader_parameter("rings", rings)
 
 
 ## Teia em volta do sol: aneis juntos no centro, raios juntos no lado que a tela mostra.
@@ -172,26 +295,23 @@ func _air() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.custom_aabb = AABB(Vector3(-50, -10, -50), Vector3(100, 40, 70))
-	air = RM.make("air")
+	air = RM.make("air", {"gaps": load(Lugares.path("raios.png"))})
 	mi.material_override = air
 	air.render_priority = 2
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 
 
-## Reflexo de lente. Cada peca: lugar na linha sol-centro, tamanho, tinta (linear), forma (0 clarao, 0.5 disco, 1 anel).
+## Clarao em volta do sol. Cada peca: lugar na linha sol-centro, tamanho, tinta (linear), forma (0 clarao, 0.5 disco, 1 anel).
 func _flare() -> void:
-	_sol = JSON.parse_string(FileAccess.get_file_as_string(R + "sol.json"))
+	_sol = {}
+	for i in inf.near.size():
+		_sol[i] = inf.near[i].sol
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for c in [
 		[0.0, 1.30, Color(0.95, 0.66, 0.40, 0.0)],
 		[0.0, 0.70, Color(0.095, 0.054, 0.030, 1.0)],
-		[0.50, 0.062, Color(0.170, 0.105, 0.055, 0.5)],
-		[0.72, 0.130, Color(0.040, 0.036, 0.020, 0.5)],
-		[1.22, 0.042, Color(0.022, 0.034, 0.028, 0.5)],
-		[1.42, 0.185, Color(0.007, 0.010, 0.011, 0.5)],
-		[1.68, 0.080, Color(0.028, 0.017, 0.011, 0.5)],
 	]:
 		for u in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
 			st.set_uv(u)
@@ -251,11 +371,29 @@ func _sun_open(cam: Vector3) -> float:
 func _ground_() -> void:
 	var xs := []
 	var zs := []
-	for i in 129:
-		xs.append(-8.0 + i * 0.125)
-	for i in 65:
-		zs.append(3.2 - i * 0.1)
-	ground = RM.make("ground", {"marks": soil.tex, "c_tex": load(R + "tex/chao_c.png"), "n_tex": load(R + "tex/chao_n.png"), "s_tex": load(R + "tex/chao_s.png"), "flow": flow.tex})
+	if lift > 0.0: # neve: malha fina, porque ela afunda de verdade
+		var fine := 0.045 if not Quality.now().lite else 0.09
+		var a := -8.0
+		while a < 8.0:
+			xs.append(a)
+			a += fine if absf(a) < 6.4 else 0.2
+		xs.append(8.0)
+		a = 3.2
+		while a > -3.2:
+			zs.append(a)
+			a -= fine if absf(a) < 2.0 else 0.12
+		zs.append(-3.2)
+	else:
+		for i in 129:
+			xs.append(-8.0 + i * 0.125)
+		for i in 65:
+			zs.append(3.2 - i * 0.1)
+	var d := {"marks": soil.tex, "n_tex": load(Lugares.path("chao_n.png")), "s_tex": load(Lugares.path("chao_s.png")), "flow": flow.tex}
+	if lift > 0.0:
+		d.deep = lift
+	else:
+		d.c_tex = load(Lugares.path("chao_c.png"))
+	ground = RM.make("ground", d, ["SNOW"] if lift > 0.0 else [])
 	_relief(xs, zs, ground, false)
 	xs = []
 	zs = []
@@ -269,7 +407,14 @@ func _ground_() -> void:
 	while z > -30.0:
 		z -= lerpf(0.35, 1.8, clampf((-3.5 - z) / 20.0, 0, 1))
 		zs.append(z)
-	_relief(xs, zs, RM.make("campo", {"b_c": load(R + "tex/dry.jpg")}), true)
+	_relief(xs, zs, RM.make("campo", _tones("land", {"b_c": load(R + "tex/dry.jpg")}), ["SNOW"] if lift > 0.0 else []), true)
+
+
+func _tones(k: String, d: Dictionary) -> Dictionary:
+	if me.has(k):
+		d.tone_a = me[k][0]
+		d.tone_b = me[k][1]
+	return d
 
 
 func _relief(xs: Array, zs: Array, mat: Material, hole: bool) -> void:
@@ -280,7 +425,7 @@ func _relief(xs: Array, zs: Array, mat: Material, hole: bool) -> void:
 			var e := 0.12
 			var under := 0.04 if hole and absf(a) < 7.9 and absf(b) < 3.15 else 0.0
 			st.set_normal(Vector3(height(a - e, b) - height(a + e, b), 2.0 * e, height(a, b - e) - height(a, b + e)).normalized())
-			st.add_vertex(Vector3(a, height(a, b) - under, b))
+			st.add_vertex(Vector3(a, height(a, b) + lift - under, b))
 	var w := xs.size()
 	for j in zs.size() - 1:
 		for i in w - 1:
@@ -299,17 +444,23 @@ func _relief(xs: Array, zs: Array, mat: Material, hole: bool) -> void:
 ## Plantas ja' distribuidas por tools/real/field.py, da frente para tras (o video descarta o que esta' tapado).
 ## Tres grupos: na frente (recebem sombra dos lutadores), perto (abrem caminho) e longe (so' vento).
 func _field(q: Dictionary) -> void:
-	var f := FileAccess.get_file_as_bytes(R + "capim.bin").to_float32_array()
-	if _trim.is_empty():
-		var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(R + "planta.json"))
-		_trim = j.trim
-		_tops = j.tops
-	var hid := FileAccess.get_file_as_bytes(R + "oculta.bin")
+	var f := FileAccess.get_file_as_bytes(Lugares.path("capim.bin")).to_float32_array()
+	var j := Lugares.trim()
+	_trim = j.trim
+	_tops = j.tops
+	var hid := FileAccess.get_file_as_bytes(Lugares.path("oculta.bin")) if FileAccess.file_exists(Lugares.path("oculta.bin")) else PackedByteArray()
+	if hid.is_empty():
+		hid.resize(f.size() / 10 * 4)
 	var g := [[], [], []]
+	var mow := me.has("blade") # aqui a lamina ceifa: o pe' das plantas em volta pode aparecer, entao nada dele e' escondido
 	for i in f.size() / 10:
+		if mow and absf(f[i * 10 + 2]) < 3.2:
+			hid[i * 4 + Quality.level] = 0
 		if f[i * 10 + 9] < q.grass and hid[i * 4 + Quality.level] < 255:
 			var z := f[i * 10 + 2]
 			g[0 if z > 0.0 else (1 if z > -5.0 else 2)].append(i * 10)
+			if mow and absf(z) < 2.6 and f[i * 10 + 6] < 19.5:
+				cuts.grown(f[i * 10], z, f[i * 10 + 5] * _tops[int(f[i * 10 + 6])], f[i * 10 + 4] * 0.35)
 	# ordem: lutadores, capim de perto, de longe, chao, fundo. O que ja' esta' tapado nem e' calculado
 	_tufts(f, hid, g[0], ["NEAR", "LIT"], -40)
 	_tufts(f, hid, g[1], ["NEAR"], -30)
@@ -334,7 +485,7 @@ func _tufts(f: PackedFloat32Array, hid: PackedByteArray, l: Array, defs: Array, 
 		var o: int = l[i]
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, f[o + 3]) * Basis.from_scale(Vector3(f[o + 4], f[o + 5], 1.0)), Vector3(f[o], f[o + 1], f[o + 2])))
 		mm.set_instance_custom_data(i, Color(f[o + 6] / 32.0, f[o + 7], f[o + 8], hid[o / 10 * 4 + Quality.level] / 254.0))
-	var mat := RM.make("planta", {"tex": load(R + "tex/planta.png"), "tex_l": load(R + "tex/planta_l.png"), "marks": soil.tex, "flow": flow.tex, "trim": _trim.map(func(v: Array) -> Vector2: return Vector2(v[0], v[1])), "tops": _tops}, defs)
+	var mat := RM.make("planta", _tones("plant", {"tex": Lugares.atlas(), "tex_l": Lugares.atlas(true), "marks": soil.tex, "cuts": cuts.tex, "flow": flow.tex, "trim": _trim.map(func(v: Array) -> Vector2: return Vector2(v[0], v[1])), "tops": _tops}), defs + (["FROST"] if lift > 0.0 else []))
 	mat.render_priority = order
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
@@ -346,7 +497,7 @@ func _tufts(f: PackedFloat32Array, hid: PackedByteArray, l: Array, defs: Array, 
 
 ## Folhas de verdade, em tufos. Na frente recebem a sombra dos lutadores; atras, so' a luz pronta.
 func _blades(q: Dictionary) -> void:
-	var f := FileAccess.get_file_as_bytes(R + "folhas.bin").to_float32_array()
+	var f := FileAccess.get_file_as_bytes(Lugares.path("folhas.bin")).to_float32_array()
 	# canteiros de 3 m: so' vai para o video o que a camera enquadra
 	var g := {}
 	for i in f.size() / 8:
@@ -355,10 +506,12 @@ func _blades(q: Dictionary) -> void:
 			if not g.has(key):
 				g[key] = []
 			g[key].append(i * 8)
+			if me.has("blade"):
+				cuts.grown(f[i * 8], f[i * 8 + 2], f[i * 8 + 4], 0.1)
 	var mesh := [_tuft(q.blades, 2), _tuft(ceili(q.blades * 0.67), 2), _tuft(q.blades, 3)] # no fundo a folha e' mais fina que um ponto; rente a camera, a curva aparece
 	var mats := []
 	for j in 2:
-		mats.append(RM.make("folha", {"marks": soil.tex, "flow": flow.tex}, ["LIT"] if j == 0 else []))
+		mats.append(RM.make("folha", _tones("blade", {"marks": soil.tex, "cuts": cuts.tex, "flow": flow.tex}), ["LIT"] if j == 0 else []))
 		mats[j].render_priority = -45 if j == 0 else -35
 	for key: Vector2i in g:
 		var l: Array = g[key]
@@ -411,22 +564,22 @@ func contact(rigs: Array) -> void:
 	var f := []
 	var hp := []
 	var dn := Vector4()
-	var men := []
 	for i in 2:
 		var r: Node3D = rigs[i]
 		var h: Vector3 = r.hips_world()
 		_stir(i, r, h)
 		hp.append(Vector4(h.x, h.z, clampf(1.0 - h.y / 0.8, 0.0, 1.0), 0))
-		men.append(Vector4(h.x, 0.0, h.z, clampf(r.pos.Head.y + 0.22 if r.pos.has("Head") else 1.7, 0.3, 1.9)))
 		for j in 2:
 			f.append(Vector4(r.foot[j].x, r.foot[j].z, cos(r.rotation.y), sin(r.rotation.y)))
 			dn[i * 2 + j] = clampf(1.0 - r.foot_lift[j] * 6.0, 0.0, 1.0)
-		_drag(i, r)
-	ground.set_shader_parameter("feet", f)
-	ground.set_shader_parameter("hips", hp)
-	ground.set_shader_parameter("down", dn)
-	if air:
-		air.set_shader_parameter("men", men)
+		if lake:
+			_wade(i, r)
+		else:
+			_drag(i, r)
+	if ground:
+		ground.set_shader_parameter("feet", f)
+		ground.set_shader_parameter("hips", hp)
+		ground.set_shader_parameter("down", dn)
 
 
 ## Quem anda, cai ou corta o ar mexe na grama em volta, no rumo do movimento.
@@ -437,38 +590,110 @@ func _stir(i: int, r: Node3D, h: Vector3) -> void:
 		_tip[i] = r.tip_world
 	var vel: Vector3 = (h - _was[i]) / d
 	_was[i] = h
-	flow.body(h, vel, 0.62, d)
 	var t: Vector3 = r.tip_world
-	var tv: Vector3 = (t - _tip[i]) / d
+	var from: Vector3 = _tip[i]
+	var tv: Vector3 = (t - from) / d
 	_tip[i] = t
+	if lake or lift > 0.0:
+		return
+	flow.body(h, vel, 0.62, d)
 	var fast := tv.length()
 	if fast > 5.0 and fast < 60.0: # lamina baixa mexe mais
 		var near := clampf(1.5 - t.y * 0.75, 0.15, 1.0)
 		flow.gust(t, Vector2(tv.x, tv.z).limit_length(22.0) * d * 4.5 * near, 1.5)
+		if fast > 7.0 and t.y < 1.5:
+			_mow(from, t, r.base_world, tv)
+
+
+## A lamina passa no mato alto: o que estava acima dela cai em pedacos.
+func _mow(a: Vector3, b: Vector3, base: Vector3, tv: Vector3) -> void:
+	for k in 3:
+		var tip := a.lerp(b, (k + 1) / 3.0)
+		for q: float in [1.0, 0.72, 0.45]:
+			var p := base.lerp(tip, q)
+			if p.y > 1.4:
+				continue
+			var fell := cuts.cut(p)
+			if fell > 0.12 and bits:
+				for n in mini(4, 1 + int(fell * 2.2)):
+					bits.toss(p + Vector3(randf_range(-0.10, 0.10), randf_range(0.02, 0.22), randf_range(-0.10, 0.10)), tv * randf_range(0.05, 0.14) + Vector3(randf_range(-0.5, 0.5), randf_range(0.3, 1.5), randf_range(-0.5, 0.5)))
 
 
 var _last := [[Vector3.INF, Vector3.INF], [Vector3.INF, Vector3.INF]]
 
 
-## Pe' apoiado que escorrega risca a terra.
+## Pe' apoiado que escorrega risca a terra; na neve, ate' o pe' que passa baixo abre um sulco e joga neve para a frente.
 func _drag(i: int, r: Node3D) -> void:
+	var low := 0.008 if lift == 0.0 else lift * 0.75
 	for j in 2:
 		var p: Vector3 = r.foot[j]
-		if r.foot_lift[j] > 0.008 or _last[i][j] == Vector3.INF:
+		if r.foot_lift[j] > low or _last[i][j] == Vector3.INF:
 			_last[i][j] = p
 		elif _last[i][j].distance_to(p) > 0.07:
-			if _last[i][j].distance_to(p) < 0.6:
-				soil.drag(_last[i][j], p, 0.042, 0.45)
+			var v: Vector3 = p - _last[i][j]
+			if v.length() < 0.6:
+				if lift > 0.0:
+					soil.drag(_last[i][j], p, 0.085, clampf(1.0 - r.foot_lift[j] / lift, 0.25, 0.95))
+					_snowy(p + v * 0.6, v.normalized() * 1.1, 2, 0.8)
+				else:
+					soil.drag(_last[i][j], p, 0.042, 0.45)
 			_last[i][j] = p
+
+
+## Torroes e po' de neve.
+func _snowy(p: Vector3, v: Vector3, n: int, k := 1.0) -> void:
+	if fx == null:
+		return
+	var c := Color("dfe4ea") * clampf(now.exp, 0.6, 1.0)
+	c.a = 0.95
+	fx.burst(3, Vector3(p.x, lift, p.z), n, v + Vector3(0, 0.9, 0), 0.55, 1.7 * k, 0.014, 0.55, c)
+	c.a = 0.5
+	fx.burst(2, Vector3(p.x, lift, p.z), maxi(1, n / 2), v * 0.5 + Vector3(0, 0.5, 0), 0.8, 0.6 * k, 0.055, 0.7, c)
+
+
+## Perna que anda dentro da agua puxa ondas atras de si.
+func _wade(i: int, r: Node3D) -> void:
+	for j in 2:
+		var p: Vector3 = r.foot[j]
+		if _last[i][j] == Vector3.INF or _last[i][j].distance_to(p) > 1.0:
+			_last[i][j] = p
+		elif r.foot_lift[j] < 0.10 and _last[i][j].distance_to(p) > 0.16:
+			ripple(p, 0.38)
+			_last[i][j] = p
+
+
+func _splash(p: Vector3, n: int, k: float) -> void:
+	if fx:
+		var c := Color("b9c6cc") * clampf(now.exp, 0.6, 1.0)
+		c.a = 0.55
+		fx.burst(0, Vector3(p.x, 0.04, p.z), n, Vector3(0, 1.0, 0), 0.7, 1.7 * k, 0.007, 0.5, c)
 
 
 func step(p: Vector3, yaw: float, k := 1.0) -> void:
+	if lake:
+		ripple(p, 0.9 * k)
+		_splash(p, 5, k)
+		return
+	if lift > 0.0:
+		var f := Vector3(sin(yaw), 0, cos(yaw))
+		soil.stamp(p + f * 0.03, yaw, 0.185, 0.095, 0.98, 0.42, 0.0, 0.25, 0.05)
+		_snowy(p, f * 0.5, 4, k)
+		return
 	soil.foot(p, yaw, 0.80 * k)
 	leaves.kick(p, 0.34, Vector3.ZERO, 0.8 * k)
 
 
 ## Corpo ou joelho no chao.
 func thud(p: Vector3, big: bool, yaw: float) -> void:
+	if lake:
+		for i in 3 if big else 1:
+			ripple(p + Vector3(randf_range(-0.4, 0.4), 0, randf_range(-0.2, 0.2)) * float(i), 2.2 if big else 1.4)
+		_splash(p, 22 if big else 9, 1.6 if big else 1.2)
+		return
+	if lift > 0.0:
+		soil.stamp(p, yaw, 0.72 if big else 0.20, 0.30 if big else 0.16, 0.92, 0.6, 0.0, 0.3, 0.09)
+		_snowy(p, Vector3.ZERO, 22 if big else 9, 1.5 if big else 1.1)
+		return
 	soil.stamp(p, yaw, 0.55 if big else 0.16, 0.24 if big else 0.12, 0.40, 0.45, 0.0, 0.5, 0.08)
 	leaves.kick(p, 1.1 if big else 0.6, Vector3.ZERO, 1.9)
 
@@ -481,7 +706,16 @@ func _process(d: float) -> void:
 	if _tick % 6 == 0: # dez vezes por segundo sobra: a luz anda devagar
 		_hour()
 	leaves.step(minf(d, 0.05))
-	flow.step(minf(d, 0.034))
+	if bits:
+		bits.step(minf(d, 0.05))
+	if lake:
+		age += d
+		lake.set_shader_parameter("clock", age)
+		if twin:
+			_look_up()
+	else:
+		flow.step(minf(d, 0.034))
+		cuts.flush()
 	soil.flush()
 	if flare:
 		var c := get_viewport().get_camera_3d()
