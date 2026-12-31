@@ -1,0 +1,1318 @@
+{
+".godot/exported/133200997/export-0c6ff578a191c05234b00487abff833b-boot.scn": [
+858,
+"d3ce723c7231b58e8e771864ca8fcebe"
+],
+".godot/exported/133200997/export-178df499c26bcd3357cc4c21fb1eaa2e-main.scn": [
+672,
+"e06abf50d5d95005970e540b11f35267"
+],
+".godot/exported/133200997/export-189905d61889d613d3b337b4d21dc2a7-main.scn": [
+672,
+"31986e71361def82389d065076b24b70"
+],
+".godot/global_script_class_cache.cfg": [
+8,
+"393edccab1b3701df5cb9b4f4cfc3775"
+],
+".godot/imported/amb_capim.ogg-5774a9395c51bcbb7d903fec18c75e22.oggvorbisstr": [
+311367,
+"57ac1b48228d1d2777210a2ec4563e9b"
+],
+".godot/imported/amb_colina.ogg-be181ad731e30cb5d6d1dee6a0811e50.oggvorbisstr": [
+311611,
+"75fac8ab54f3fe3859dfb67e675d112f"
+],
+".godot/imported/amb_lirios.ogg-2e544f03e1e8c6aa325735790cb57723.oggvorbisstr": [
+308979,
+"e35e19934cb996470f4a557433748951"
+],
+".godot/imported/amb_ruinas.ogg-44b92caf6a9d778f0a0c5984e7133403.oggvorbisstr": [
+345199,
+"6c0f739f67d872bec6bfae5ddd69f11c"
+],
+".godot/imported/amb_torii.ogg-e451d5e840061932cde0bc4dc6f2173e.oggvorbisstr": [
+295327,
+"930492fa288220a289102f5776704047"
+],
+".godot/imported/bg_432.png-a6770abe842684e50201341939caf2c3.ctex": [
+108,
+"d314f574f3a0ead676e1473385e9cef9"
+],
+".godot/imported/block_0.ogg-b7f4a18784c900bb2d30a7c27af8db1d.oggvorbisstr": [
+15147,
+"47417b1926dc4ed1a0a62071c9acc6f4"
+],
+".godot/imported/block_1.ogg-a305a33992dd54591a92ba840eec84e2.oggvorbisstr": [
+14443,
+"d1bb105dad319b341b0515c6e0e2ed8c"
+],
+".godot/imported/block_2.ogg-46a43567c3992ae95aeba9dd519d0a75.oggvorbisstr": [
+14995,
+"f9f5480c3967d2e747086fc7fc560a55"
+],
+".godot/imported/block_3.ogg-3f2e5bf598de009732584782adf9cdf0.oggvorbisstr": [
+14675,
+"70ad942912877d3e65cdd0d658464488"
+],
+".godot/imported/body.woff2-ea04420701f4ec2b217ef16757f1aea0.fontdata": [
+25260,
+"114c3285dd600b997c5218198faf1461"
+],
+".godot/imported/body_0.ogg-ef019432bce99f26b32db454cf80cbf1.oggvorbisstr": [
+10411,
+"9a7110ced54eb951af902cab26adddf7"
+],
+".godot/imported/body_1.ogg-c7238cf78c7ec5700bec7af27bd9a881.oggvorbisstr": [
+10267,
+"b31e3ea4372ee6c925b4b351cccf2a17"
+],
+".godot/imported/body_2.ogg-f6f4a41eb18913f71173e77bf059b997.oggvorbisstr": [
+10015,
+"3206f63e49c2cce7bbbd042285039e67"
+],
+".godot/imported/brow_ronin.png-8a89ff471651775bb2ad5934bca4863f.astc.ctex": [
+87460,
+"129b79efe8a1e1621e78e80da9557d9f"
+],
+".godot/imported/brow_samurai.png-99da2b15940215db359eb375a06e9aca.astc.ctex": [
+87460,
+"5c8fb9602abaa0699432f34df10100bc"
+],
+".godot/imported/brush.png-27cfc1ad477a4dab635a799d5509fa19.ctex": [
+456150,
+"4d311270c1340ec329af8b4c32cc3c45"
+],
+".godot/imported/clang_0.ogg-c73d1e8755af680cfb4be55c55e47653.oggvorbisstr": [
+14407,
+"9e4389ad490b273d405f61ae69072c08"
+],
+".godot/imported/clang_1.ogg-ad0703c712a81d8210bb37f3c2aea854.oggvorbisstr": [
+14327,
+"e0c0e39a9b5dcf1e9829f6a4f28a37bf"
+],
+".godot/imported/clang_2.ogg-ebcf525d239d6e0cc09a159bb154843d.oggvorbisstr": [
+14903,
+"b410503f4d03a1860c3e67393f92f237"
+],
+".godot/imported/clang_3.ogg-624b3c97feab5ef4716137d4d9bfe3d5.oggvorbisstr": [
+13759,
+"241dbea5b679023d9987aae6b9784ba1"
+],
+".godot/imported/clang_4.ogg-a1af32c58f4f0a91ebaa163e6e46d6e0.oggvorbisstr": [
+14199,
+"becd36f82c48bcaeb566ce46469359a4"
+],
+".godot/imported/clang_5.ogg-ca41331a2c255500ffc2454854db8efe.oggvorbisstr": [
+13875,
+"452a21b71eb5fd1270cc33c6aae1fc27"
+],
+".godot/imported/death_0.ogg-6ed0476082e4fced258e18b0386ccffc.oggvorbisstr": [
+17395,
+"fc83599533eac47dc550c81c419e12ea"
+],
+".godot/imported/death_1.ogg-b101dac2fa434c32e1e0fe7b9be3c325.oggvorbisstr": [
+15927,
+"1691466ec0651cf6334dc87c1b2dc0cb"
+],
+".godot/imported/death_2.ogg-03e1b931ff361c1dcd1a78439a41fb5f.oggvorbisstr": [
+17991,
+"d8e816d4033baddd8de74e9e72652027"
+],
+".godot/imported/dodge_0.ogg-aa19e3b0ecad8c314f7246af7a11e00e.oggvorbisstr": [
+9655,
+"078579e519b1ac81c3bd85af19e730b1"
+],
+".godot/imported/dodge_1.ogg-eb3cc5da83dadbf5abfc6b96dfaf5a49.oggvorbisstr": [
+10871,
+"7fa9319f7550f2156d3f240652562a0b"
+],
+".godot/imported/dodge_2.ogg-6ecfc8713279e6011752511f0bbdc9ce.oggvorbisstr": [
+8795,
+"4e4c41fe7ac3037c6bf96706d9d46e46"
+],
+".godot/imported/draw.ogg-1593775890617763028350f8c16d0c32.oggvorbisstr": [
+20459,
+"7061aa1ad7033e9be9a20ac6c5096686"
+],
+".godot/imported/drum.ogg-1d941074844cae79099ccb8182df130f.oggvorbisstr": [
+28439,
+"e07b0c403447f7fe29203c5e5803d8a8"
+],
+".godot/imported/dry.jpg-272d2efd1dd7c951d63c1085f9c64878.astc.ctex": [
+1398180,
+"b5afac932dba83000adf9c1260c10a2a"
+],
+".godot/imported/dry_m.jpg-3285ba716f02934c69317b4c3b5ee972.astc.ctex": [
+1398180,
+"642e84926a7b8a8c02670398101b2556"
+],
+".godot/imported/dry_n.png-a5c4d417dccb2dd3b33b3b4754850a84.astc.ctex": [
+1398180,
+"8c4e17aab5f8e1d3574d314d73cd657f"
+],
+".godot/imported/effort_0.ogg-1e202d4f1b99f3d1f1e97a8ae86d3f10.oggvorbisstr": [
+7231,
+"b38bb3c90f5ddc0ac55dc794bc181f83"
+],
+".godot/imported/effort_1.ogg-7c0d4de227f0bf2725e743233eb3480c.oggvorbisstr": [
+7931,
+"4708308417ba498995c6a6628748b32f"
+],
+".godot/imported/effort_2.ogg-dd8d716c95a0472fbdc68366bde0ebf0.oggvorbisstr": [
+6843,
+"5ab1e1338c8fb9f56fa0c2fc42b0e191"
+],
+".godot/imported/effort_3.ogg-05735ea2598da4ec38bc9c923775aeda.oggvorbisstr": [
+6591,
+"45b58b05bb2c97c3d45636b48ce108cb"
+],
+".godot/imported/eye.png-d43857f922f6075d0331b4f8dad3a860.astc.ctex": [
+349604,
+"aee3019b3247d918e43d1e37281bb163"
+],
+".godot/imported/fatal_0.ogg-7e00eb4a6c411dea4f1cb52423ecd496.oggvorbisstr": [
+21651,
+"66084b1a0a3ae2e37b47b6334bd69b60"
+],
+".godot/imported/fatal_1.ogg-a377f11243bdf8d4cfdd1f426117d9fd.oggvorbisstr": [
+21987,
+"30c25235bd1ece1046d6e6a634804169"
+],
+".godot/imported/fatal_2.ogg-15e528c972a820feb9394b41bd0fe59f.oggvorbisstr": [
+21499,
+"2be42877ccc362958c102f73a13ef733"
+],
+".godot/imported/fg_432.png-4c5b5f30ab71fc094f54a058d779f804.ctex": [
+72906,
+"cd3ed731cbbeb5ea99da3e2fff547101"
+],
+".godot/imported/fundo.webp-06291976ea90954617129b286fe9cc25.astc.ctex": [
+2731364,
+"423f9495f4eb3ebdf9cc2e510b784d15"
+],
+".godot/imported/guard_break.ogg-6acd00d3e406eb74ae0e1ec4bbe7c9e9.oggvorbisstr": [
+17323,
+"a0b0f100e40e78923610054a3b468d46"
+],
+".godot/imported/hair.png-5e375ade5257d234297797ea82a45cc8.astc.ctex": [
+1398180,
+"a882e14bc2a9791fc2146413cd220cf2"
+],
+".godot/imported/hessian_m.png-c4bc54dcde1a22745789b439f96b7590.astc.ctex": [
+349604,
+"424bc181b75f14dcd973f520dac8fcd3"
+],
+".godot/imported/hessian_n.png-ce42ca346f8f038804dceb15bd7c4026.astc.ctex": [
+349604,
+"79bd6867a82cfeed42fcf6ede5ffa851"
+],
+".godot/imported/hit_0.ogg-4d550ae9240dadc5169f25b46b74f075.oggvorbisstr": [
+17143,
+"444e170ace3fc7a1cf46ed832f519bda"
+],
+".godot/imported/hit_1.ogg-1f68cd26a1527495ece38cc93becf393.oggvorbisstr": [
+18439,
+"6baed9c87b530a7e507bd9307f2bafe1"
+],
+".godot/imported/hit_2.ogg-674e97b3d19f2a4b85e3ca897571c2e9.oggvorbisstr": [
+14987,
+"b78a053b0101a9771a8c9c0039373805"
+],
+".godot/imported/hurt_0.ogg-a7753fcfa329206fbdb439fddca8806d.oggvorbisstr": [
+14711,
+"1c57e7502667f6f8d1d10b5948582372"
+],
+".godot/imported/hurt_1.ogg-65a7ea5026b100ffaac5f23edf65966f.oggvorbisstr": [
+14627,
+"65db614f35db235058247276133746c9"
+],
+".godot/imported/hurt_2.ogg-a31215b274e8a1b4279927fd70557270.oggvorbisstr": [
+14023,
+"b022cc72e529880b5d16f3e13f93949c"
+],
+".godot/imported/hurt_3.ogg-badefa6c5cfe180c8fdbd908c5cc3440.oggvorbisstr": [
+14055,
+"607a60a933284d24770a1a49af1c64a0"
+],
+".godot/imported/icon.png-a4526fa92b2aba1f7632c2adbeba4a08.ctex": [
+81588,
+"f1e48029267f26402fdbd62ee8c4e86d"
+],
+".godot/imported/icon_192.png-73f98512178722a2179cb97a8341ee92.ctex": [
+22770,
+"4bbe7fad43b199379a93afdc5b5425b6"
+],
+".godot/imported/katana.glb-b0b60268845da743cd8bf5d0d153d0c0.scn": [
+197312,
+"cda8791e1d9189dd3a05198e01c37ccf"
+],
+".godot/imported/katana.jpg-2d958b20be498c230b325d937ba8b345.astc.ctex": [
+1398180,
+"845ccbd1e9f9f2f60355d21ade7350bb"
+],
+".godot/imported/katana_m.jpg-3b61aecac068b1fea1d8937587536bd7.astc.ctex": [
+1398180,
+"fd6049c196bd3ca38310fe627a532bbb"
+],
+".godot/imported/katana_n.jpg-fa5277df94b9358fff279a0427313281.astc.ctex": [
+1398180,
+"1aa0901d725235b2efd745ca007119e0"
+],
+".godot/imported/knee_0.ogg-45b32a328bfa74622a1d0772d88677ff.oggvorbisstr": [
+7839,
+"c4b7c4dc17d25a9e3e092657bf56bf18"
+],
+".godot/imported/knee_1.ogg-813a22d6bae165bbdea136bf6b406c2c.oggvorbisstr": [
+8167,
+"9a9f38045f749efccb9422a7d54ec6f3"
+],
+".godot/imported/knee_2.ogg-d1594d46277cfed9d118eb7126295c03.oggvorbisstr": [
+7887,
+"407a9ac7c24a03c7b93e6e00c0965374"
+],
+".godot/imported/lace_m.png-dc129fd48784f8cb53556c936a931be3.astc.ctex": [
+349604,
+"2a3b92687a12204a359c86714796782a"
+],
+".godot/imported/lace_n.png-baeb167e19354dc57154fd122f794570.astc.ctex": [
+349604,
+"7fb8ed8a7c429373623a9bf43ed5f4a1"
+],
+".godot/imported/lash.png-66ed652b840d2b0c885041ae8b5109c2.astc.ctex": [
+87460,
+"9e3b1a531e2c4562ef8cd61dd128115c"
+],
+".godot/imported/leather_m.png-66e3fbfb2650284df2e7a373d1c8011c.astc.ctex": [
+349604,
+"4d187bfa8d3ed9135c5a3d2416095068"
+],
+".godot/imported/leather_n.png-77c8191c61eea8fec445aec3065b587c.astc.ctex": [
+349604,
+"37280ec7ce1bab1709c6c4bddded1cdc"
+],
+".godot/imported/linen_m.png-e951baa9e4947a45acbb583e77556908.astc.ctex": [
+349604,
+"38f0ad9fe8aae57f80229145f837759c"
+],
+".godot/imported/linen_n.png-064187352a30dd8f6173677c7f6d54dc.astc.ctex": [
+349604,
+"11ee08500346f87a8832b58704932276"
+],
+".godot/imported/lose.ogg-aee449e799d6379837dbd4a84caf868b.oggvorbisstr": [
+38255,
+"3d9a0c7015db11593a29ff44d43e8289"
+],
+".godot/imported/mata.webp-3ad1d28b9183a832e34a50fd6c4abde3.astc.ctex": [
+2731364,
+"d90d623c8e6919dc1efba0ae7ad4aaae"
+],
+".godot/imported/mud.jpg-a4c877252639b0fe9b8a20e1ebbc543f.astc.ctex": [
+1398180,
+"29de5783b8ef3ee14a7b821ecbd0e2c7"
+],
+".godot/imported/mud_m.jpg-fdfdffe44d189517100e93bd4663614c.astc.ctex": [
+1398180,
+"2e9f0950cd7e52330a6f79116d1ad227"
+],
+".godot/imported/mud_n.png-5274329440a24deb6086085799d07cc1.astc.ctex": [
+1398180,
+"25e68d2fbeb560d2160ea926a2c5d1d4"
+],
+".godot/imported/parry_0.ogg-e40604cd4e02c9524fa13866a23dc53b.oggvorbisstr": [
+21323,
+"69ae36144a6585e66e116708eca0f1b3"
+],
+".godot/imported/parry_1.ogg-6d7c82367dc1c6323ef4abcea8220a10.oggvorbisstr": [
+22327,
+"50b97434ab3b8233c2c117220d5106eb"
+],
+".godot/imported/parry_2.ogg-299eec1d6492eb19b83c304bce14d794.oggvorbisstr": [
+25007,
+"d5ccfa3fc98c2d1961e124060a2c45f0"
+],
+".godot/imported/perto.webp-913fb9f7dfb90bc424d946bef15d37e4.astc.ctex": [
+2731364,
+"ed07379eb60e1ff22b7d3a9c79a24270"
+],
+".godot/imported/ronin.glb-fdaf649b68043f8715c6e0f28123461d.scn": [
+2940628,
+"01ce166ad0c7326329acfdd82c5bd6e4"
+],
+".godot/imported/samurai.glb-6b6328530b0944dcbc6628e58dd1c363.scn": [
+3817589,
+"743ecabceff5c47de48cf4703ccfcf8d"
+],
+".godot/imported/sheathe.ogg-cb4a1beb1c61a42268662f45e0069322.oggvorbisstr": [
+11743,
+"9ea445c8ee94ee716967bf7e39908159"
+],
+".godot/imported/skin_ronin.jpg-6bf89718df2c3a33b0895bc0acab8433.astc.ctex": [
+5592484,
+"2b0915b6c5e9809fd8fdc716946b464b"
+],
+".godot/imported/skin_ronin_n.png-9138c58b37a5131d10c1644d2410b455.astc.ctex": [
+1398180,
+"52eba13fae565d86345393e1bc12f2ac"
+],
+".godot/imported/skin_samurai.jpg-2960246611fe0407aa311d522497e215.astc.ctex": [
+5592484,
+"73a46d0c92b5b9b10dcd0420e97d6030"
+],
+".godot/imported/skin_samurai_n.png-1d13c7436cddbb52a39fd8b6b608c3e1.astc.ctex": [
+1398180,
+"7ce2f47b10bc3701bcb872708cf6fd06"
+],
+".godot/imported/sky.hdr-a32eadd0f5caa6f5d79dc6970480f2f0.ctex": [
+2097204,
+"6a4d6071ca0daf10bcddcee0df68a09a"
+],
+".godot/imported/step_0.ogg-bdb7d3d458c721e68a949bdf4b14f3cc.oggvorbisstr": [
+7315,
+"c6f41d3ab58be4d67226eae0df667b1a"
+],
+".godot/imported/step_1.ogg-cd598d09a9def8b658ec47b91d638844.oggvorbisstr": [
+7403,
+"05c9a3d00c13ed4508357e1f89967e5a"
+],
+".godot/imported/step_2.ogg-cf4458484ec68600462778ffce78e4f1.oggvorbisstr": [
+7403,
+"fa6f8f63c6f2413fbfdf19388786b3ce"
+],
+".godot/imported/step_3.ogg-8dcc16730b897efc45a57732e2824a05.oggvorbisstr": [
+7391,
+"c5277f96b054baadeee86d059c08a3bf"
+],
+".godot/imported/susuki.png-ee03e3a6f1422094e321000b2a9f3214.astc.ctex": [
+2796292,
+"ea37a228997a2f27f68d301d0726ac5c"
+],
+".godot/imported/sword_drop.ogg-d6f5953234d6efacb9b56f36b7fe594d.oggvorbisstr": [
+14131,
+"9c71ffc649c9be5263e11850a030f272"
+],
+".godot/imported/tired.ogg-9981363c8fef79fc8ffed6acf9bea260.oggvorbisstr": [
+25347,
+"4a9bfe716c5adec76816528fad5fd78a"
+],
+".godot/imported/title.woff2-bd2568f6a460189885650e1666d454e0.fontdata": [
+28082,
+"e03f036ea9e9c5630f6d63bfba413c2d"
+],
+".godot/imported/ui_ok.ogg-1954f3105609a0fb857d9f86672018f6.oggvorbisstr": [
+7115,
+"59d5ac3b0bb19a253106435a8d947bb6"
+],
+".godot/imported/ui_tap.ogg-69c2ac5ecadd43b76c4c4a8a3018f9bd.oggvorbisstr": [
+5183,
+"3fc4b14a429055d51d98bd1115e3dcb1"
+],
+".godot/imported/whoosh_0_0.ogg-108b9f61115579e5fde8650a9aee6cbc.oggvorbisstr": [
+14187,
+"201b504b4918d4e6c58c8eb665028d39"
+],
+".godot/imported/whoosh_0_1.ogg-a93f74ae389ad71275bff61bddb3f15a.oggvorbisstr": [
+14339,
+"b6de084b26c3e4bce388af6bedfade74"
+],
+".godot/imported/whoosh_0_2.ogg-6db2d3e2de9b2c4d0bd6691207430ec5.oggvorbisstr": [
+13675,
+"aa959eea1f3314d37110dcb66e8f7a9a"
+],
+".godot/imported/whoosh_1_0.ogg-84a397805061e86a9b168358203a813a.oggvorbisstr": [
+13899,
+"b5bf15e24949da4a21a504e6a6383d20"
+],
+".godot/imported/whoosh_1_1.ogg-5038a4b3a91a950410806f1eb89b12a8.oggvorbisstr": [
+14507,
+"28e03676c52655ec9e04d038b8a70887"
+],
+".godot/imported/whoosh_1_2.ogg-708ada8e9fad3639be61ad25fc69fa50.oggvorbisstr": [
+13823,
+"5f878ca4d67b7b66f60ef351a819ca37"
+],
+".godot/imported/whoosh_2_0.ogg-b87bd1fecbb6f287538d4b9a09143c8c.oggvorbisstr": [
+15167,
+"7d33acdf0c7ffe198335e491cfb3771a"
+],
+".godot/imported/whoosh_2_1.ogg-1415aea235bc47485cd0bb0a23487573.oggvorbisstr": [
+14675,
+"fe32c447c0485e3dae61f9924f9020aa"
+],
+".godot/imported/whoosh_2_2.ogg-2014c15c8aaf5f7e9ac479ba8ab206a8.oggvorbisstr": [
+15291,
+"a2f39e78d66ccdcfd36fc60dde26db3e"
+],
+".godot/imported/win.ogg-dfe7855217cf19f5da224053b9b86db8.oggvorbisstr": [
+48847,
+"5d9334064e5ef02285c2eeda5bf26b05"
+],
+".godot/imported/wool_m.png-c95acbec1cfc5eb31da3f7f90a60afa1.astc.ctex": [
+349604,
+"18ee27cef38886f80a069d47dabd1ade"
+],
+".godot/imported/wool_n.png-561a08e98681c559e7382b58400188a4.astc.ctex": [
+349604,
+"4a79b9fff6b9e1314e203bac04178212"
+],
+".godot/uid_cache.bin": [
+6850,
+"08f86afe95fb31e349332dd7ece53f3b"
+],
+"_cl_": [
+94,
+"2e7defcd658f0d622c6b79e09b26e4df"
+],
+"assets.sparsepck": [
+27120,
+"9e9660d174d8ddf5b904aadfccd07d43"
+],
+"assets/audio/amb_capim.ogg.import": [
+176,
+"0e243cd755857f454bb1222db1e79864"
+],
+"assets/audio/amb_colina.ogg.import": [
+177,
+"08b20ea49e274c8c4e0be823837ef845"
+],
+"assets/audio/amb_lirios.ogg.import": [
+177,
+"22f18d963fd786b81c5943db6e3859db"
+],
+"assets/audio/amb_ruinas.ogg.import": [
+177,
+"aa9c4d96ce63d35078864e4104997d27"
+],
+"assets/audio/amb_torii.ogg.import": [
+177,
+"97545d3e8bafe3e66b1fd498d8245ee6"
+],
+"assets/audio/block_0.ogg.import": [
+175,
+"a8e78320d34a3a10db674882aa2c1c15"
+],
+"assets/audio/block_1.ogg.import": [
+175,
+"712c6f980b812e34264c9753fbcfb072"
+],
+"assets/audio/block_2.ogg.import": [
+175,
+"5b6d548f172b0b884d8bc5334f9be8fd"
+],
+"assets/audio/block_3.ogg.import": [
+175,
+"887154915d5038ca5763b38b5e40acd4"
+],
+"assets/audio/body_0.ogg.import": [
+174,
+"3886df3438fd81ba8420f05f406ca5a1"
+],
+"assets/audio/body_1.ogg.import": [
+174,
+"a492595fb40536639aa66b0016606b4f"
+],
+"assets/audio/body_2.ogg.import": [
+174,
+"a46efa4e79905f0d391125340600369e"
+],
+"assets/audio/clang_0.ogg.import": [
+175,
+"18c24bd357f58a5654299b48b0f8c974"
+],
+"assets/audio/clang_1.ogg.import": [
+174,
+"ccedda1833608165c8c50427d5d23284"
+],
+"assets/audio/clang_2.ogg.import": [
+175,
+"ba68a27a4164c2169dcb046fc59790e4"
+],
+"assets/audio/clang_3.ogg.import": [
+174,
+"bcaa3dba51b8d92a78be92f67360d816"
+],
+"assets/audio/clang_4.ogg.import": [
+175,
+"de6b7c09a9873a62513fc10da32686ff"
+],
+"assets/audio/clang_5.ogg.import": [
+175,
+"e6549eca5b5e9565c900d4bc7951f12e"
+],
+"assets/audio/death_0.ogg.import": [
+175,
+"ca26a9a1723f3a620b1359a594b8bbd5"
+],
+"assets/audio/death_1.ogg.import": [
+175,
+"a294d720ef2a8ed2e49215ee4b5bf84e"
+],
+"assets/audio/death_2.ogg.import": [
+175,
+"fccaf73691c1660d92d91fcf8f056211"
+],
+"assets/audio/dodge_0.ogg.import": [
+174,
+"0a90dae45df9ae714a0541b7325cb308"
+],
+"assets/audio/dodge_1.ogg.import": [
+175,
+"d7e5e7e8f62d3c53712df4ef5f040cac"
+],
+"assets/audio/dodge_2.ogg.import": [
+175,
+"b0721add49bbedd6f14bf14c9138919d"
+],
+"assets/audio/draw.ogg.import": [
+172,
+"91e174b12d862a115aeb2e6b0f7d5e3c"
+],
+"assets/audio/drum.ogg.import": [
+172,
+"c9068c5aeb6735c1d3a558b5815e454e"
+],
+"assets/audio/effort_0.ogg.import": [
+176,
+"150de40e7f8f0448f884e5f5864eedc3"
+],
+"assets/audio/effort_1.ogg.import": [
+176,
+"f0e8e3b795f0b01b549039c5182ad719"
+],
+"assets/audio/effort_2.ogg.import": [
+176,
+"6df0025460cf62f0e2ae6f71f1a2f519"
+],
+"assets/audio/effort_3.ogg.import": [
+176,
+"27b2d2d63add86f45e59dfe7e7c4c082"
+],
+"assets/audio/fatal_0.ogg.import": [
+175,
+"cf748f9f43b8b4eabea8ab5ff4b0c5ee"
+],
+"assets/audio/fatal_1.ogg.import": [
+175,
+"370ee394cc7ba943ab140bdad24a5a22"
+],
+"assets/audio/fatal_2.ogg.import": [
+175,
+"c0da537f4fa49c8d8698e4e0d3325ec3"
+],
+"assets/audio/guard_break.ogg.import": [
+178,
+"b9eaadd352751cb14ef746efb442c837"
+],
+"assets/audio/hit_0.ogg.import": [
+173,
+"bad6966c151e57edd4cb956b4ce34e04"
+],
+"assets/audio/hit_1.ogg.import": [
+173,
+"ed7c6e323e8460daecb61d555ca4c4a0"
+],
+"assets/audio/hit_2.ogg.import": [
+173,
+"7e35846984f2a37f9eb9014d4860b4dc"
+],
+"assets/audio/hurt_0.ogg.import": [
+174,
+"928020f36fffbd0da3468a1b9ef17cce"
+],
+"assets/audio/hurt_1.ogg.import": [
+174,
+"bfe5f1ba6cf1775d29f8cdd75b5d122f"
+],
+"assets/audio/hurt_2.ogg.import": [
+174,
+"6ab7e69fc6d795a103baca0dedbc9e0b"
+],
+"assets/audio/hurt_3.ogg.import": [
+174,
+"0f5872e2da4e14165e09eb31c3fab5c3"
+],
+"assets/audio/knee_0.ogg.import": [
+174,
+"381e151595e0a56610fe71ce2e146218"
+],
+"assets/audio/knee_1.ogg.import": [
+174,
+"26e531a15d6548f70b0a0e82491bb8c0"
+],
+"assets/audio/knee_2.ogg.import": [
+174,
+"4290a5cae6def07d1938ae064b430221"
+],
+"assets/audio/lose.ogg.import": [
+171,
+"b933cb9a94aee1f4e119ada774757bfa"
+],
+"assets/audio/parry_0.ogg.import": [
+175,
+"e85899e42609c9f39b237502fbc643a5"
+],
+"assets/audio/parry_1.ogg.import": [
+174,
+"7ed5af2c4bde9016bada5b5cc1f344d8"
+],
+"assets/audio/parry_2.ogg.import": [
+175,
+"2ba3a434e3d930e53fcd3c2f8bdef11b"
+],
+"assets/audio/sheathe.ogg.import": [
+174,
+"8376c3956348bc7f323fb2b1a68c18c5"
+],
+"assets/audio/step_0.ogg.import": [
+173,
+"80150fdd75cf4f3733f86b718de60e80"
+],
+"assets/audio/step_1.ogg.import": [
+174,
+"a6f32aa6b16289dd1b530a9296f67510"
+],
+"assets/audio/step_2.ogg.import": [
+174,
+"e31db998029cbcfd60183414f852a7d2"
+],
+"assets/audio/step_3.ogg.import": [
+174,
+"e35f3bf347e31993f5edc0675cccd6de"
+],
+"assets/audio/sword_drop.ogg.import": [
+178,
+"07ba16676367ebd1f77071ddd9e858bf"
+],
+"assets/audio/tired.ogg.import": [
+173,
+"c483ae0f843f9cc913373d5d124ebad2"
+],
+"assets/audio/ui_ok.ogg.import": [
+173,
+"4aa912b94174575747e0a779439e2baa"
+],
+"assets/audio/ui_tap.ogg.import": [
+173,
+"b2bb9b870c13600e07c673b9e3cd3020"
+],
+"assets/audio/whoosh_0_0.ogg.import": [
+178,
+"fa0ecab2ed4d086a307a6a93304c7d5d"
+],
+"assets/audio/whoosh_0_1.ogg.import": [
+178,
+"52347d45d5ef3134b294ef30bfd13f5c"
+],
+"assets/audio/whoosh_0_2.ogg.import": [
+178,
+"4ada600c9479fd34457cd81de074504b"
+],
+"assets/audio/whoosh_1_0.ogg.import": [
+178,
+"5c304de2d015eed79ca1d09e6745a6bc"
+],
+"assets/audio/whoosh_1_1.ogg.import": [
+178,
+"348cf4faff65028eee5bb7023135e456"
+],
+"assets/audio/whoosh_1_2.ogg.import": [
+178,
+"41bbab800c2eda283a24947906213365"
+],
+"assets/audio/whoosh_2_0.ogg.import": [
+178,
+"2da0618b93ed937c161f8c3c150a5d23"
+],
+"assets/audio/whoosh_2_1.ogg.import": [
+177,
+"be9de132535b1ffd8c1c7595e58552a1"
+],
+"assets/audio/whoosh_2_2.ogg.import": [
+178,
+"dbe1e345f144593d14510dc1b09792f4"
+],
+"assets/audio/win.ogg.import": [
+171,
+"1636c503da7a79d70397bc1ae20e4b3d"
+],
+"assets/fonts/OFL-AlegreyaSans.txt": [
+4405,
+"2feaaabf4a3857da202c9b99f2059c6f"
+],
+"assets/fonts/OFL-ShipporiMincho.txt": [
+4399,
+"71303c0acb661804e658cb83ff11fd4e"
+],
+"assets/fonts/body.woff2.import": [
+163,
+"d8483a63fbe3ebc3107190b11853b581"
+],
+"assets/fonts/title.woff2.import": [
+164,
+"7d2b2c6fdb554d367379f60cfb45ac91"
+],
+"assets/icon/bg_432.png.import": [
+195,
+"3b0282b1d5cb6bdf305bbaea65447c0b"
+],
+"assets/icon/fg_432.png.import": [
+195,
+"77295d860161da5dfad52d3b96025928"
+],
+"assets/icon/icon.png": [
+114640,
+"0f62a4a6d9c3ad080b297d8ce8f36d41"
+],
+"assets/icon/icon.png.import": [
+193,
+"c691aeed7437d27f1a74f735e87210d6"
+],
+"assets/icon/icon_192.png.import": [
+197,
+"6d30aeeb4b799e98fc9cf50a203fd63f"
+],
+"assets/real/guarda.json": [
+38354,
+"c0645696202af69f59c1cfd14d5e1023"
+],
+"assets/real/katana.glb.import": [
+167,
+"19886b76e175658f76fad2a6e1bc5f2a"
+],
+"assets/real/ronin.glb.import": [
+167,
+"3c995644b851ea580306cc36e1520b0a"
+],
+"assets/real/ronin.json": [
+4262,
+"232d0a12a073c4da27993cd1bd286f6f"
+],
+"assets/real/samurai.glb.import": [
+169,
+"d15e9f8aa169b6311e2f3115104f0d9a"
+],
+"assets/real/samurai.json": [
+3746,
+"756a5e3937803a5c5c911eafaead82bf"
+],
+"assets/real/scene/fundo.webp.import": [
+252,
+"467260eb90ba3b0e8dd37af014f7e74f"
+],
+"assets/real/scene/mata.webp.import": [
+251,
+"2c8375d5e40be93f847f9646eb5fb39e"
+],
+"assets/real/scene/perto.webp.import": [
+251,
+"a76e41db9e5e5f998929b0b405606db0"
+],
+"assets/real/sky.hdr.import": [
+192,
+"029f7786a38cc97f0ca8133a2ddebb68"
+],
+"assets/real/tex/brow_ronin.png.import": [
+256,
+"0b7c0fed73bfad866de715494e64aace"
+],
+"assets/real/tex/brow_samurai.png.import": [
+257,
+"89632a23a4c28265566a9f244111340c"
+],
+"assets/real/tex/dry.jpg.import": [
+249,
+"bce60d6fa435f507719a24de63d28439"
+],
+"assets/real/tex/dry_m.jpg.import": [
+250,
+"d1ad20daf8fa1d1232401e7383b91559"
+],
+"assets/real/tex/dry_n.png.import": [
+251,
+"cbdf52a5c70d51c696048ec64f1ee067"
+],
+"assets/real/tex/eye.png.import": [
+249,
+"ec2bea4e9e4c792c234ca559528e4e77"
+],
+"assets/real/tex/hair.png.import": [
+250,
+"b28d2ca1dbe444625e8417d9b8d04e64"
+],
+"assets/real/tex/hessian_m.png.import": [
+255,
+"accaa9ed49dc300600b1939a6faa1fad"
+],
+"assets/real/tex/hessian_n.png.import": [
+254,
+"2f55c40259652499dba64c090db0dbec"
+],
+"assets/real/tex/katana.jpg.import": [
+252,
+"a774f83985778d32476d1669c27dc2c9"
+],
+"assets/real/tex/katana_m.jpg.import": [
+254,
+"bf55c32a73f662846b8438e9ab6114df"
+],
+"assets/real/tex/katana_n.jpg.import": [
+254,
+"1e0ac6bbb2a31bd409a655ecffaa4f3d"
+],
+"assets/real/tex/lace_m.png.import": [
+252,
+"b91409de261ce8403494746007024cb8"
+],
+"assets/real/tex/lace_n.png.import": [
+252,
+"439b3693cb667057aa921a203fd13675"
+],
+"assets/real/tex/lash.png.import": [
+250,
+"1bcc38f2eeaf5f0879392a851d02cc2b"
+],
+"assets/real/tex/leather_m.png.import": [
+255,
+"66705e0a6f4e8363cecfe82fe749a5e1"
+],
+"assets/real/tex/leather_n.png.import": [
+255,
+"e86a90d071680e0fac2faa5216c4fe0a"
+],
+"assets/real/tex/linen_m.png.import": [
+252,
+"8ca6bcc0584b5384411400fd0868a21a"
+],
+"assets/real/tex/linen_n.png.import": [
+252,
+"de23cdd1aab5398738276a28185a9e60"
+],
+"assets/real/tex/mud.jpg.import": [
+248,
+"1265c333a97dda8cd56527d8561c83cd"
+],
+"assets/real/tex/mud_m.jpg.import": [
+250,
+"fbb62df80b0d9d26e49c65978f475c6d"
+],
+"assets/real/tex/mud_n.png.import": [
+251,
+"a0bfe087fca9314cbc45b2973fa1ec64"
+],
+"assets/real/tex/skin_ronin.jpg.import": [
+256,
+"320a06162aaceadfed7a8430442c425d"
+],
+"assets/real/tex/skin_ronin_n.png.import": [
+257,
+"9380e5fd8a755c0bf762e34b5abdb819"
+],
+"assets/real/tex/skin_samurai.jpg.import": [
+257,
+"7ec719a09d66dd2a3bfff4be7b7ba597"
+],
+"assets/real/tex/skin_samurai_n.png.import": [
+260,
+"4ad16b2af8fd616601abd004451f67d6"
+],
+"assets/real/tex/susuki.png.import": [
+251,
+"dcb1af9411d8b60000264682051f0939"
+],
+"assets/real/tex/wool_m.png.import": [
+251,
+"2d696a62abbf9524c0a0cc4a2aacd9d3"
+],
+"assets/real/tex/wool_n.png.import": [
+252,
+"e0cd0b2e18e88199fae5368402bdf80c"
+],
+"assets/textures/brush.png.import": [
+194,
+"9915114ed37e19efe79c985a852932b8"
+],
+"boot.gd.remap": [
+31,
+"1a7c822fc99b2e55b56c5ce1cfc17450"
+],
+"boot.gdc": [
+5821,
+"22f3ab9a4f91592a99195e3d417d3ddb"
+],
+"boot.tscn.remap": [
+97,
+"7ac62346f0c8dcda3555f8237737061b"
+],
+"dexopt/baseline.prof": [
+1182,
+"30a0127f9d6a89ad21d0ddbc75fd2dda"
+],
+"dexopt/baseline.profm": [
+142,
+"bffc5918ba28830cc55d804f5722a705"
+],
+"game/audio.gd.remap": [
+37,
+"33decbadbd82d9dc1714f8667d961d5c"
+],
+"game/audio.gdc": [
+2280,
+"a2c864fef9dcdf69a34ebf29b8e81a29"
+],
+"game/diary.gd.remap": [
+37,
+"07d7d00f4abac68adcd35b6a55c6d413"
+],
+"game/diary.gdc": [
+3535,
+"e0339f1e9ba094ed832e57e2c9f7a4c7"
+],
+"game/main.gd.remap": [
+36,
+"dde28395b20d1aba01200bbd42940c93"
+],
+"game/main.gdc": [
+33089,
+"21f6894d2e07d071370485cfb7c818d8"
+],
+"game/main.tscn.remap": [
+97,
+"6a3ed2767d12a1ec6e164a3bf0fe418f"
+],
+"game/pace.gd.remap": [
+36,
+"87f0ef227d2fa28c2a0e91de7ed4eac8"
+],
+"game/pace.gdc": [
+2395,
+"3960d41377a03e89c64484a60a8f3e62"
+],
+"game/rivals.gd.remap": [
+38,
+"8b941025538b10853de6d8a09cec5d52"
+],
+"game/rivals.gdc": [
+2242,
+"abe4b03f470d7aac01a4bb6e0c2c33d0"
+],
+"game/save.gd.remap": [
+36,
+"576ad7c1e115d31df4cf231e6c787581"
+],
+"game/save.gdc": [
+1684,
+"63cca89a81ca32154d6cf3c1f8b699d9"
+],
+"project.binary": [
+1190,
+"5ffc5b74b2d43f8a42ee7d95bdfa56cf"
+],
+"real/arena.gd.remap": [
+37,
+"e6574b2e4c31fc10966a02635956cc79"
+],
+"real/arena.gdc": [
+7467,
+"c0d4e15ae2f01cb87ec693345002a2cf"
+],
+"real/duel.gd.remap": [
+36,
+"a0e8d132c90c05afb9f7a80707fdb529"
+],
+"real/duel.gdc": [
+1257,
+"0d2a9c65890d3ed0070435429ecae24d"
+],
+"real/main.gd.remap": [
+36,
+"fdd492da914415dd648af6836d269fc8"
+],
+"real/main.gdc": [
+8410,
+"fde275df3232976f92db9276b00fb825"
+],
+"real/main.tscn.remap": [
+97,
+"0c6462db5030668785a674fcfcdd5814"
+],
+"real/mats.gd.remap": [
+36,
+"324c7ae6d9a3ec7787313e582234bdcb"
+],
+"real/mats.gdc": [
+833,
+"55cbc02d5d2140a624bbd06b2fa8de8b"
+],
+"real/rig.gd.remap": [
+35,
+"61d189544c7451d60864a346eee41446"
+],
+"real/rig.gdc": [
+8729,
+"27ac94231068bbca2d432b8e884a3cb1"
+],
+"real/shaders/back.gdshader": [
+478,
+"14e24e2423096b359981f1642a19586e"
+],
+"real/shaders/cloth.gdshader": [
+2766,
+"cfa5c6745b1948cf3d1971d50654acf3"
+],
+"real/shaders/eye.gdshader": [
+326,
+"4ef0d3684a7563b02127d2802d7b3556"
+],
+"real/shaders/fleck.gdshader": [
+508,
+"95a66497fd062984ed88f6693e0154f7"
+],
+"real/shaders/glare.gdshader": [
+522,
+"80a0716ec9a341f451fed0036f1e8242"
+],
+"real/shaders/ground.gdshader": [
+1735,
+"7ecd5a60000bbcfba45e4cdaf4616a50"
+],
+"real/shaders/hair.gdshader": [
+1025,
+"c02d685846f2c0883f907ecd9a73e2fd"
+],
+"real/shaders/layer.gdshader": [
+500,
+"5f12c83d04218a398ffb56a6c4dfa87d"
+],
+"real/shaders/skin.gdshader": [
+1633,
+"8c9605dc62ac49b26818299e02774a37"
+],
+"real/shaders/steel.gdshader": [
+935,
+"a9ad336fbdc1975eb01e9dc258c2b6af"
+],
+"real/shaders/susuki.gdshader": [
+1992,
+"bbc235a2f0b2b58de2477a26f0339199"
+],
+"shaders/back.gdshader": [
+979,
+"410d9d65397a1871eea173a2c837ac68"
+],
+"shaders/blade.gdshader": [
+1836,
+"917c3da831c50292c7a0b3b292d0c91c"
+],
+"shaders/cloth.gdshader": [
+3847,
+"9af250730e1a97af573f60ebf47083c0"
+],
+"shaders/eye.gdshader": [
+757,
+"c90b0a84a7a44f6284d3a5d36df6f525"
+],
+"shaders/fall.gdshader": [
+1973,
+"b453bc3e43778cc2888a52880d19b1cc"
+],
+"shaders/figure.gdshaderinc": [
+4503,
+"256a9c7f28d2ec2cdcbc1b14b42450fe"
+],
+"shaders/fleck.gdshader": [
+456,
+"a48f81f899458490f6c5446e15772063"
+],
+"shaders/grass.gdshader": [
+3864,
+"c838761d930ec286433a4eaf10d8d16d"
+],
+"shaders/ground.gdshader": [
+571,
+"5c4c54cfd30eb5f138ef963e5d00b83f"
+],
+"shaders/hair.gdshader": [
+757,
+"1689bbda1a6e2b7641326a043878cbe1"
+],
+"shaders/layer.gdshader": [
+1560,
+"7c02c6a9ba5e186f6955a6f33c39ae87"
+],
+"shaders/mirror.gdshader": [
+904,
+"7183c6e26ac35cda66ab6c6153b31161"
+],
+"shaders/mist.gdshader": [
+903,
+"2cd0115347a4bfedc046e4a823177279"
+],
+"shaders/shade.gdshader": [
+1317,
+"63087a71c9e2db1ec8aa0dfc8ce63fdf"
+],
+"shaders/skin.gdshader": [
+3865,
+"cfb797c8180f2c031afa5fccdf56dbf7"
+],
+"shaders/trail.gdshader": [
+516,
+"d738ae4579efa92a56c2ada49995f9a5"
+],
+"shaders/water.gdshader": [
+3120,
+"b983c7b5538f9b90f3eaef36b094158c"
+],
+"shaders/wounds.gdshaderinc": [
+1517,
+"8f0bec7140a47dd7273b11b2e65cf10c"
+],
+"sim/arsenal.gd.remap": [
+38,
+"69315aaca57ee9224f3c71f44dc13c41"
+],
+"sim/arsenal.gdc": [
+12780,
+"1c5d1a1d5eccc9e65d07877d0f088135"
+],
+"sim/bot.gd.remap": [
+34,
+"df8bbecf9c0b4285a9c7a999b26e1f33"
+],
+"sim/bot.gdc": [
+6210,
+"9bb976ff8eb3df6bcc8f092ea3a48c8d"
+],
+"sim/duel_sim.gd.remap": [
+39,
+"1dafb8e8e739184e6d6a07a68ffa5e99"
+],
+"sim/duel_sim.gdc": [
+17117,
+"8d9f4a990886e829d6879acec8283a1b"
+],
+"ui/bars.gd.remap": [
+34,
+"74bb1d68f365f639ed2c32217c9d0312"
+],
+"ui/bars.gdc": [
+1430,
+"70871cc89104d3f708da56eec7fd3596"
+],
+"ui/hud.gd.remap": [
+33,
+"ba5dfd74c9e540ebd2eb814de4ffed07"
+],
+"ui/hud.gdc": [
+5093,
+"df244ba59dc1a068ec0c451e98ca5d96"
+],
+"ui/kit.gd.remap": [
+33,
+"9f7f1c7ba9f8bd6c279b310c7e10476f"
+],
+"ui/kit.gdc": [
+6457,
+"b25876c39227c46bca9680b985e19286"
+],
+"ui/pad.gd.remap": [
+33,
+"f76e3ccefed6c4a849f81d96fb2c7200"
+],
+"ui/pad.gdc": [
+2482,
+"afe00d16d3fd6969d06d61a3febb0aca"
+],
+"ui/touch.gd.remap": [
+35,
+"f200f23ae399e94ce32186e01f215ff6"
+],
+"ui/touch.gdc": [
+5391,
+"2073957b31294cd7946a2d2d9b52c042"
+],
+"version.json": [
+37,
+"5ea0667c006be22d50cf28cd172756eb"
+],
+"view/arena.gd.remap": [
+37,
+"ef920c62eea17a932018d7e5cddb319c"
+],
+"view/arena.gdc": [
+18167,
+"aea1c7c44cb452941e892b6be32134e2"
+],
+"view/duel_view.gd.remap": [
+41,
+"50be7a48fd2a16026e2a47a6c0d392f9"
+],
+"view/duel_view.gdc": [
+13724,
+"94d217432d1445c8f97a6c2a06367bda"
+],
+"view/engrave.gd.remap": [
+39,
+"daa5738d44a654f1b039c7dacfdafb1e"
+],
+"view/engrave.gdc": [
+4256,
+"ceebb6e59d1821bd41b164004de5506e"
+],
+"view/fighter_rig.gd.remap": [
+43,
+"574e7c676d2569f493867817f8e822d0"
+],
+"view/fighter_rig.gdc": [
+39621,
+"9341da0ac92c394691904ce5c3d533de"
+],
+"view/fx.gd.remap": [
+34,
+"9a9e3be042790cd780673f1ad633d364"
+],
+"view/fx.gdc": [
+4138,
+"8f3de670eec3ee0de8f0bfb46c8f6614"
+],
+"view/grass.gd.remap": [
+37,
+"e8395257157a62a2d1c69475d211458e"
+],
+"view/grass.gdc": [
+7670,
+"e7548c780bd2cc27c0854d0767fb8857"
+],
+"view/mats.gd.remap": [
+36,
+"0ebb094df108e971633d296cf3f17f0a"
+],
+"view/mats.gdc": [
+790,
+"c08c5f88799f819dddd8bc6207644811"
+],
+"view/poses.gd.remap": [
+37,
+"b643ed2e112925e4b71dc260e9585d27"
+],
+"view/poses.gdc": [
+14388,
+"067091a41f1a0e51376fe7213e8dbfa3"
+],
+"view/sword_mesh.gd.remap": [
+42,
+"5e77ea334aa53f066887d14c8cc56a47"
+],
+"view/sword_mesh.gdc": [
+10739,
+"9cc5ea4148a2cc33d7aef8801be1a507"
+],
+"view/trail.gd.remap": [
+37,
+"f3940633a3b9523d1308b43deede6bb6"
+],
+"view/trail.gdc": [
+2112,
+"7ce7574678f4a22837222ade8b9c5735"
+]
+}

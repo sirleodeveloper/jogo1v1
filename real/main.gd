@@ -9,6 +9,7 @@ const Touch = preload("res://ui/touch.gd")
 const Kit = preload("res://ui/kit.gd")
 const KATANA := {"blade": "katana", "length": 2, "weight": 2, "guard": 0, "hilt": 2, "pommel": 0, "metal": 1, "fitting": 0, "wrap": 0, "engrave": 0, "ink": 0, "scab": 2, "weave": 0, "drawing": ""}
 const Clock = preload("res://real/clock.gd")
+const Atualiza = preload("res://real/atualiza.gd")
 const CFG := "user://real.json"
 const Quality = preload("res://real/quality.gd")
 const Clima = preload("res://real/clima.gd")
@@ -31,6 +32,7 @@ var goal := 60.0
 var pending := false
 var high := 0 ## segundos seguidos com folga
 var clock := Clock.new()
+var fresh := Atualiza.new() ## baixa a proxima versao com o jogo aberto
 var home := true
 var spin := 0.0
 var force := {} ## so' para fotos de trabalho: vale por cima do que esta' guardado
@@ -53,6 +55,7 @@ func _ready() -> void:
 	if not Lugares.ALL.has(cfg.place):
 		cfg.place = "campo"
 	add_child(clock)
+	add_child(fresh)
 	audio = Audio.new()
 	add_child(audio)
 	add_child(layer)
@@ -143,7 +146,8 @@ func menu() -> void:
 		v.add_theme_constant_override("separation", 14)
 		ui.add_child(v)
 		v.add_child(Kit.label("Um Golpe", 64, Kit.CREAM, true))
-		var sub := Kit.label("Teste de gráfico realista", 24)
+		var sub := Kit.label("Teste de gráfico realista · %s" % fresh.title(), 24)
+		fresh.label = sub
 		sub.add_theme_color_override("font_outline_color", Color(0.10, 0.07, 0.05, 0.75))
 		sub.add_theme_constant_override("outline_size", 7)
 		v.add_child(sub)

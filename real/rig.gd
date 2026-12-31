@@ -15,6 +15,8 @@ const PRESS := 0.004 ## a sandalia assenta um pouco na terra
 var yaw_w := [0.0, 0.0] ## rumo de cada pe' no mundo: apoiado, nao gira
 var yaw_ok := false
 const Pano = preload("res://real/pano.gd")
+var pano_on := false
+var pano_mats: Array[ShaderMaterial] = []
 var pano: Pano ## pano simulado; nulo = molas nos ossos
 var slot := 0
 var up_of := {} ## osso solto -> pai
@@ -118,6 +120,7 @@ func setup(b: Dictionary) -> void:
 	if pano and pano.ok:
 		for n in ["hakama", "kosode"]:
 			var mt: ShaderMaterial = o[n]
+			pano_mats.append(mt)
 			mt.set_shader_parameter("pano_off", pano.off_tex)
 			mt.set_shader_parameter("pano_rot", pano.rot_tex)
 			mt.set_shader_parameter("pano_row", float(slot))
@@ -365,6 +368,11 @@ func _floor(l: Vector3) -> float:
 
 
 func _cloth(delta: float, _live: bool) -> void:
+	var on := pano != null and pano.live
+	if on != pano_on:
+		pano_on = on
+		for m in pano_mats:
+			m.set_shader_parameter("pano_on", 1.0 if on else 0.0)
 	if not (pano and pano.ok):
 		return
 	var g := global_transform

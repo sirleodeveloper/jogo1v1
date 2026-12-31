@@ -12,10 +12,11 @@ const STEP := 1.0 / 120.0
 const ITER := 6 ## par
 
 ## se o app cair duas vezes seguidas nos primeiros segundos com o pano ligado, ele fica desligado naquele aparelho
-const MARK := "user://pano_prova"
+const MARK := "user://pano_prova_" ## + versao: cada versao nova tenta de novo
 static var use := true
 static var proof := -1 ## quadros que faltam para o aparelho estar aprovado; -1: ainda nao comecou
 var ok := false
+var live := false ## as imagens ja' existem na placa de video
 var alone := false ## so' o primeiro lutador existe
 var rd: RenderingDevice
 var off_tex := Texture2DRD.new()
@@ -34,16 +35,33 @@ static func can() -> bool:
 	return use and RenderingServer.get_rendering_device() != null and _falls() < 2
 
 
+static func mark() -> String:
+	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://version.json"))
+	return MARK + str(int(v.build) if v is Dictionary else 0)
+
+
 static func _falls() -> int:
-	if proof >= 0 or OS.has_feature("editor") or not FileAccess.file_exists(MARK):
+	if proof >= 0 or OS.has_feature("editor") or not FileAccess.file_exists(mark()):
 		return 0
-	return FileAccess.get_file_as_string(MARK).to_int()
+	return FileAccess.get_file_as_string(mark()).to_int()
+
+
+## Quem sai do app ou troca de tela nao derrubou nada: so' queda de verdade conta.
+static func pardon() -> void:
+	if proof > 0:
+		proof = 0
+		DirAccess.remove_absolute(mark())
+
+
+func _notification(w: int) -> void:
+	if w in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_WM_GO_BACK_REQUEST]:
+		pardon()
 
 
 func setup(kinds: Array) -> void:
 	if proof < 0 and not OS.has_feature("editor"):
 		var n0 := _falls() + 1
-		var f0 := FileAccess.open(MARK, FileAccess.WRITE)
+		var f0 := FileAccess.open(mark(), FileAccess.WRITE)
 		if f0:
 			f0.store_string(str(n0))
 			f0.close()
@@ -97,6 +115,7 @@ func _make(src: RDShaderFile, rest: PackedByteArray) -> void:
 	_r.set = rd.uniform_set_create(us, _r.shader, 0)
 	off_tex.texture_rd_rid = _r.off
 	rot_tex.texture_rd_rid = _r.rot
+	live = true
 
 
 func _mat(at: int, m: Transform3D) -> void:
@@ -167,7 +186,7 @@ func run() -> void:
 	if proof > 0:
 		proof -= 1
 		if proof == 0:
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(MARK))
+			DirAccess.remove_absolute(mark())
 	RenderingServer.call_on_render_thread(_go.bind(data.to_byte_array(), dt))
 	fresh = [false, false]
 
@@ -205,6 +224,7 @@ func _pass(l: int, mode: int, h: float, f: float, groups: int) -> void:
 
 
 func _exit_tree() -> void:
+	live = false
 	if ok:
 		off_tex.texture_rd_rid = RID()
 		rot_tex.texture_rd_rid = RID()
@@ -214,6 +234,6 @@ func _exit_tree() -> void:
 
 
 static func _free_all(r: Dictionary, d: RenderingDevice) -> void:
-	for n in ["set", "pipe", "shader", "rest", "body", "pa", "pb", "vel", "off", "rot"]:
+	for n in ["set", "pipe", "shader", "rest", "body", "pa", "pb", "vel", "aims", "off", "rot"]:
 		if r.has(n) and (r[n] as RID).is_valid():
 			d.free_rid(r[n])

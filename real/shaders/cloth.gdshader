@@ -25,8 +25,9 @@ varying float v_fz;
 
 #ifdef PANO
 // Pano simulado: quanto cada ponto da gaiola saiu do lugar e girou. Textura vazia = roupa so' com os ossos.
-uniform sampler2D pano_off : repeat_disable, filter_linear;
-uniform sampler2D pano_rot : repeat_disable, filter_linear;
+uniform float pano_on = 0.0; // so' vale com a simulacao rodando: sem ela a imagem vem branca e empurraria a roupa 1 m
+uniform sampler2D pano_off : hint_default_black, repeat_disable, filter_linear;
+uniform sampler2D pano_rot : hint_default_black, repeat_disable, filter_linear;
 uniform float pano_row = 0.0;
 varying float v_press;
 vec3 spin(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
@@ -34,7 +35,7 @@ vec3 spin(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w 
 void vertex() {
 #ifdef PANO
 	v_press = 0.0;
-	if (CUSTOM0.z > 0.001) {
+	if (pano_on > 0.5 && CUSTOM0.z > 0.001) {
 		vec2 at = (vec2(CUSTOM0.x, CUSTOM0.y + pano_row * 20.0) + 0.5) / vec2(164.0, 40.0);
 		vec4 o = textureLod(pano_off, at, 0.0);
 		vec4 q = textureLod(pano_rot, at, 0.0);

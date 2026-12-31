@@ -56,3 +56,8 @@ Um só `arena.gd` monta os sete: a ficha de cada lugar diz arquivos, cores, folh
 - **Espelho d'água** (`agua.gdshader`): céu e montanha refletidos por conta, lutadores por uma segunda câmera (desligada no Leve), ondas a cada passo.
 
 Para refazer: `backdrop.py` (fundos no Blender) → `fundos.py` (recortes, `fundos.json`, raios) → `lugar.py` (chão e plantas) → `oculta.py` → `godot --import` → `importar.py` → `godot --import`. Ver um lugar: `real/dev_lugar.tscn`. O pacote não pode passar de 100 MiB (limite do GitHub).
+
+## Atualização direta
+- `tools/slim.py` tira do pacote o que o APK 0.1 já tem igual (lista em `tools/apk_base.json`): 99 → 71 MiB. A abertura (`boot.gd`, mora no APK) desiste depois de 2 minutos, então pacote pequeno importa.
+- `real/atualiza.gd` baixa a versão seguinte em pedaços com o jogo aberto, continua de onde parou e avisa no menu.
+- Física do pano desligada (`pano.can()` falso): `pano_on` fica 0 e a roupa segue os ossos. Sem isso a imagem vazia vem branca e joga a roupa 1 m para o lado. Testar com `dev_lugar.tscn ... liso`.

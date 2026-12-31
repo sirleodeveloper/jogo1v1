@@ -17,6 +17,8 @@ func _ready() -> void:
 			cam = Array(x.trim_prefix("cam=").split(",")).map(func(q: String) -> float: return float(q))
 		elif x.begins_with("semente="):
 			sd = int(x.trim_prefix("semente="))
+	if "liso" in a: # como num aparelho com o pano desligado
+		load("res://real/pano.gd").use = false
 	seed(sd)
 	var t0 := Time.get_ticks_msec()
 	var m: Node = load("res://real/main.tscn").instantiate()
