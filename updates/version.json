@@ -1,9 +1,9 @@
 {
- "build": 5,
- "name": "realista 0.5",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-5.pck",
- "sha256": "d92cd170e387fd64611f24024aab13fcc99c1662e42f460c4cd4bb9fb3d718e0",
- "size": 80530436,
+ "build": 6,
+ "name": "realista 0.6",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-6.pck",
+ "sha256": "cf618cdb93c8c47ed7b188ee038f8927422daff581c0bdaf99825b9f04f6c8f1",
+ "size": 81447668,
  "min_apk": 1,
- "notes": "Raios de sol entre as árvores e reflexo de lente. Sombras mais fundas, que balançam com o capim. Grama mais densa, folha a folha, que se abre com os passos e com a espada."
+ "notes": "Pés firmes no chão: a sola acompanha o terreno e não flutua nem desliza. Luz que muda com a hora e o tempo: tarde, entardecer, nublado, manhã e meio-dia. Céu com nuvens que andam, vento em camadas e poeira no ar."
 }
