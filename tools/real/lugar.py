@@ -1,8 +1,10 @@
-"""Terreno, plantas e chao dos lugares novos: python lugar.py mata|sakura|neve atlas.png pasta_texturas
+"""Terreno, plantas e chao dos lugares novos: python lugar.py mata|sakura|neve|chuva atlas.png pasta_texturas
 Os mesmos arquivos de field.py (que faz o campo), com o nome do lugar na frente, em assets/real/lugar/."""
-import cv2, numpy as np, sys
+import cv2, numpy as np, sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tapete import tapete
 from scipy.ndimage import gaussian_filter as gf, map_coordinates as mc
-ID, PL, TX = sys.argv[1:4]; R = "/home/user/jogo1v1/assets/real/lugar/" + ID + "_"; SEED = {"mata": 31, "sakura": 47, "neve": 63}[ID]
+ID, PL, TX = sys.argv[1:4]; R = "/home/user/jogo1v1/assets/real/lugar/" + ID + "_"; SEED = {"mata": 31, "sakura": 47, "neve": 63, "chuva": 79}[ID]
 rg = np.random.default_rng(SEED); ss = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
 SUN = np.array([-.5, -.8660]); TAN = np.tan(np.radians(19.))
 W, H = 1536, 1152; x = np.linspace(-24, 24, W)[None, :].repeat(H, 0); z = np.linspace(-30, 6, H)[:, None].repeat(W, 1)
@@ -13,8 +15,9 @@ def at(a, X, Z, h_=H, w_=W):
     r = mc(a, [np.atleast_1d(Z + 30.) / 36 * (h_ - 1), np.atleast_1d(X + 24.) / 48 * (w_ - 1)], order=1, mode="nearest"); return r if np.ndim(X) else float(r[0])
 # relevo: a clareira e' plana e nunca passa de zero; em volta o chao sobe e ondula
 lane = (1 - ss(6.0, 8.0, np.abs(x) + mid * .6)) * ss(-2.6, -1.5, z + mid * .25) * (1 - ss(1.6, 2.7, z + mid * .25))
-k_ = {"mata": (.34, .10, .16), "sakura": (.16, .07, .12), "neve": (.30, .09, .20)}[ID]
+k_ = {"mata": (.34, .10, .16), "sakura": (.16, .07, .12), "neve": (.34, .16, .24), "chuva": (.30, .09, .16)}[ID]
 h = (1 - lane) * (k_[1] * .9 + k_[1] * mid * .8 + k_[2] * big * ss(-3, -9, z)) * np.where(z > 1, .5, 1) + (1 - lane) * (.03 if ID != "neve" else .008) * small + k_[0] * ss(-3.0, -11, z)
+rise_ = {"mata": (1.0, .5), "sakura": (1.25, .6), "neve": (1.0, .6), "chuva": (.9, .4)}[ID]; h += ss(-10.8, -25, z) * (rise_[0] + rise_[1] * np.sin(x * .13 + SEED) + .25 * np.sin(x * .31 + 2.) + .10 * big)  # o morro sobe: o que cresce nele aparece inteiro
 flat = ss(.25, .85, lane); h = h * (1 - flat) + flat * (-.013 + (.0055 * small + .004 * fine if ID != "neve" else .004 * mid)); h = np.where(flat > .9, np.minimum(h, 0), h)
 h4 = cv2.resize(h.astype(np.float32), (384, 288), interpolation=cv2.INTER_AREA); h4.tofile(R + "terreno.bin"); hy = lambda X, Z: at(h4, X, Z, 288, 384)
 
@@ -37,44 +40,70 @@ def leaves(n, keep, size):
         F.append((X, hy(X, Z) - .008, Z, g.uniform(0, 6.283), size(X, Z, c, s2), tone_(X, Z), g.random(), g.random()))
 sig = lambda v, a, b: float(ss(a, b, v)); U = g.uniform
 if ID == "mata":
-    ALTAS, BAIXAS, FETO, FOLHA = range(8), range(8, 16), range(16, 20), (20, 21, 22, 23)
-    trail = noise(1.8, g=g)
+    ALTAS, BAIXAS, FETO, FOLHA, IRIS = (0, 1, 2, 3, 7), range(8, 16), range(16, 20), (21, 23), (4, 5, 6)
+    trail, blue = noise(1.8, g=g), noise(1.5, g=g)
     walk = lambda X, Z: sig(1 - abs(Z + .15 + .35 * np.sin(X * .7)) / .95, 0, .8)  # por onde se luta o mato e' mais baixo
-    sow(1500, lambda: -.95 - 23. * g.random() ** 1.55, lambda X, Z, c, s: sig(c + .6 * s, -1.3, .1), lambda X, Z, c, s: (U(.62, .90) + .07 * c) * (.62 + .38 * sig(-Z, .9, 4.)), ALTAS, hh=2.)
-    sow(250, lambda: U(.58, 2.20), lambda X, Z, c, s: sig(at(trail, X, Z), -.5, .5), lambda X, Z, c, s: (U(.52, .80) + .05 * c) * (1. - .16 * sig(Z, 1.5, 2.3)), ALTAS, hh=2., lim=9)
-    sow(230, lambda: U(-1.2, 1.2), lambda X, Z, c, s: 1 - .5 * walk(X, Z), lambda X, Z, c, s: U(.60, 1.05) * (1 - .30 * walk(X, Z)), BAIXAS, lim=9)
-    sow(70, lambda: U(-.9, .75), lambda X, Z, c, s: sig(at(trail, X, Z), -.2, .9), lambda X, Z, c, s: U(.34, .48), ALTAS, hh=2., lim=9)
-    sow(560, lambda: U(-7., -.7) if g.random() < .80 else U(.7, 2.9), lambda X, Z, c, s: sig(s, -.9, .7), lambda X, Z, c, s: U(.55, 1.05), BAIXAS, lim=13)
-    sow(270, lambda: -.6 - 7. * g.random() ** 1.6 if g.random() < .74 else U(.6, 2.7), lambda X, Z, c, s: sig(-c + .4 * s, -.5, .8), lambda X, Z, c, s: U(.75, 1.25) * (.85 if Z > .5 else 1.), FETO, lim=12)
-    sow(130, lambda: U(-6.5, -.9) if g.random() < .8 else U(.9, 2.8), lambda X, Z, c, s: sig(s, .1, 1.1), lambda X, Z, c, s: U(.8, 1.3), FOLHA, lim=12)
-    leaves(5000, lambda X, Z, c, s: 1 - .35 * walk(X, Z), lambda X, Z, c, s: float(np.clip((.24 + .05 * c + .04 * s) * U(.6, 1.45) * (1 - .30 * walk(X, Z)), .08, .50)))
+    sow(2300, lambda: -.95 - 24.5 * g.random() ** 1.45, lambda X, Z, c, s: sig(c + .6 * s, -1.7, -.2), lambda X, Z, c, s: (U(.52, .74) + .06 * c) * (.66 + .34 * sig(-Z, .9, 4.)) * (1 + .20 * sig(-Z, 9, 22)), ALTAS, (1.05, 1.4), hh=2.)
+    sow(280, lambda: U(.58, 2.20), lambda X, Z, c, s: sig(at(trail, X, Z), -.6, .4), lambda X, Z, c, s: (U(.50, .74) + .05 * c) * (1. - .16 * sig(Z, 1.5, 2.3)), ALTAS, hh=2., lim=9)
+    sow(280, lambda: U(-1.2, 1.2), lambda X, Z, c, s: 1 - .5 * walk(X, Z), lambda X, Z, c, s: U(.60, 1.05) * (1 - .30 * walk(X, Z)), BAIXAS, lim=9)
+    sow(80, lambda: U(-.9, .75), lambda X, Z, c, s: sig(at(trail, X, Z), -.2, .9), lambda X, Z, c, s: U(.34, .48), ALTAS, hh=2., lim=9)
+    sow(640, lambda: U(-7., -.7) if g.random() < .80 else U(.7, 2.9), lambda X, Z, c, s: sig(s, -.9, .7), lambda X, Z, c, s: U(.55, 1.05), BAIXAS, lim=13)
+    sow(330, lambda: -.6 - 8. * g.random() ** 1.5 if g.random() < .74 else U(.6, 2.7), lambda X, Z, c, s: sig(-c + .4 * s, -.5, .8), lambda X, Z, c, s: U(.75, 1.25) * (.85 if Z > .5 else 1.), FETO, lim=12)
+    sow(110, lambda: U(-6.5, -.9) if g.random() < .8 else U(.9, 2.8), lambda X, Z, c, s: sig(s, .1, 1.1), lambda X, Z, c, s: U(.8, 1.3), FOLHA, lim=12)
+    sow(620, lambda: -1.0 - 17. * g.random() ** 1.5 if g.random() < .84 else U(.95, 2.9), lambda X, Z, c, s: sig(at(blue, X, Z), .35, 1.0), lambda X, Z, c, s: U(.50, .66) * (1 + .35 * sig(-Z, 5, 16)) * (.86 if Z > .5 else 1.), IRIS, (1., 1.25), hh=2.)
+    leaves(5600, lambda X, Z, c, s: 1 - .35 * walk(X, Z), lambda X, Z, c, s: float(np.clip((.24 + .05 * c + .04 * s) * U(.6, 1.45) * (1 - .30 * walk(X, Z)), .08, .50)))
 elif ID == "sakura":
-    CURTA, MEIA = (8, 11, 13), (8, 9, 11, 12, 13, 15)
-    thin = noise(1.1, g=g)
-    sow(1750, lambda: -2.6 - 23. * g.random() ** 1.35, lambda X, Z, c, s: sig(c + .5 * s, -1.6, .2), lambda X, Z, c, s: U(.42, .78) * (1 + .35 * sig(-Z, 6, 18)), MEIA, (1.1, 1.7))
-    sow(300, lambda: U(-3.4, -.9) if g.random() < .8 else U(1.3, 3.2), lambda X, Z, c, s: sig(at(thin, X, Z), -.1, 1.1), lambda X, Z, c, s: U(.28, .50), CURTA, (1., 1.6), lim=12)
-    leaves(4600, lambda X, Z, c, s: .10 + .90 * sig(at(thin, X, Z) + .35 * s, -.5, .75) * (1 - .35 * sig(1 - abs(Z) / 1.1, 0, .7)), lambda X, Z, c, s: float(np.clip((.105 + .018 * at(thin, X, Z) + .05 * sig(-Z, 1.5, 4.)) * U(.6, 1.4), .04, .24)))
+    # tapete de flores em manchas de cor; a grama continua rala por onde se luta
+    thin, hue, tall_ = noise(1.1, g=g), noise(2.4, g=g), noise(1.6, g=g); PAL = ((8, 9, 8, 11), (9, 10, 12), (12, 13, 10), (8, 9, 15), (14, 12, 9))
+    def tap(n, zf, keep, size, lim=99, ralo=0.):
+        i = t = 0
+        while i < n and t < n * 60:
+            t += 1; Z = zf(); X = g.uniform(-min(HALF(Z), lim), min(HALF(Z), lim)); c, s2 = at(clump, X, Z), at(spread, X, Z)
+            if g.random() > keep(X, Z, c, s2): continue
+            q = at(hue, X, Z) + g.normal(0, .25); f = PAL[4 if q < -1.45 else 2 if q < -.65 else 1 if q < .1 else 0 if q < 1.15 else 3]; kd = f[g.integers(len(f))]
+            if g.random() < ralo: kd = 20 + (kd % 4)
+            s = size(X, Z, c, s2); put(X, Z, s * g.uniform(1.0, 1.45), s, kd, tone_(X, Z, .12)); i += 1
+    tap(4300, lambda: -1.75 - 24.6 * g.random() ** 1.32, lambda X, Z, c, s: sig(c + .6 * s + 1.1 * sig(-Z, 3, 8), -1.5, .2), lambda X, Z, c, s: U(.50, .72) * (.72 + .28 * sig(-Z, 1.6, 3.4)) * (1 + .75 * sig(-Z, 6, 19)) * U(.82, 1.18), 99, .24)
+    tap(330, lambda: U(-2.2, -.95) if g.random() < .6 else U(1.15, 2.0), lambda X, Z, c, s: sig(at(thin, X, Z), -.1, .9), lambda X, Z, c, s: U(.30, .46), 11, .6)
+    tap(300, lambda: U(1.75, 3.4), lambda X, Z, c, s: sig(c + .5 * s, -.5, .8), lambda X, Z, c, s: U(.42, .60), 9, .25)
+    sow(300, lambda: -1.9 - 12. * g.random() ** 1.6 if g.random() < .72 else U(1.8, 3.3), lambda X, Z, c, s: sig(at(tall_, X, Z), .2, 1.1), lambda X, Z, c, s: U(.40, .54) * (.80 if Z > 1 else 1.), (0, 1, 2, 3, 4), (1., 1.2), 2.)
+    sow(170, lambda: -2.6 - 14. * g.random() ** 1.4, lambda X, Z, c, s: sig(-at(tall_, X, Z), .7, 1.4), lambda X, Z, c, s: U(.44, .60), (5, 6, 7), (1., 1.25), 2.)
+    sow(420, lambda: U(-3.0, -.8) if g.random() < .75 else U(1.0, 2.6), lambda X, Z, c, s: sig(at(thin, X, Z), -.2, 1.), lambda X, Z, c, s: U(.28, .52), (16, 17, 18, 19), (1., 1.6), lim=12)
+    leaves(5000, lambda X, Z, c, s: .10 + .90 * sig(at(thin, X, Z) + .35 * s, -.6, .6) * (1 - .35 * sig(1 - abs(Z) / 1.1, 0, .7)), lambda X, Z, c, s: float(np.clip((.105 + .018 * at(thin, X, Z) + .06 * sig(-Z, 1.2, 3.)) * U(.6, 1.4), .04, .26)))
+elif ID == "chuva":
+    # chao de cedro: samambaia, hortensia e capim fino em volta de uma trilha de terra molhada
+    ALTAS, BAIXAS, FETO, HORT = (0, 1, 2, 3, 7), (8, 9, 11, 13), range(16, 20), (20, 22); trail = noise(1.4, g=g)
+    sow(1650, lambda: -1.25 - 25. * g.random() ** 1.25, lambda X, Z, c, s: sig(c + .5 * s, -1.5, .1) * sig(-Z + .75 * s + .45 * c, 1.7, 3.0), lambda X, Z, c, s: U(.55, 1.2) * (.62 + .38 * sig(-Z, 1.5, 4.5)) * (1 + .35 * sig(-Z, 8, 20)), FETO, (1., 1.3))
+    sow(1100, lambda: -2.0 - 24. * g.random() ** 1.35, lambda X, Z, c, s: sig(-c + .4 * s, -.6, .8), lambda X, Z, c, s: U(.34, .54) * (1 + .4 * sig(-Z, 8, 20)), ALTAS, (1.05, 1.4), 2.)
+    sow(120, lambda: -2.4 - 15. * g.random() ** 1.1 if g.random() < .93 else U(2.0, 3.3), lambda X, Z, c, s: sig(at(trail, X, Z), .3, 1.1), lambda X, Z, c, s: U(.95, 1.45) * (.62 if Z > 1 else 1.), HORT, (1., 1.2))
+    sow(170, lambda: U(1.6, 3.4), lambda X, Z, c, s: sig(c + .5 * s, -.3, .8), lambda X, Z, c, s: U(.55, .85), FETO, lim=9)
+    sow(1500, lambda: U(-4.2, -.8) if g.random() < .74 else U(1.1, 3.0), lambda X, Z, c, s: sig(at(trail, X, Z) + .4 * s, -.5, .7), lambda X, Z, c, s: U(.28, .66), BAIXAS, (1., 1.5), lim=12)
+    leaves(4200, lambda X, Z, c, s: .05 + .95 * sig(at(trail, X, Z) + .45 * s + .9 * sig(abs(Z + .1), .5, 1.6), -.1, .9), lambda X, Z, c, s: float(np.clip((.10 + .02 * s + .08 * sig(abs(Z), .7, 2.)) * U(.6, 1.4), .04, .28)))
 else:
-    HASTE, TOUCA = range(8), (9, 11, 14, 15, 19)
-    sow(46, lambda: -1.9 - 17. * g.random() ** 1.3, lambda X, Z, c, s: sig(c, .5, 1.4), lambda X, Z, c, s: U(.34, .60), HASTE, (.75, 1.), 2.)
-    sow(150, lambda: -1.3 - 14. * g.random() ** 1.4 if g.random() < .84 else U(1.7, 3.2), lambda X, Z, c, s: sig(c + .5 * s, .4, 1.3), lambda X, Z, c, s: U(.40, .75), TOUCA)
-P = np.array(P, np.float32); P = P[np.argsort(-P[:, 2])]; P.tofile(R + "capim.bin"); print(ID, "plantas", len(P), "tufos", len(F))
+    # poucos capins secos, em moitas de verdade, meio enterrados: o resto e' neve lisa
+    HASTE, TOUCA = range(8), (9, 10, 12, 14, 15)
+    for cx, cz, m_ in ((-6.2, -3.6, 9), (-3.1, -6.4, 8), (2.4, -4.6, 7), (6.6, -3.3, 8), (4.6, -8.6, 9), (-9.5, -8.5, 10), (10.6, -7.4, 8), (-.6, -11.5, 9), (-5.4, 2.6, 4), (6.1, 2.8, 4), (-14, -14, 9), (15, -13.5, 9), (8, -17, 9), (-6, -18, 9)):
+        for i in range(m_): X, Z = cx + g.normal(0, .55), cz + g.normal(0, .26); s = U(.30, .50) if i < m_ * .55 else U(.42, .70); (put(X, Z, s, s * 2, int(g.integers(8)), tone_(X, Z)) if i < m_ * .55 else put(X, Z, s * 1.2, s, int(TOUCA[g.integers(5)]), tone_(X, Z)))
+    mound = np.zeros((288, 384), np.float32)
+    for q in P: mound[int((q[2] + 30) / 36 * 288), int((q[0] + 24) / 48 * 384)] += 1
+    h4 = h4 + np.minimum(gf(mound, 3.2) * 2.2, .12); h4.astype(np.float32).tofile(R + "terreno.bin")  # a neve junta em volta da moita
+P = np.array(P, np.float32); P = P[np.argsort(-P[:, 2])]; P.tofile(R + "capim.bin"); (ID != "neve") and tapete(P, PL, R + "tapete.png"); print(ID, "plantas", len(P), "tufos", len(F))
 if F: F = np.array(F, np.float32); F = F[np.argsort(-F[:, 2])]; F.tofile(R + "folhas.bin")
 
 # ---------- capim alto tapa sol e ceu do terreno ----------
 den = np.zeros((H, W), np.float32)
 for X, Y, Z, a, w_, h_, kd, *_ in P:
     i, j = int((Z + 30) / 36 * H), int((X + 24) / 48 * W)
-    if 0 <= i < H and 0 <= j < W: den[i, j] += w_ * min(h_, 1.6) * (.62 if ID == "mata" else 1.)
+    if 0 <= i < H and 0 <= j < W: den[i, j] += w_ * min(h_, 1.6) * (.62 if ID == "mata" else .7)
 den = gf(den, 9.) * 32 * 32; ao_f = np.exp(-.55 * den); up = np.zeros_like(den)
 for d in np.linspace(.05, 4.2, 34):
     v = cv2.warpAffine(den, np.float32([[1, 0, -SUN[0] * d * 32], [0, 1, -SUN[1] * d * 32]]), (W, H), borderMode=cv2.BORDER_REPLICATE); up += v * np.clip(1 - d * TAN / 1.15, 0, 1) * 4.2 / 34
-sol_f = np.exp(-.62 * up); tone = np.clip(.52 + .13 * mid + .10 * small + .07 * fine, 0, 1); k = np.clip({"mata": .75, "sakura": .62, "neve": 1.}[ID] + .14 * small + .16 * mid * (ID != "neve"), 0, 1)
+sol_f = np.exp(-.62 * up); tone = np.clip(.52 + .13 * mid + .10 * small + .07 * fine, 0, 1); k = np.clip({"mata": .75, "sakura": .62, "neve": 1., "chuva": .70}[ID] + .14 * small + .16 * mid * (ID != "neve"), 0, 1)
 q8 = lambda a: (np.clip(a, 0, 1) * 255 + np.random.default_rng(1).random(a.shape) * .9).clip(0, 255).astype(np.uint8)
 cv2.imwrite(R + "land.png", cv2.resize(q8(np.dstack([sol_f, tone, k, ao_f])), (768, 576), interpolation=cv2.INTER_AREA))
 
 # ---------- chao unico da clareira ----------
-D = {"mata": 128., "sakura": 160., "neve": 128.}[ID]; CW, CH = int(16 * D), int(round(6.40625 * D / 4) * 4); X, Z = np.meshgrid((np.arange(CW) + .5) / D - 8, (np.arange(CH) + .5) / D - CH / D / 2); X, Z = X.astype(np.float32), Z.astype(np.float32); lin = lambda a: np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4)
+D = {"mata": 128., "sakura": 160., "neve": 128., "chuva": 160.}[ID]; CW, CH = int(16 * D), int(round(6.40625 * D / 4) * 4); X, Z = np.meshgrid((np.arange(CW) + .5) / D - 8, (np.arange(CH) + .5) / D - CH / D / 2); X, Z = X.astype(np.float32), Z.astype(np.float32); lin = lambda a: np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4)
 def tex(n, m, rot=0., off=(0, 0)):
     s = int(m * D); c, sn = np.cos(rot), np.sin(rot); u = ((X * c - Z * sn + off[0]) / m * s).astype(np.float32); v = ((X * sn + Z * c + off[1]) / m * s).astype(np.float32); o = []
     for f, fl in (("Diffuse", 1), ("Displacement", 0)):
@@ -101,13 +130,18 @@ elif ID == "sakura":
         c = (np.array((.63, .40, .41)) * (1 - (q := pr.random())) + np.array((.76, .60, .59)) * q) * pr.uniform(.55, 1.05); r = pr.uniform(.0085, .0140) * D; an = pr.uniform(0, 180)
         ax = (int(r * 16), int(r * pr.uniform(.45, .75) * 16)); cv2.ellipse(col_, (int(j * 16), int(i * 16)), ax, an, 0, 360, [float(v) for v in c], -1, cv2.LINE_AA, 4); cv2.ellipse(PET, (int(j * 16), int(i * 16)), ax, an, 0, 360, 1., -1, cv2.LINE_AA, 4); n_ += 1
     s = (col_, hp + PET * .5)
+elif ID == "chuva":
+    EARTH = np.array((.070, .056, .038)); s = over(tint(tex("brown_mud_leaves_01", 2.3, .5), EARTH, .5), tint(tex("dirt_floor", 2.6, 1.9), EARTH * .8, .4), ss(-.3, .7, n1 + .4 * n4)); s = over(s, tint(tex("forrest_ground_01", 2.2, 2.6), EARTH * 1.1, .55), ss(.3, 1.2, n2 + .4 * n5))
+    s = over(s, tint(tex("withered_grass", 1.5, .9), (.040, .066, .018), .08), ss(.10, .85, dens * .8 + .30 * ss(.7, 1.9, np.abs(Z)) + .16 * n4 + .12 * n5), .8); rise = .9  # musgo na beira
 else:
     base = np.full((CH, CW, 3), (.80, .82, .85), np.float32); lump = nz(.55) * .5 + nz(.22) * .28 + nz(.09) * .14 + nz(.035) * .10; s = (base, lump); rise = 1.1
 col, hh = s
 if ID != "neve": col = col * (.55 + .75 * tn)[..., None] * (1 + .10 * n1 + .07 * n2)[..., None]
-hm = (hh * .0052 * rise + nz(.22) * .0016 + nz(.07) * .0008).astype(np.float32) if ID != "neve" else (nz(1.4) * .010 + hh * .0060).astype(np.float32)
+hm = (hh * .0052 * rise + nz(.22) * .0016 + nz(.07) * .0008).astype(np.float32) if ID != "neve" else (nz(1.4) * .012 + gf(hh, 3.) * .0055).astype(np.float32)
 gx = cv2.Sobel(hm, cv2.CV_32F, 1, 0, scale=1 / 8) * D; gz = cv2.Sobel(hm, cv2.CV_32F, 0, 1, scale=1 / 8) * D; vis = np.full((CH, CW), 9., np.float32)
 for d in list(range(1, 12)) + list(range(12, 46, 3)): v = cv2.warpAffine(hm, np.float32([[1, 0, -SUN[0] * d], [0, 1, -SUN[1] * d]]), (CW, CH), borderMode=cv2.BORDER_REPLICATE); vis = np.minimum(vis, TAN - (v - hm) * D / d)
+if ID == "chuva":  # pocas: agua nos baixos da trilha, borda recortada pela terra
+    lowl = nz(1.05) + .45 * nz(.42) + .10 * n5; PO = ss(.30, .95, lowl - .06 * hh - .55 * ss(.9, 1.5, np.abs(Z)) - .5 * np.minimum(dens, 1)); hm = hm * (1 - PO); gx = gx * (1 - PO); gz = gz * (1 - PO)
 sol = ss(-.10, .16, vis); ao = np.clip(1 - np.maximum(0, gf(hm, 5) - hm) * 95 - np.maximum(0, gf(hm, 22) - hm) * 45, .25, 1) if ID != "neve" else np.clip(1 - np.maximum(0, gf(hm, 20) - hm) * 14, .6, 1)
 at_a = cv2.imread(PL, -1)[..., 3].astype(np.float32) / 255
 if at_a.shape[0] < 2048: at_a = cv2.resize(at_a, (4096, 2048), interpolation=cv2.INTER_LINEAR)
@@ -133,4 +167,4 @@ u_ = D / 256; w3 = .55 if ID == "mata" else 1.
 sh1 = gf(np.minimum(dep[0], 2.5), 1.2 * u_) + .75 * gf(np.minimum(dep[1], 2.5), 3.5 * u_); sh2 = .25 * gf(np.minimum(dep[1], 2.5), 9. * u_) + w3 * gf(np.minimum(dep[2], 2.5), 14. * u_); ao = ao * np.exp(-.5 * gf(np.minimum(dep[0], 3), 9 * u_))
 srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 0) ** (1 / 2.4) - .055); print("cor media", col.reshape(-1, 3).mean(0).round(3), "sol", sol.mean().round(3), "ao", ao.mean().round(3))
 if ID != "neve": cv2.imwrite(R + "chao_c.png", q8(srgb(col)[..., ::-1]))
-cv2.imwrite(R + "chao_s.png", cv2.resize(q8(np.dstack([np.exp(-1.05 * sh2)] * 3)), (CW // 2, CH // 2 // 4 * 4), interpolation=cv2.INTER_AREA)); cv2.imwrite(R + "chao_n.png", q8(np.dstack([sol * np.exp(-1.05 * sh1), .5 - gz * .5 / 1.2, .5 - gx * .5 / 1.2, ao])))
+cv2.imwrite(R + "chao_s.png", cv2.resize(q8(np.dstack([np.exp(-1.05 * sh2)] * 3)), (CW // 2, CH // 2 // 4 * 4), interpolation=cv2.INTER_AREA)); cv2.imwrite(R + "chao_n.png", q8(np.dstack([PO if ID == "chuva" else sol * np.exp(-1.05 * sh1), .5 - gz * .5 / 1.2, .5 - gx * .5 / 1.2, ao])))

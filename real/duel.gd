@@ -59,7 +59,7 @@ func _sync(dt: float, frac: float) -> void:
 
 ## Poeira tambem marca: joelho e corpo afundam a terra; a esquiva levanta folhas.
 func _dust(p: Vector3, n: int) -> void:
-	if arena.lake == null: # na agua nao ha poeira: quem responde e' a onda
+	if not arena.hollow and not arena.me.has("wet"): # na agua nao ha poeira: quem responde e' a onda
 		super(p, n)
 	var i := 0 if rigs[0].global_position.distance_squared_to(p) < rigs[1].global_position.distance_squared_to(p) else 1
 	if sim.f[i].state == Sim.St.DEAD:

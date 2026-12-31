@@ -2,6 +2,7 @@
 Cada tufo sai duas vezes: so' com a luz do ceu e so' com o sol do jogo (atras, a esquerda). O jogo mistura as duas ao vivo,
 entao sombra de nuvem e contraluz sao de verdade e o celular le duas texturas.
 VERDE=1 no ambiente: o mesmo atlas em verde de verao (mata e cerejeiras), com metade do tamanho; 16-19 viram samambaia e 20-23 folha larga.
+PLUMA=1: susuki de plumas brancas e cheias (campo). FLOR=1: canteiros floridos (cerejeiras). Tipos de ZOOM cabem em meio metro e saem com o dobro do detalhe.
 Atlas 4096x2048: em cima 8 susuki de 512x1024 (1 x 2 m); embaixo 16 plantas baixas de 512x512 (1 x 1 m)."""
 import bpy, sys, os, math, glob, numpy as np
 from mathutils import Vector
@@ -52,12 +53,140 @@ def blade(m, g, L, r0, lean, bend, w, tint, mat=0, seg=11):
     m.ribbon(C, w * np.minimum(1, .45 + s * 3) * (1 - s ** 2.5) + .0004, side, col, mat)
 
 
-VD = bool(os.environ.get("VERDE")); PX = 256 if VD else 512
+VD = bool(os.environ.get("VERDE")); PX = 256 if VD or os.environ.get("FLOR") else 512
 VERDE, PALHA, OURO, OLIVA = (.105, .135, .040), (.36, .275, .145), (.45, .36, .20), (.16, .155, .062)
-if VD: VERDE, PALHA, OURO, OLIVA = (.052, .098, .024), (.135, .185, .060), (.27, .255, .115), (.085, .125, .036)
+if VD or os.environ.get("FLOR"): VERDE, PALHA, OURO, OLIVA = (.052, .098, .024), (.135, .185, .060), (.27, .255, .115), (.085, .125, .036)
+
+
+PLUMA_, FLOR = bool(os.environ.get("PLUMA")), bool(os.environ.get("FLOR")); ZOOM = {}
+if FLOR: ZOOM = {i: .5 for i in range(24)}
+elif PLUMA_: ZOOM = {22: .5, 23: .5}
+elif VD: ZOOM = {4: .5, 5: .5, 6: .5}
+
+
+def leaf(m, g, a, d, L, w, col, droop=.5, side=None):
+    """folha larga: nasce em a, sai no rumo d e cai na ponta"""
+    t = np.linspace(0, 1, 6)[:, None]; C = a + d * L * t + np.array([0, 0, -1.]) * L * droop * t ** 2; sd = np.cross(d, [0, 0, 1.]) if side is None else side; sd = sd / max(np.linalg.norm(sd), 1e-5)
+    m.ribbon(C, w * np.array([.25, .8, 1, .85, .5, .04]), sd, np.tile(np.array(col), (6, 1)) * np.linspace(.8, 1.15, 6)[:, None], 0, .3)
+
+
+def bloom(m, g, c, n, R, col, k=5, shape=(.30, .80, 1., .55), cup=.25, eye=(.55, .42, .10), width=.42):
+    """flor aberta: k petalas em volta de n, mais escuras no miolo"""
+    n = n / np.linalg.norm(n); u = np.cross(n, [.3, .9, .2]); u /= np.linalg.norm(u); v = np.cross(n, u); a0 = g.uniform(0, 6.28); t = np.linspace(.08, 1, len(shape)); col = np.array(col)
+    for i in range(k):
+        a = a0 + i * 6.2832 / k + g.normal(0, .07); d = u * math.cos(a) + v * math.sin(a); q = R * g.uniform(.88, 1.08); C = c + d * q * t[:, None] + n * q * (cup * t ** 1.6 - .22 * t ** 4)[:, None]
+        m.ribbon(C, q * width * np.array(shape) * (5 / k) ** .8, np.cross(n, d), col * np.linspace(.62, 1.08, len(shape))[:, None] * g.uniform(.86, 1.12), 1, .12)
+    m.ribbon([c - u * R * .13 + n * R * .10, c + n * R * .16, c + u * R * .13 + n * R * .10], [R * .10, R * .14, R * .10], v, np.tile(eye, (3, 1)), 1, 0)
+
+
+def stem(m, g, L, r0, lean, col, w=.0016, curve=.3, seg=10):
+    a = g.uniform(0, 6.28); d = np.array([math.cos(a), math.sin(a), 0]); s = np.linspace(0, 1, seg); th = lean * g.uniform(.2, 1.) + curve * g.uniform(-.3, 1.) * s; b = r0 * g.random() ** .5; an = g.uniform(0, 6.28)
+    C = np.array([math.cos(an) * b, math.sin(an) * b, -.01]) + np.cumsum(np.sin(th)[:, None] * d + np.cos(th)[:, None] * np.array([0, 0, 1.]), 0) * L / seg; m.ribbon(C, np.full(seg, w), np.cross(d, [0, 0, 1.]), np.tile(col, (seg, 1))); T = C[-1] - C[-2]; return C, T / np.linalg.norm(T), d
+
+
+ROSA, PALIDA, FORTE, BRANCA, LILAS, OURO_ = (.66, .27, .36), (.80, .52, .57), (.46, .080, .13), (.80, .76, .72), (.42, .27, .55), (.72, .52, .13); HASTE_ = (.075, .115, .035)
+FACE = np.array([0, -.55, .80])  # flor procura a luz e um pouco a camera
+
+
+def cosmos(v):
+    """0-2 cosmos altos, 3-4 margaridas miudas entre capim, 5-7 espigas lilases. Cela de 0,5 x 1 m"""
+    g = np.random.default_rng(700 + v); m = Mesh()
+    if v < 5:
+        for i in range([40, 34, 46, 75, 85][v]): blade(m, g, g.uniform(.25, .62), .12, .25, g.uniform(.3, 1.5), g.uniform(.0014, .0028), (VERDE, PALHA), seg=9)
+        for i in range([24, 19, 27, 44, 50][v]):
+            L = g.uniform(.55, .90) if v < 3 else g.uniform(.38, .72); C, T, d = stem(m, g, L, .09, .28, HASTE_, .0013)
+            for j in range(5 if v < 3 else 2):  # folhinhas finas, repartidas
+                q = C[g.integers(2, 8)]
+                for h in range(4): e = g.normal(0, 1, 3); e[2] = abs(e[2]) * .8; e /= np.linalg.norm(e); leaf(m, g, q, e, g.uniform(.03, .07), .0011, VERDE, .3)
+            n = T * .4 + FACE * .7 + g.normal(0, .35, 3)
+            if v < 3: bloom(m, g, C[-1], n, g.uniform(.026, .040), [ROSA, PALIDA, FORTE][(v + (g.random() < .3)) % 3], 8, (.35, .8, 1., .8), .18)
+            else: bloom(m, g, C[-1], n, g.uniform(.011, .017), [BRANCA, PALIDA][int(g.random() < .35)], 9, (.6, 1., .8), .1)
+    else:
+        for i in range(55): blade(m, g, g.uniform(.2, .5), .13, .25, g.uniform(.3, 1.5), g.uniform(.0014, .0028), (VERDE, PALHA), seg=9)
+        for i in range([20, 15, 24][v - 5]):
+            C, T, d = stem(m, g, g.uniform(.55, .88), .10, .20, HASTE_, .0015, .2, 16); c0 = np.array(LILAS) * g.uniform(.75, 1.15)
+            for k in range(150):
+                u = g.random(); q = C[8] * (1 - u) + C[15] * u if g.random() < .5 else C[int(8 + u * 7)]; a = g.uniform(0, 6.28); e = np.array([math.cos(a), math.sin(a), g.uniform(-.1, .6)]); r = .017 * (1.12 - u * .85); p = q + e * r * .7; f = c0 * g.uniform(.7, 1.3) * (1 - .25 * u)
+                m.ribbon([p, p + e * r * .45, p + e * r * .8], [r * .22, r * .36, r * .12], np.cross(e, g.normal(size=3)), np.tile(f, (3, 1)), 1, .2)
+    return [m.make("c%d" % v)]
+
+
+def bed(v):
+    """tapete de flores: 0-3 rosa, 4-5 claro, 6 amarelo, 7 forte, 12-15 mais folha que flor. Cela de 0,5 x 0,5 m"""
+    g = np.random.default_rng(800 + v); m = Mesh(); few = v > 11; H_ = g.uniform(.24, .36); mix = {0: (ROSA, PALIDA), 1: (PALIDA, ROSA), 2: (PALIDA, BRANCA), 3: (ROSA, LILAS), 4: (BRANCA, PALIDA), 5: (BRANCA, BRANCA), 6: (OURO_, BRANCA), 7: (FORTE, ROSA), 12: (PALIDA, ROSA), 13: (BRANCA, PALIDA), 14: (ROSA, FORTE), 15: (OURO_, PALIDA)}[v]
+    top = lambda x, y: H_ * (1 - .50 * (abs(x) / .25) ** 2.6) * (1 + .05 * math.sin(x * 23 + v * 2.1) + .07 * math.sin(x * 71 + y * 40 + v * 2) + .05 * math.sin(x * 131 - y * 60 + v)) * (.88 + .12 * math.cos(y * 9))
+    for i in range(210 if not few else 260):
+        x, y = g.uniform(-.225, .225), g.uniform(-.16, .16); h = top(x, y); b = np.array([x * .92, y, -.01]); L = h * g.uniform(.55, 1.02 if not few else 1.35); a = g.uniform(0, 6.28); d = np.array([math.cos(a), math.sin(a), 0]) * g.uniform(.05, .5); d[2] = 1; d /= np.linalg.norm(d); t = np.linspace(0, 1, 7)[:, None]
+        old = g.random() < .25; m.ribbon(b + d * L * t + np.array([d[0], d[1], -.5]) * L * .35 * t ** 2.4, np.array([.6, .9, 1, .9, .7, .4, .05]) * g.uniform(.0016, .0036), np.cross(d, [d[1], -d[0], .2]), np.tile(np.array(PALHA if old else VERDE) * g.uniform(.7, 1.25), (7, 1)) * np.linspace(.6, 1.2, 7)[:, None])
+    for i in range(520 if not few else 130):
+        x, y = g.uniform(-.235, .235), g.uniform(-.17, .17); u = g.random() ** .45; c = np.array([x, y, top(x, y) * (.50 + .52 * u) + .004]); two = g.random(); col = np.array(mix[int(two < .28)]) * g.uniform(.80, 1.12) * (.62 + .38 * u)
+        n = FACE + np.array([x * 1.6, 0, 0]) + g.normal(0, .38, 3); R = g.uniform(.0095, .0150) * (1.15 if v in (6, 7) else 1); m.ribbon([c - [0, 0, .05], c], [.0007, .0007], np.array([1., 0, 0]), np.tile(HASTE_, (2, 1))); bloom(m, g, c, n, R, col, 5, (.35, .95, 1., .5), .15, np.array(col) * (.45, .30, .4) if g.random() < .6 else (.6, .48, .16), .46)
+    return [m.make("l%d" % v)]
+
+
+def iris(v):
+    """folhas de espada e flores roxas que pendem. Cela de 0,5 x 1 m"""
+    g = np.random.default_rng(900 + v); m = Mesh()
+    for i in range(46): blade(m, g, g.uniform(.40, .74), .09, .20, g.uniform(.05, .9), g.uniform(.0050, .0095), (VERDE, np.array(PALHA) * .8), seg=10)
+    for i in range([7, 9, 6][v]):
+        C, T, d = stem(m, g, g.uniform(.56, .86), .08, .22, HASTE_, .0026, .12); c = C[-1]; q = np.array([(.24, .075, .235), (.17, .085, .27), (.28, .115, .24)][g.integers(3)]) * g.uniform(.85, 1.15); a0 = g.uniform(0, 6.28); R = g.uniform(.046, .060); leaf(m, g, C[-3], np.array([d[0] * .4, d[1] * .4, 1.]), .09, .006, VERDE, .2)
+        for j in range(6):
+            a = a0 + j * 1.0472 + g.normal(0, .1); e = np.array([math.cos(a), math.sin(a), 0]); sd = np.cross(e, [0, 0, 1.]); t = np.linspace(0, 1, 7)
+            if j % 2: P_ = c + e * R * (.45 * np.sin(t * 2.2))[:, None] + np.array([0, 0, 1.]) * R * (.95 * t)[:, None]; w = R * np.array([.08, .22, .32, .36, .32, .2, .03]); k = np.linspace(.8, 1.15, 7)
+            else: P_ = c + e * R * (1.05 * np.sin(t * 1.9))[:, None] + np.array([0, 0, 1.]) * R * (.42 * np.sin(t * 2.6) - 1.0 * t ** 2.2)[:, None]; w = R * np.array([.10, .20, .34, .50, .54, .40, .06]); k = np.array([1.7, 1.5, 1., .95, .95, 1., 1.1])
+            cc = np.tile(q, (7, 1)) * k[:, None]
+            if j % 2 == 0: cc[1] = (.60, .45, .12)
+            m.ribbon(P_, w, sd, cc, 1, .25)
+    return [m.make("i%d" % v)]
+
+
+def ajisai(v):
+    """hortensia: folha larga serrada e cachos azulados"""
+    g = np.random.default_rng(950 + v); m = Mesh(); H_ = .62
+    for i in range(620):
+        a = g.uniform(0, 6.28); u = g.random() ** .6; f = g.uniform(.0, 1.62); r = np.array([math.cos(a) * math.sin(f) * .38, math.sin(a) * math.sin(f) * .30, .10 + math.cos(f) * (H_ - .14)]) * (.25 + .75 * u); d = np.array([math.cos(a), math.sin(a), .35 + .4 * g.random()]); d /= np.linalg.norm(d); leaf(m, g, r, d, g.uniform(.09, .15), g.uniform(.024, .038), np.array(VERDE) * g.uniform(.55, 1.2) * (.5 + .5 * u), .55)
+    for i in range([17, 22][v]):
+        a = g.uniform(0, 6.28); f = g.uniform(.05, 1.35); o = np.array([math.cos(a) * math.sin(f) * .40, math.sin(a) * math.sin(f) * .32 - .03, .12 + math.cos(f) * (H_ - .08)]); R = g.uniform(.052, .078); q = np.array([(.26, .30, .56), (.34, .30, .56), (.46, .40, .58), (.42, .30, .48)][g.integers(4)]) * g.uniform(.85, 1.1)
+        for k in range(72):
+            z_ = 1 - 1.55 * (k + .5) / 72; b = k * 2.39996; s_ = math.sqrt(max(0, 1 - z_ * z_)); n = np.array([math.cos(b) * s_, math.sin(b) * s_, z_]); bloom(m, g, o + n * R * (1, 1, .78), n + g.normal(0, .15, 3), R * .27, q * g.uniform(.82, 1.15) * (.7 + .3 * z_), 4, (.5, 1., .8), .1, q * 1.2, .55)
+    return [m.make("h%d" % v)]
+
+
+def higan(v):
+    """lirio-aranha vermelho: haste nua, petalas finas viradas para tras e estames compridos. Cela de 0,5 x 0,5 m"""
+    g = np.random.default_rng(970 + v); m = Mesh()
+    for i in range(70): blade(m, g, g.uniform(.10, .30), .13, .3, g.uniform(.4, 1.8), g.uniform(.0014, .0028), (OLIVA, PALHA), seg=8)
+    for i in range([9, 13][v]):
+        C, T, d = stem(m, g, g.uniform(.27, .42), .15, .16, HASTE_, .0021, .1); q = np.array((.34, .024, .020)) * g.uniform(.75, 1.15); a0 = g.uniform(0, 6.28)
+        for f in range(6):
+            a = a0 + f * 1.0472; e = np.array([math.cos(a), math.sin(a), 0]); o = C[-1] + e * .010 + [0, 0, .006]
+            for j in range(6):
+                b = a + g.uniform(-1., 1.); h = np.array([math.cos(b), math.sin(b), 0]); t = np.linspace(0, 1, 8); th = g.uniform(.1, .9) + 2.5 * t ** 1.2; P_ = o + np.cumsum(np.sin(th)[:, None] * h + np.cos(th)[:, None] * np.array([0, 0, 1.]), 0) * .044 / 8; m.ribbon(P_, .0030 * np.array([.5, .9, 1, 1, .9, .8, .6, .1]), np.cross(h, [0, 0, 1.]), np.tile(q * g.uniform(.8, 1.2), (8, 1)), 1, .1)
+            for j in range(5):
+                b = a + g.uniform(-.6, .6); h = np.array([math.cos(b), math.sin(b), 0]); t = np.linspace(0, 1, 7); th = 1.35 - 1.1 * t; P_ = o + np.cumsum(np.sin(th)[:, None] * h + np.cos(th)[:, None] * np.array([0, 0, 1.]), 0) * .070 / 7; m.ribbon(P_, np.full(7, .0007), np.cross(h, [0, 0, 1.]), np.tile(q * 1.1, (7, 1)), 1, 0)
+    return [m.make("r%d" % v)]
+
+
+def plumas(v):
+    """susuki florido: moita verde embaixo e plumas brancas, pesadas, que pendem todas para o lado do vento"""
+    g = np.random.default_rng(100 + v); m = Mesh(); n = [190, 170, 200, 160, 180, 210, 165, 150][v]
+    for i in range(n): blade(m, g, g.uniform(.45, 1.25) * (.85 + .3 * g.random()), .17, .22, g.uniform(.4, 2.0), g.uniform(.0030, .0066), ((.105, .150, .042) if g.random() < .6 else OLIVA, (.27, .27, .11) if g.random() < .7 else PALHA), seg=13)
+    for i in range([13, 10, 16, 8, 12, 17, 9, 6][v]):
+        L = g.uniform(.95, 1.62); a = g.normal(.0, .9) + (g.random() < .35) * math.pi; d = np.array([math.cos(a), math.sin(a), 0]); s = np.linspace(0, 1, 22); th = g.uniform(-.14, .12) + g.uniform(.08, .34) * s ** 2; an = g.uniform(0, 6.28); C = np.array([math.cos(an), math.sin(an), 0]) * .13 * g.random() + np.cumsum(np.sin(th)[:, None] * d + np.cos(th)[:, None] * np.array([0, 0, 1.]), 0) * L / 22
+        m.ribbon(C, np.full(22, .0021), np.cross(d, [0, 0, 1.]), np.tile(np.array(PALHA) * .85, (22, 1))); cc = np.array((.80, .755, .67)) * g.uniform(.86, 1.10); big = g.uniform(.8, 1.2)
+        for j in range(17):
+            u = j / 16; b0 = C[int(14 + 7 * u)]; aa = a + g.normal(0, .55); e = np.array([math.cos(aa), math.sin(aa), 0]); l = big * g.uniform(.17, .27) * (1.2 - .45 * u); t = np.linspace(0, 1, 10); ph = th[-1] * .6 + g.uniform(-.25, .35) + (1.15 + .75 * g.random()) * t ** 1.25
+            R = b0 + np.cumsum(np.sin(ph)[:, None] * e + np.cos(ph)[:, None] * np.array([0, 0, 1.]), 0) * l / 10; m.ribbon(R, np.full(10, .0008), np.cross(e, [0, 0, 1.]), np.tile(cc * .7, (10, 1)), 1)
+            for k in range(150):
+                f = g.random() * 8.9; q = R[int(f)] * (1 - f % 1) + R[int(f) + 1] * (f % 1); h = R[min(9, int(f) + 1)] - R[int(f)]; h = h / np.linalg.norm(h) + g.normal(0, .42, 3); h /= np.linalg.norm(h); hl = g.uniform(.013, .032)
+                m.ribbon([q, q + h * hl * .5, q + h * hl + [0, 0, -hl * .2]], [.0007, .0014, .0003], np.cross(h, g.normal(size=3)), np.tile(cc * g.uniform(.85, 1.15), (3, 1)), 1, 0)
+    return [m.make("p%d" % v)]
 
 
 def susuki(v):
+    if PLUMA_: return plumas(v)
+    if FLOR: return cosmos(v)
+    if v in ZOOM: return iris(v - 4)
     g = np.random.default_rng(100 + v); m = Mesh(); n = [150, 120, 170, 105, 140, 165, 110, 130][v]
     for i in range(n): blade(m, g, g.uniform(.45, 1.35) * (.85 + .3 * g.random()), .15, .20, g.uniform(.3, 1.9), g.uniform(.0028, .0062), (OLIVA if g.random() < .55 else VERDE, PALHA if g.random() < (.92 if VD else .7) else OURO), seg=13)
     for i in range(0 if VD else [9, 5, 12, 3, 7, 10, 4, 0][v]):
@@ -74,6 +203,9 @@ def susuki(v):
 
 def low(v):
     """0-7 capins baixos (do verde ao seco), 8-11 capim escaneado em touceira, 12-15 arbustos escaneados"""
+    if FLOR: return bed(v)
+    if PLUMA_ and v > 13: return higan(v - 14)
+    if VD and v in (12, 14): return ajisai((v - 12) // 2)
     g = np.random.default_rng(300 + v); extra = []
     if v < 8:
         m = Mesh(); h = [.34, .52, .70, .42, .60, .30, .78, .48][v]; n = [150, 170, 150, 120, 190, 130, 130, 90][v]; mix = [.75, .45, .30, .15, .55, .35, .15, .05][v]
@@ -114,7 +246,7 @@ r = sc.render; r.engine = "CYCLES"; r.film_transparent = True; sc.cycles.samples
 # vizinhos: um chao escuro tapa a luz que viria de baixo
 gr = bpy.data.meshes.new("chao"); gr.from_pydata([(-4, -4, -.03), (4, -4, -.03), (4, 4, -.03), (-4, 4, -.03)], [], [(0, 1, 2, 3)]); go = bpy.data.objects.new("chao", gr); sc.collection.objects.link(go); gm = bpy.data.materials.new("chao"); [x for x in gm.node_tree.nodes if x.type == "BSDF_PRINCIPLED"][0].inputs["Base Color"].default_value = (.10, .08, .05, 1); gr.materials.append(gm); go.visible_camera = False
 for i in ONLY:
-    objs = susuki(i) if i < 8 else low(i - 8); H = 2. if i < 8 else 1.; r.resolution_x, r.resolution_y = PX, PX * 2 if i < 8 else PX; cam.data.ortho_scale = H; cam.location = (0, -8, H / 2 - .02); cam.rotation_euler = (math.radians(90), 0, 0)
+    objs = susuki(i) if i < 8 else low(i - 8); H = (2. if i < 8 else 1.) * ZOOM.get(i, 1.); r.resolution_x, r.resolution_y = PX, PX * 2 if i < 8 else PX; cam.data.ortho_scale = H; cam.location = (0, -8, H / 2 - .02 * H); cam.rotation_euler = (math.radians(90), 0, 0)
     for p in ("ceu", "sol"):
         sun.hide_render = p == "ceu"; bg.inputs[1].default_value = 1. if p == "ceu" else 0.; r.filepath = OUT + "/%02d_%s.exr" % (i, p); bpy.ops.render.render(write_still=True)
     for o in objs: bpy.data.objects.remove(o)

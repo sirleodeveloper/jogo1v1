@@ -86,6 +86,10 @@ void fragment() {
 	c = mix(c, dirt, d * 0.75);
 	r = mix(r, 0.95, d * 0.6);
 	mt *= 1.0 - d * 0.7;
+	// chuva: pano encharcado escurece e pega brilho; ferro e laca ficam com gota por cima
+	float soak = WETNESS * (0.70 + 0.30 * b2.g);
+	c *= mix(1.0, mix(0.62, 0.90, metal), soak);
+	r = mix(r, r * 0.62, soak);
 	vec3 w = wounds(c, p, b, b2);
 	float wet = clamp(length(w - c) * 6.0, 0.0, 1.0);
 	ALBEDO = w * mix(0.72, 1.0, COLOR.r);
@@ -97,11 +101,12 @@ void fragment() {
 	NORMAL = bumped(NORMAL, TANGENT, BINORMAL, texture(tex_n, uv).rgb, bump * 1.15);
 #endif
 	float ao = mix(0.30, 1.0, COLOR.r) * mix(1.0, m.b, 0.7); // dobra funda escurece, mas nunca vira mancha preta
-	v_fz = fz * (1.0 - wet);
+	v_fz = fz * (1.0 - wet) * (1.0 - soak * 0.8);
 	vec3 amb = body_ambient(NORMAL, INV_VIEW_MATRIX, ao);
 	// felpa: o contorno do pano pega a luz do ceu
 	float rim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	EMISSION = amb * (ALBEDO + (ALBEDO * 0.7 + 0.010) * v_fz * rim * rim) * (1.0 - METALLIC);
+	EMISSION += real_hor.rgb * soak * 0.10 * rim * rim * rim * ao;
 #ifdef SHINE
 	vec3 f0 = mix(vec3(0.08 * SPECULAR), ALBEDO, METALLIC);
 	EMISSION += body_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, ROUGHNESS, f0, ao);

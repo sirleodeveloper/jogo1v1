@@ -21,7 +21,7 @@ def place(id_, far, close, q=86):
 S = json.load(open(R + "sol.json")); O["campo"] = {"tex": "res://assets/real/scene/mata.webp", "band": [.04, .62], "near": [
     {"tex": "res://assets/real/scene/portal.webp", "rect": [546 / 2560, 0, 1274 / 2560, 503 / 799], "tree": [-1, .31], "root": .88, "sol": S["portal"]},
     {"tex": "res://assets/real/scene/arvore.webp", "rect": [1536 / 2560, 0, 2006 / 2560, 503 / 799], "tree": [-1, 2], "root": .88, "sol": S["arvore"]}]}
-for id_, f, c in (("sakura", "sakura_longe", "sakura_perto"), ("neve", "neve_longe", "neve_perto"), ("mata", "verde_longe", "verde_perto"), ("agua", "montanha", "")):
+for id_, f, c in (("sakura", "sakura_longe", "sakura_perto"), ("neve", "neve_longe", "neve_perto"), ("mata", "verde_longe", "verde_perto"), ("agua", "montanha", ""), ("ponte", "ponte_longe", "ponte_perto"), ("chuva", "chuva_longe", "chuva_perto")):
     if os.path.exists(f"{I}/{f}.webp") and (not c or os.path.exists(f"{I}/{c}.webp")): place(id_, f, c)
     else: print("falta", id_)
 json.dump(O, open(L + "fundos.json", "w"), separators=(",", ":"))

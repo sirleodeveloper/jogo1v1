@@ -16,6 +16,7 @@ uniform sampler2D marks : repeat_disable, filter_linear;
 uniform sampler2D copa : repeat_enable, filter_linear;
 uniform vec2 trim[120]; // por tipo e altura: onde a planta comeca e termina de lado; sem isso o video gasta em pontos vazios
 uniform float tops[24];
+uniform float shrub_sway = 0.28; // arbusto quase parado; canteiro de flor balanca mais
 uniform vec3 tone_a = vec3(0.70, 0.76, 0.60);
 uniform vec3 tone_b = vec3(1.10, 0.98, 0.82);
 uniform sampler2D cuts : repeat_disable, filter_linear, hint_default_white; // altura em que a lamina ceifou (1 = inteiro)
@@ -49,7 +50,9 @@ void vertex() {
 	float size = length(MODEL_MATRIX[1].xyz);
 	// tufo com barriga: visto de lados diferentes, as hastes do meio passam na frente das pontas
 	w += normalize(MODEL_MATRIX[2].xyz) * (0.25 - sx * sx) * 1.1 * length(MODEL_MATRIX[0].xyz) * up;
-	vec2 mv = breeze(brush, at.xz, tallk ? 1.35 : 1.75, own, up * 0.9 + sx * 0.5) * (shrub ? 0.28 : 1.0) * open_air(at.y);
+	// a ponta pesada atrasa: a haste ja' voltou e a pluma ainda vai
+	float head = tallk ? up * up * 1.9 : up * 0.9;
+	vec2 mv = breeze(brush, at.xz, tallk ? 1.20 : 1.75, own, head + sx * 0.5) * (shrub ? shrub_sway : 1.0) * open_air(at.y);
 	vec2 d = mv;
 	float g = clamp(0.5 + mv.x * 1.2, 0.0, 1.0);
 #ifdef NEAR
@@ -84,7 +87,7 @@ void fragment() {
 	vec4 t = texture(tex, UV);
 #ifdef FROST
 	// neve juntada no pe' e pousada nas pontas
-	t.rgb = mix(t.rgb, vec3(0.80, 0.82, 0.85), clamp(smoothstep(0.17, 0.05, v_high + t.g * 0.10) + smoothstep(0.62, 0.95, fract(v_high * 7.0 + t.r * 3.0)) * 0.45, 0.0, 1.0));
+	t.rgb = mix(t.rgb, vec3(0.80, 0.82, 0.85), clamp(smoothstep(0.36, 0.08, v_high + t.g * 0.16) + smoothstep(0.55, 0.95, fract(v_high * 7.0 + t.r * 3.0)) * 0.40, 0.0, 1.0));
 #endif
 	// folhas finas somem nas versoes pequenas da textura: o corte acompanha para o tufo nao rarear nem piscar
 	float lod = textureQueryLod(tex, UV).x;

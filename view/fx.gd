@@ -58,6 +58,7 @@ func _make(m: MultiMesh, n: int, order: int, flat: bool) -> void:
 
 
 func burst(k: int, p: Vector3, n: int, dir: Vector3, spread: float, speed: float, sz: float, t: float, c: Color) -> void:
+	var green := c.g
 	for i in n:
 		var j := next
 		next = (next + 1) % N
@@ -68,7 +69,7 @@ func burst(k: int, p: Vector3, n: int, dir: Vector3, spread: float, speed: float
 		size[j] = sz * randf_range(0.5, 1.3)
 		life[j] = t * randf_range(0.6, 1.0)
 		full[j] = life[j]
-		c.g = clampf(c.g * randf_range(0.8, 1.1), 0, 1)
+		c.g = clampf(green * randf_range(0.8, 1.1), 0, 1)
 		col[j] = c
 
 

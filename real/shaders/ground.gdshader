@@ -27,12 +27,18 @@ uniform float deep = 0.075;
 // quanto a neve sobe ou desce: pe' e corpo afundam ate' o chao batido, o que saiu vira torrao na beira
 float snow(vec2 t, vec2 p) {
 	float loose = smoothstep(0.02, 0.45, t.g) * (1.0 - smoothstep(0.15, 0.6, t.r));
-	return -deep * 0.95 * smoothstep(0.0, 0.85, t.r) + loose * deep * (0.04 + 0.42 * smoothstep(0.25, 0.75, textureLod(brush, p * 0.40, 2.5).r));
+	return -deep * 0.92 * smoothstep(0.0, 1.0, t.r) + loose * deep * (0.10 + 0.14 * textureLod(brush, p * 0.22, 3.0).r);
 }
 // a malha tem 4,5 cm: a beira precisa ser mais larga que isso, senao vira caco
 vec2 soft(vec2 u) {
-	vec2 e = vec2(0.034 / 12.8, 0.034 / 4.0);
-	return textureLod(marks, u, 0.0).rg * 0.28 + 0.18 * (textureLod(marks, u + e, 0.0).rg + textureLod(marks, u - e, 0.0).rg + textureLod(marks, u + vec2(e.x, -e.y), 0.0).rg + textureLod(marks, u + vec2(-e.x, e.y), 0.0).rg);
+	vec2 e = vec2(0.040 / 12.8, 0.040 / 4.0);
+	vec2 s = textureLod(marks, u, 0.0).rg * 0.20;
+	for (int i = 0; i < 4; i++) {
+		vec2 d = vec2(float(i & 1) * 2.0 - 1.0, float(i >> 1) * 2.0 - 1.0);
+		s += textureLod(marks, u + d * e, 0.0).rg * 0.11;
+		s += textureLod(marks, u + (d.x * d.y > 0.0 ? vec2(d.x, 0.0) : vec2(0.0, d.y)) * e * 1.7, 0.0).rg * 0.09;
+	}
+	return s;
 }
 #endif
 void vertex() {
@@ -70,16 +76,25 @@ void fragment() {
 	// sol mais alto: a sombra do capim encolhe para junto do pe' e a das pedrinhas some
 	float sol = mix(n4.b, 1.0, HIGH * 0.55) * texture(s_tex, u - sw * 0.34 + v_short).r;
 	float r = c4.a;
+#ifdef WET
+	// pocas: o que era a mascara de sol guarda onde a agua junta; pegada funda tambem enche
+	float pool = clamp(n4.b + smoothstep(0.45, 0.9, t.r) * 0.55, 0.0, 1.0);
+	float damp = smoothstep(0.02, 0.45, pool); // barro encharcado em volta
+	pool = smoothstep(0.40, 0.85, pool);
+	sol = 0.8;
+	r = mix(0.55, 0.34, damp);
+	c *= mix(0.80, 0.52, damp) * mix(1.0, 0.75, pool);
+#endif
 #ifdef SNOW
 	if (t.r + t.g > 0.01) {
 		vec2 e = vec2(0.030 / 12.8, 0.030 / 4.0);
 		vec2 t0 = soft(mu);
 		float h0 = snow(t0, wp.xz);
 		vec2 g = vec2(snow(soft(mu + vec2(e.x, 0.0)), wp.xz + vec2(0.030, 0.0)), snow(soft(mu + vec2(0.0, e.y)), wp.xz + vec2(0.0, 0.030))) - h0;
-		sl += clamp(g / 0.030 * -0.55, vec2(-0.8), vec2(0.8));
-		sl += (texture(brush, wp.xz * 2.3).rg - texture(brush, wp.xz * 2.3 + vec2(0.012)).rg) * 1.6 * smoothstep(0.05, 0.4, t0.g);
+		sl += clamp(g / 0.030 * -0.62, vec2(-0.7), vec2(0.7));
+		sl += (texture(brush, wp.xz * 2.3).rg - texture(brush, wp.xz * 2.3 + vec2(0.012)).rg) * 0.5 * smoothstep(0.05, 0.4, t0.g);
 		// dentro da pegada chega menos sol e a sombra e' azul
-		sol *= mix(1.0, clamp(1.0 + dot(g, SUN.xz) * -14.0, 0.35, 1.0), smoothstep(0.02, 0.2, t.r + t.g));
+		sol *= mix(1.0, clamp(1.0 + dot(g, SUN.xz) * -10.0, 0.45, 1.0), smoothstep(0.02, 0.3, t0.r + t0.g));
 	}
 #elif !defined(LITE)
 	if (t.r + t.g > 0.01) {
@@ -91,7 +106,7 @@ void fragment() {
 	}
 #endif
 #ifdef SNOW
-	c *= mix(vec3(1.0), vec3(0.80, 0.86, 0.93), press) * (1.0 - 0.06 * t.g);
+	c *= mix(vec3(1.0), vec3(0.86, 0.91, 0.96), press);
 #else
 	c = mix(c, vec3(dot(c, vec3(0.34))) * vec3(1.12, 0.98, 0.84), press * 0.5);
 	c *= 1.0 - 0.42 * clamp(t.g * 0.8 + press * 0.75, 0.0, 1.0);
@@ -129,9 +144,37 @@ void fragment() {
 	float gr = fract(sin(dot(gi, vec2(12.9898, 78.233))) * 43758.5453 + dot(CAMERA_POSITION_WORLD.xy, vec2(1.7, 2.3)));
 	c *= 1.0 + 0.9 * step(0.9965, gr) * sol;
 #endif
+#ifdef WET
+	vec3 vd = normalize(wp - CAMERA_POSITION_WORLD);
+	vec2 rg = vec2(0.0);
+	for (int i = 0; i < 3; i++) { // cada ladrilho recebe uma gota de cada vez, em tempo proprio
+		float sc = 3.1 + float(i) * 1.7;
+		vec2 p = wp.xz * sc + float(i) * 7.3;
+		vec2 id = floor(p);
+		float h1 = fract(sin(dot(id, vec2(127.1, 311.7)) + float(i) * 5.1) * 43758.5453);
+		float tt = real_wind * 1.25 + h1 * 9.0;
+		vec2 at = 0.3 + 0.4 * fract(sin(vec2(h1, h1 + 0.37) * 431.7 + floor(tt) * vec2(12.9, 78.2)) * 4375.85);
+		vec2 d = fract(p) - at;
+		float l = length(d) + 0.001;
+		float q = l - fract(tt) * 0.42;
+		rg += d / l * sin(q * 70.0) * exp(-q * q * 260.0) * (1.0 - fract(tt)) * smoothstep(0.48, 0.30, l);
+	}
+	vec3 nw = normalize(mix(vec3(n.x * 0.9, 1.0, n.z * 0.9), vec3(rg.x * 0.16, 1.0, rg.y * 0.16), pool));
+	vec3 rf = reflect(vd, nw);
+	rf.y = abs(rf.y) * 0.34; // la' em cima e' copa fechada: a agua devolve tronco e folha, so' um pouco de ceu
+	rf = normalize(rf);
+	float tree = texture(brush, vec2((wp.x + rf.x / max(-rf.z, 0.2) * 16.0 + rg.x * 0.6) * 0.021, 0.37)).g; // troncos em pe' dentro da poca
+	float fr = 1.0 - max(dot(-vd, nw), 0.0);
+	fr = 0.03 + 0.97 * fr * fr * fr * fr * fr;
+	vec3 shine = mirror(rf, 0.30 * (1.0 - pool), 0.4) * fr * mix(0.22 + 0.20 * damp, 1.0, pool) * o * mix(1.0, mix(0.62, 1.22, smoothstep(0.30, 0.70, tree)), pool);
+	n = normalize(mix(n, vec3(0.0, 1.0, 0.0), pool * 0.9));
+#endif
 	float sun = sol * k * mix(1.0, v_field, smoothstep(-1.6, -3.0, wp.z)) * leaves_at(copa, v_copa);
 	ALBEDO = c * (1.0 - v_air.a);
 	EMISSION = c * bounce(n, 0.7) * n4.a * o * vec3(0.80, 0.86, 0.96) * sky_in * (1.0 - v_air.a) + v_air.rgb * v_air.a;
+#ifdef WET
+	EMISSION += shine * (1.0 - v_air.a);
+#endif
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = r;
 	SPECULAR = 0.25;
@@ -139,7 +182,11 @@ void fragment() {
 }
 
 void light() {
+#ifdef SNOW
+	float nl = clamp((dot(NORMAL, LIGHT) + 0.12) / 1.12, 0.0, 1.0); // a luz entra um pouco na neve e amacia a sombra
+#else
 	float nl = max(dot(NORMAL, LIGHT), 0.0);
+#endif
 	float a = ATTENUATION * g_sun;
 	DIFFUSE_LIGHT += nl * a * LIGHT_COLOR / PI;
 #ifndef LITE

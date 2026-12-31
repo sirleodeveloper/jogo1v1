@@ -94,6 +94,6 @@ static func put(s: Dictionary, veil := 0.0) -> void:
 	g.call("sun_dir", aim(s.el, s.az), smoothstep(16.0, 50.0, s.el)) # w = sol alto: sombra de pedrinha e capim encurta
 	g.call("disc", aim(s.disc, s.az), s.rays * dim)
 	g.call("sun", s.sun * dim, dim)
-	g.call("env", Vector3(s.cover, s.cloud, s.mist))
+	g.call("env", Vector3(s.cover, s.cloud, s.mist), s.get("wet", 0.0))
 	for k in ["sky", "glow", "earth", "field", "air", "airsun", "hor", "zen"]:
 		g.call(k, s[k])

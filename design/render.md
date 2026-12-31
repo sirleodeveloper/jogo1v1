@@ -44,11 +44,15 @@ Cada golpe de katana é uma lista de 9 a 10 momentos com curva entre eles, em ve
 Para olhar: `real/dev_golpes.tscn` (tira de um golpe) e `real/dev_luta.tscn` (luta com a câmera do jogo).
 
 ## Lugares (`real/lugares.gd`)
-Um só `arena.gd` monta os cinco: a ficha de cada lugar diz arquivos, cores, folhas, poeira, som e o que o chão devolve de luz. A luz do dia é a mesma em todos.
+Um só `arena.gd` monta os sete: a ficha de cada lugar diz arquivos, cores, folhas, poeira, som e o que o chão devolve de luz. A luz do dia é a mesma em todos.
 - **Raios de sol** (`air.gdshader`): saem sempre do sol e só passam onde a máscara `<lugar>_raios.png` mostra céu aberto entre as árvores.
 - **Mata alta**: o mato tapa as pernas. O corpo abre caminho (`flow.gd`), o pé amassa (`marks.gd`) e a lâmina ceifa de verdade (`corte.gd`, mapa de 10 cm).
 - **Cerejeiras**: grama rala, pétalas pintadas no chão, soltas (voam com o passo) e caindo.
-- **Neve** (`ground.gdshader`, `SNOW`): malha fina que afunda com pé, arrasto e corpo; torrões na beira.
+- **Densidade**: milhares de tufos por lugar (`planta.gdshader`, cabeça pesada que atrasa no vento) e, onde a planta fica pequena demais, um tapete de cor (`tapete.py`, `CARPET` em `campo.gdshader`) que continua a flor até o morro. O morro sobe no fundo para o campo aparecer inteiro.
+- **Atlas de plantas**: `tufts.py` com `PLUMA=1` (campo), `FLOR=1` (cerejeiras) ou `VERDE=1` (mata e chuva) → `atlas.py` → `recorte.py`.
+- **Neve** (`ground.gdshader`, `SNOW`): malha fina que afunda com pé, arrasto e corpo; borda macia, neve soprada rente ao chão.
+- **Ponte da garganta** (`ponte.gd`): tábuas e cordas geradas por código; cada passo e queda solta uma onda (`onda.gdshaderinc`) que corre pela ponte. Embaixo do lutador a tábua não sai do zero.
+- **Floresta na chuva** (`chuva.gdshader`, `WET`): risco e respingo num só desenho, poças com anéis de gota; `real_env.w` deixa roupa e pele molhadas.
 - **Espelho d'água** (`agua.gdshader`): céu e montanha refletidos por conta, lutadores por uma segunda câmera (desligada no Leve), ondas a cada passo.
 
 Para refazer: `backdrop.py` (fundos no Blender) → `fundos.py` (recortes, `fundos.json`, raios) → `lugar.py` (chão e plantas) → `oculta.py` → `godot --import` → `importar.py` → `godot --import`. Ver um lugar: `real/dev_lugar.tscn`. O pacote não pode passar de 100 MiB (limite do GitHub).

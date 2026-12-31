@@ -86,12 +86,12 @@ func foot(p: Vector3, yaw: float, press: float) -> void:
 	stamp(p - f * 0.085, yaw, 0.062, 0.044, press * 0.9, press * 0.25, 0.0, 0.6)
 
 
-func drag(a: Vector3, b: Vector3, wide: float, press: float) -> void:
+func drag(a: Vector3, b: Vector3, wide: float, press: float, churn := 0.55, rough := 0.10, ring := 0.7) -> void:
 	var d := b - a
 	d.y = 0.0
 	if d.length() < 0.02:
 		return
-	stamp((a + b) * 0.5, atan2(d.x, d.z), d.length() * 0.5 + wide, wide, press, 0.55, 0.0, 0.7, 0.10)
+	stamp((a + b) * 0.5, atan2(d.x, d.z), d.length() * 0.5 + wide, wide, press, churn, 0.0, ring, rough)
 
 
 ## Uma vez por quadro: grava ate' uns 1200 pontos e guarda o resto para o proximo.

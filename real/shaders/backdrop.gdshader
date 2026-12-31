@@ -10,6 +10,8 @@ uniform vec3 ref_cam = vec3(0.0, 1.6, 8.6);
 uniform float hills_k = 1.0; // 0 = sem serra
 uniform float sway_k = 1.0; // 0 = montanha, nada balanca
 uniform float fog = 0.0; // nevoa deitada no horizonte
+uniform float fog_y = 0.457;
+uniform float deep = 0.0; // garganta: a nevoa enche o vao entre as pedras
 uniform float white = 0.0; // serra nevada
 varying vec2 uv_far;
 varying vec2 uv_cloud;
@@ -58,8 +60,9 @@ void fragment() {
 			sky = mix(sky, v_grey * (0.45 + 1.15 * k.b), COVER * 0.92);
 			back = mix(sky, back, m.a * hills_k);
 		}
+		back = mix(back, v_far * 1.04, smoothstep(0.02, 0.40, UV.y) * deep);
 		c = mix(back, c, b.a);
 	}
-	if (fog > 0.0) c = mix(c, v_far, clamp(exp(-max(0.457 - UV.y, 0.0) * fog) * (0.75 + 0.2 * sin(UV.x * 9.0 + real_wind * 0.03) * sin(UV.x * 23.0 - real_wind * 0.05)), 0.0, 1.0));
+	if (fog > 0.0) c = mix(c, v_far, clamp(exp(-max(fog_y - UV.y, 0.0) * fog) * (0.75 + 0.2 * sin(UV.x * 9.0 + real_wind * 0.03) * sin(UV.x * 23.0 - real_wind * 0.05)), 0.0, 1.0));
 	ALBEDO = c;
 }

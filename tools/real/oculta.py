@@ -2,7 +2,7 @@
 um byte por planta e por nivel de imagem (0..3), base escondida em 1/255 da altura do recorte; 255 = nunca aparece. Rodar depois de field.py e recorte.py."""
 import cv2, json, numpy as np, sys
 from multiprocessing import Pool
-R = "assets/real/"; ID = sys.argv[1] if len(sys.argv) > 1 else ""; B, AT, JS = (R + "lugar/" + ID + "_", R + "lugar/verde.png", R + "lugar/verde.json") if ID in ("mata", "sakura") else (R + ("lugar/" + ID + "_" if ID else ""), R + "tex/planta.png", R + "planta.json")
+R = "assets/real/"; ID = sys.argv[1] if len(sys.argv) > 1 else ""; A_ = {"mata": "verde", "chuva": "verde", "sakura": "flor"}.get(ID); B, AT, JS = (R + "lugar/" + ID + "_", R + "lugar/%s.png" % A_, R + "lugar/%s.json" % A_) if A_ else (R + ("lugar/" + ID + "_" if ID else ""), R + "tex/planta.png", R + "planta.json")
 P = np.fromfile(B + "capim.bin", np.float32).reshape(-1, 10); J = json.load(open(JS)); GR = [.45, .70, .88, 1.01]
 at = cv2.imread(AT, -1)[..., 3]; H, W = at.shape; TX = []
 for k in range(24):
@@ -33,7 +33,7 @@ def view(a):
 if __name__ == "__main__":
     V = [((x + o, 1.40 + z * .028, z), (x, 1.12, 0), 32) for z in (4.4, 6.0, 7.8, 9.6) for x in np.arange(-4.4, 4.5, 1.1) for o in (0,)] + [((x, 1.25, 4.6), (-.15, 1.1, 0), 30) for x in (-.1, .15, .4)] + [((x + o, 1.35, 5.2), (x, .96, 0), 32) for x in (-3, 0, 3) for o in (-.55, .55)]
     out = np.full((len(P), 4), 255, np.uint8)
-    with Pool(4) as p:
+    with Pool(3) as p:
         for lv in range(4):
             res = p.map(view, [(*v, lv, i * 7 + lv) for i, v in enumerate(V)]); low = np.min([r[0] for r in res], 0); amt = np.max([r[1] for r in res], 0)
             dead = (amt < 40) | (low > 1); tops = np.array([J["tops"][int(k)] for k in P[:, 6]]); cut = np.clip((low - .07) / tops, 0, .9); cut[cut < .06] = 0

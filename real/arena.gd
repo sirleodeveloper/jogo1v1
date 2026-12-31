@@ -9,6 +9,7 @@ const Leaves = preload("res://real/leaves.gd")
 const Clima = preload("res://real/clima.gd")
 const Corte = preload("res://real/corte.gd")
 const Lugares = preload("res://real/lugares.gd")
+const Ponte = preload("res://real/ponte.gd")
 const R := "res://assets/real/"
 const RECT := [-1.12, 1.12, 0.32, -0.38] ## o que a foto do fundo cobre: tangentes da camera de referencia
 const HW := 384 ## tamanho do mapa de altura
@@ -31,6 +32,8 @@ var bits: Leaves
 var fx: Node3D
 var lift := 0.0 ## altura da neve
 var lake: ShaderMaterial
+var bridge: Ponte
+var hollow := false ## sem terra por baixo: agua ou ponte
 var twin: SubViewport
 var eye: Camera3D
 var age := 0.0
@@ -50,13 +53,14 @@ func build(id: String) -> void:
 	me = Lugares.now()
 	inf = Lugares.info()
 	lift = me.get("snow", 0.0)
+	hollow = me.has("water") or me.has("bridge")
 	theme = THEMES["capim"].duplicate()
 	theme.dust = me.dust
 	light("capim")
 	var q := Quality.now()
 	if _of != place:
 		_of = place
-		if me.has("water"):
+		if hollow:
 			_h = PackedFloat32Array()
 			_h.resize(HW * HH)
 		else:
@@ -70,6 +74,8 @@ func build(id: String) -> void:
 	_back()
 	if me.has("water"):
 		_water(q)
+	elif me.has("bridge"):
+		_bridge()
 	else:
 		_ground_()
 		_field(q)
@@ -78,8 +84,10 @@ func build(id: String) -> void:
 	if q.air:
 		_air()
 		_flare()
-		if not me.has("water") and lift == 0.0:
+		if not hollow and not me.has("wet"):
 			_dust_()
+	if me.has("wet"):
+		_rain(q)
 	leaves = Leaves.new()
 	add_child(leaves)
 	var petal: bool = me.get("petal", false)
@@ -99,6 +107,7 @@ func build(id: String) -> void:
 ## A hora chega ao sol de verdade (sombra dos lutadores), ao ar, ao reflexo e aos materiais.
 func _hour() -> void:
 	now = Lugares.tint(Clima.state())
+	now.wet = me.get("wet", 0.0)
 	# nuvem que passa na frente do sol: devagar e pouco
 	var veil := smoothstep(0.55, 0.95, 0.5 + 0.30 * sin(wind * 0.061 + 1.0) + 0.24 * sin(wind * 0.143)) * float(now.cloud)
 	Clima.put(now, veil)
@@ -175,6 +184,10 @@ func _back() -> void:
 	var d := {"clouds": load(R + "scene/nuvens.png"), "hills": load(R + "scene/serra.png"), "tex": load(inf.tex), "band": Vector2(inf.band[0], inf.band[1]), "ref_cam": CAM}
 	if me.has("water"):
 		d.merge({"hills_k": 0.0, "sway_k": 0.0, "fog": 26.0})
+	elif me.has("bridge"):
+		d.merge({"hills_k": 0.0, "sway_k": 0.0, "fog": 7.0, "fog_y": 0.90, "deep": 0.92})
+	elif me.has("wet"):
+		d.merge({"hills_k": 0.0, "sway_k": 0.5})
 	elif lift > 0.0:
 		d.merge({"sway_k": 0.35, "white": 1.0})
 	var bg := _quad(Vector2((RECT[1] - RECT[0]) * k, (RECT[2] - RECT[3]) * k), Vector3(0, CAM.y + (RECT[2] + RECT[3]) * 0.5 * k, z), RM.make("backdrop", d), 50)
@@ -188,7 +201,7 @@ func _back() -> void:
 		var w: float = (RECT[1] - RECT[0]) * k
 		var h: float = (RECT[2] - RECT[3]) * k
 		_quad(Vector2(u.size.x * w, u.size.y * h), Vector3(RECT[0] * k + (u.position.x + u.size.x * 0.5) * w, CAM.y + RECT[2] * k - (u.position.y + u.size.y * 0.5) * h, z),
-			RM.make("layer", {"tex": load(c.tex), "tree": Vector2(c.tree[0], c.tree[1]), "root": c.root, "stiff": 0.3 if lift > 0.0 else 1.0}), -5)
+			RM.make("layer", {"tex": load(c.tex), "tree": Vector2(c.tree[0], c.tree[1]), "root": c.root, "stiff": 0.3 if lift > 0.0 else me.get("stiff", 1.0)}), -5)
 
 
 ## Agua ate' o horizonte, nevoa em lencois e, fora do nivel Leve, uma segunda camera por baixo que ve os lutadores no espelho.
@@ -238,6 +251,37 @@ func _water(q: Dictionary) -> void:
 	eye.current = true
 	lake.set_shader_parameter("twin", twin.get_texture())
 	lake.set_shader_parameter("gain", 1.0 / 0.4)
+
+
+## Sem chao embaixo: so' a ponte, e lencois de nevoa que correm pela garganta.
+func _bridge() -> void:
+	bridge = Ponte.new()
+	add_child(bridge)
+	bridge.build(soil.tex)
+	for c in [[-5.0, 34.0, 3.4, 0.16, 0.060, -2.9], [-13.0, 60.0, 6.5, 0.34, 0.034, -5.2], [-30.0, 110.0, 13.0, 0.52, 0.018, -10.0], [-64.0, 210.0, 26.0, 0.62, 0.009, -19.0], [-108.0, 320.0, 40.0, 0.55, 0.006, -26.0]]:
+		_quad(Vector2(c[1], c[2] * 1.5), Vector3(0, c[5] + c[2] * 0.25, c[0]), RM.make("nevoa", {"power": c[3], "seed_": absf(c[0]) * 0.137, "scale": c[4]}), -4 + int(c[0] * 0.1))
+
+
+## Riscos que caem e respingos no chao, num desenho so'.
+func _rain(q: Dictionary) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 5
+	var fall := 360 if q.lite else 900
+	for i in fall + (90 if q.lite else 260):
+		var c := Vector3(rn.randf(), rn.randf(), rn.randf())
+		for u in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+			st.set_uv(u)
+			st.set_uv2(Vector2(0.0 if i < fall else 1.0, fmod(i * 0.618034, 1.0)))
+			st.add_vertex(c)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.custom_aabb = AABB(Vector3(-50, -10, -50), Vector3(100, 40, 70))
+	mi.material_override = RM.make("chuva")
+	mi.material_override.render_priority = 4
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 
 ## Os lutadores aparecem tambem na camera do espelho.
@@ -344,7 +388,7 @@ func _dust_() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.custom_aabb = AABB(Vector3(-50, -10, -50), Vector3(100, 40, 70))
-	var m := RM.make("poeira")
+	var m := RM.make("poeira", {"powder": Vector3(0.80, 0.84, 0.90), "lift": lift} if lift > 0.0 else {})
 	m.render_priority = 1
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -393,7 +437,7 @@ func _ground_() -> void:
 		d.deep = lift
 	else:
 		d.c_tex = load(Lugares.path("chao_c.png"))
-	ground = RM.make("ground", d, ["SNOW"] if lift > 0.0 else [])
+	ground = RM.make("ground", d, ["SNOW"] if lift > 0.0 else (["WET"] if me.has("wet") else []))
 	_relief(xs, zs, ground, false)
 	xs = []
 	zs = []
@@ -407,7 +451,10 @@ func _ground_() -> void:
 	while z > -30.0:
 		z -= lerpf(0.35, 1.8, clampf((-3.5 - z) / 20.0, 0, 1))
 		zs.append(z)
-	_relief(xs, zs, RM.make("campo", _tones("land", {"b_c": load(R + "tex/dry.jpg")}), ["SNOW"] if lift > 0.0 else []), true)
+	var cd := _tones("land", {"b_c": load(R + "tex/dry.jpg")})
+	if lift == 0.0:
+		cd.carpet = load(Lugares.path("tapete.png"))
+	_relief(xs, zs, RM.make("campo", cd, ["SNOW"] if lift > 0.0 else ["CARPET"]), true)
 
 
 func _tones(k: String, d: Dictionary) -> Dictionary:
@@ -485,7 +532,7 @@ func _tufts(f: PackedFloat32Array, hid: PackedByteArray, l: Array, defs: Array, 
 		var o: int = l[i]
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, f[o + 3]) * Basis.from_scale(Vector3(f[o + 4], f[o + 5], 1.0)), Vector3(f[o], f[o + 1], f[o + 2])))
 		mm.set_instance_custom_data(i, Color(f[o + 6] / 32.0, f[o + 7], f[o + 8], hid[o / 10 * 4 + Quality.level] / 254.0))
-	var mat := RM.make("planta", _tones("plant", {"tex": Lugares.atlas(), "tex_l": Lugares.atlas(true), "marks": soil.tex, "cuts": cuts.tex, "flow": flow.tex, "trim": _trim.map(func(v: Array) -> Vector2: return Vector2(v[0], v[1])), "tops": _tops}), defs + (["FROST"] if lift > 0.0 else []))
+	var mat := RM.make("planta", _tones("plant", {"tex": Lugares.atlas(), "tex_l": Lugares.atlas(true), "marks": soil.tex, "cuts": cuts.tex, "flow": flow.tex, "trim": _trim.map(func(v: Array) -> Vector2: return Vector2(v[0], v[1])), "tops": _tops, "shrub_sway": 0.28 if place != "sakura" else 0.75}), defs + (["FROST"] if lift > 0.0 else []))
 	mat.render_priority = order
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
@@ -574,12 +621,13 @@ func contact(rigs: Array) -> void:
 			dn[i * 2 + j] = clampf(1.0 - r.foot_lift[j] * 6.0, 0.0, 1.0)
 		if lake:
 			_wade(i, r)
-		else:
+		elif not bridge:
 			_drag(i, r)
-	if ground:
-		ground.set_shader_parameter("feet", f)
-		ground.set_shader_parameter("hips", hp)
-		ground.set_shader_parameter("down", dn)
+	var g: ShaderMaterial = bridge.wood if bridge else ground
+	if g:
+		g.set_shader_parameter("feet", f)
+		g.set_shader_parameter("hips", hp)
+		g.set_shader_parameter("down", dn)
 
 
 ## Quem anda, cai ou corta o ar mexe na grama em volta, no rumo do movimento.
@@ -594,7 +642,7 @@ func _stir(i: int, r: Node3D, h: Vector3) -> void:
 	var from: Vector3 = _tip[i]
 	var tv: Vector3 = (t - from) / d
 	_tip[i] = t
-	if lake or lift > 0.0:
+	if hollow or lift > 0.0:
 		return
 	flow.body(h, vel, 0.62, d)
 	var fast := tv.length()
@@ -633,8 +681,8 @@ func _drag(i: int, r: Node3D) -> void:
 			var v: Vector3 = p - _last[i][j]
 			if v.length() < 0.6:
 				if lift > 0.0:
-					soil.drag(_last[i][j], p, 0.085, clampf(1.0 - r.foot_lift[j] / lift, 0.25, 0.95))
-					_snowy(p + v * 0.6, v.normalized() * 1.1, 2, 0.8)
+					soil.drag(_last[i][j], p, 0.095, clampf(0.80 - r.foot_lift[j] / lift, 0.18, 0.70), 0.12, 0.0, 0.0)
+					_snowy(p + v * 0.6, v.normalized() * 1.0, 2, 0.7)
 				else:
 					soil.drag(_last[i][j], p, 0.042, 0.45)
 			_last[i][j] = p
@@ -674,9 +722,14 @@ func step(p: Vector3, yaw: float, k := 1.0) -> void:
 		ripple(p, 0.9 * k)
 		_splash(p, 5, k)
 		return
+	if bridge:
+		bridge.hit(p.x, 0.55 * k)
+		return
+	if me.has("wet"):
+		_splash(p, 4, 0.8 * k)
 	if lift > 0.0:
 		var f := Vector3(sin(yaw), 0, cos(yaw))
-		soil.stamp(p + f * 0.03, yaw, 0.185, 0.095, 0.98, 0.42, 0.0, 0.25, 0.05)
+		soil.stamp(p + f * 0.03, yaw, 0.190, 0.100, 0.98, 0.30, 0.0, 0.0, 0.0)
 		_snowy(p, f * 0.5, 4, k)
 		return
 	soil.foot(p, yaw, 0.80 * k)
@@ -690,8 +743,13 @@ func thud(p: Vector3, big: bool, yaw: float) -> void:
 			ripple(p + Vector3(randf_range(-0.4, 0.4), 0, randf_range(-0.2, 0.2)) * float(i), 2.2 if big else 1.4)
 		_splash(p, 22 if big else 9, 1.6 if big else 1.2)
 		return
+	if bridge:
+		bridge.hit(p.x, 1.6 if big else 1.0)
+		return
+	if me.has("wet"):
+		_splash(p, 16 if big else 7, 1.2)
 	if lift > 0.0:
-		soil.stamp(p, yaw, 0.72 if big else 0.20, 0.30 if big else 0.16, 0.92, 0.6, 0.0, 0.3, 0.09)
+		soil.stamp(p, yaw, 0.72 if big else 0.20, 0.30 if big else 0.16, 0.92, 0.35, 0.0, 0.0, 0.02)
 		_snowy(p, Vector3.ZERO, 22 if big else 9, 1.5 if big else 1.1)
 		return
 	soil.stamp(p, yaw, 0.55 if big else 0.16, 0.24 if big else 0.12, 0.40, 0.45, 0.0, 0.5, 0.08)
@@ -708,7 +766,9 @@ func _process(d: float) -> void:
 	leaves.step(minf(d, 0.05))
 	if bits:
 		bits.step(minf(d, 0.05))
-	if lake:
+	if bridge:
+		bridge.step(d)
+	elif lake:
 		age += d
 		lake.set_shader_parameter("clock", age)
 		if twin:

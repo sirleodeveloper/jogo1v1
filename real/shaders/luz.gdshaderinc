@@ -24,6 +24,7 @@ global uniform vec4 real_env;
 #define AIR_SUN real_airsun.rgb
 #define COVER real_env.x
 #define MIST real_env.z
+#define WETNESS real_env.w
 
 // luz indireta por direcao: o lado de baixo recebe a cor da terra, o de tras a do capim, o da camera o azul do ceu
 vec3 bounce(vec3 n, float lit) {

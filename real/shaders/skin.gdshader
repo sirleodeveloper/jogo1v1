@@ -20,6 +20,7 @@ void fragment() {
 	float wet = clamp(length(w - c) * 6.0, 0.0, 1.0);
 	ALBEDO = w * mix(0.55, 1.0, COLOR.r);
 	ROUGHNESS = mix(0.50 + 0.18 * b2.g, 0.28, wet);
+	ROUGHNESS *= 1.0 - 0.32 * WETNESS;
 	SPECULAR = 0.42;
 	NORMAL = bumped(NORMAL, TANGENT, BINORMAL, texture(tex_n, UV).rgb, 0.55);
 	EMISSION = ALBEDO * body_ambient(NORMAL, INV_VIEW_MATRIX, COLOR.r);
