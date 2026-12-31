@@ -10,6 +10,8 @@ var kind := "ronin"
 var visual := {}
 var parts := {} ## nome da peca -> malha
 var fios: Array[MeshInstance3D] = []
+var face_of := "" ## de quem e' o rosto montado
+var owners := [0, 1, 2, 3] ## que peca de pano mora em volta de cada perna e braco; -1 = nenhuma
 static var _info := {}
 static var _take := []
 var nod := Vector3.ZERO
@@ -44,8 +46,8 @@ var low := 0.0 ## quadril acompanha o chao
 
 
 static func outfit(k: String) -> Dictionary:
-	if k.begins_with("ronin"):
-		return {
+	match k.get_slice("_", 0):
+		"kimono": return {
 			"kosode": RM.cloth("linen", "2b3440", "424c56", {"pano": true, "scale": Vector2(4, 4), "bump": 1.6, "through": 0.10, "fuzz": 0.30}),
 			"juban": RM.cloth("linen", "9d9482", "857b68", {"scale": Vector2(5, 5), "bump": 1.2}),
 			"collar": RM.cloth("linen", "171c24", "232a33", {"scale": Vector2(5, 5), "bump": 1.4}),
@@ -58,21 +60,60 @@ static func outfit(k: String) -> Dictionary:
 			"tekko": RM.cloth("leather", "3a2418", "22150f", {"scale": Vector2(5, 5), "rough": 0.80, "spec": 0.45, "fuzz": 0.0, "wear": 0.6}),
 			"cord": RM.cloth("hessian", "3b1a14", "2a1511", {"scale": Vector2(12, 12), "bump": 1.4}),
 		}
+		"armadura": return {
+			"kosode": RM.cloth("wool", "22262b", "31353a", {"scale": Vector2(5, 5), "bump": 0.9, "fuzz": 0.25}),
+			"collar": RM.cloth("linen", "6d6454", "57503f", {"scale": Vector2(5, 5)}),
+			"hakama": RM.cloth("wool", "35302c", "46403a", {"pano": true, "wear": 0.12, "scale": Vector2(4, 4), "bump": 0.9, "hem": 0.30, "hem_h": 0.30, "through": 0.05}),
+			"obi": RM.cloth("wool", "7c725f", "605743", {"scale": Vector2(7, 7)}),
+			"kyahan": RM.cloth("linen", "23252a", "302f30", {"scale": Vector2(5, 5)}),
+			"tabi": RM.cloth("linen", "26241f", "37332b", {"scale": Vector2(6, 6), "hem": 0.0, "hem_h": 0.14}),
+			"straw": RM.cloth("hessian", "7d623c", "624a2d", {"scale": Vector2(9, 9), "bump": 1.4, "hem": -0.02, "hem_h": 0.12}),
+			"lames": RM.cloth("lace", "471613", "121110", {"scale": Vector2(1, 1), "lace": 1.0, "bump": 1.1, "fuzz": 0.35, "wear": 0.25, "dirt": Color("3a2c22")}),
+			"lacquer": RM.cloth("leather", "15120f", "1d1814", {"scale": Vector2(4, 4), "rough": 0.42, "spec": 0.65, "fuzz": 0.0, "bump": 0.35, "wear": 0.5}),
+			"iron": RM.cloth("leather", "4a4846", "2f2a27", {"scale": Vector2(6, 6), "rough": 0.62, "metal": 0.9, "fuzz": 0.0, "bump": 0.45, "wear": 0.5}),
+			"gold": RM.cloth("leather", "8a6a35", "5a4526", {"scale": Vector2(8, 8), "rough": 0.55, "metal": 1.0, "fuzz": 0.0, "bump": 0.3, "wear": 0.4}),
+			"mask": RM.cloth("leather", "2a0f0c", "170a08", {"scale": Vector2(8, 8), "rough": 0.45, "spec": 0.6, "fuzz": 0.0, "bump": 0.4, "wear": 0.45}),
+			"tekko": RM.cloth("leather", "17130f", "221b15", {"scale": Vector2(6, 6), "rough": 0.7, "spec": 0.45, "fuzz": 0.0}),
+			"cord": RM.cloth("hessian", "6a2a1f", "4a2018", {"scale": Vector2(12, 12), "bump": 1.4}),
+		}
+		"cota": return {
+			"malha": RM.cloth("malha", "8a8a89", "5d5852", {"pano": true, "scale": Vector2(7.5, 7.5), "bump": 1.0, "rough": 1.0, "metal": 0.75, "fuzz": 0.0, "wear": 0.25, "hem": 0.50, "hem_h": 0.30}),
+			"kosode": RM.cloth("linen", "4f4536", "5f5544", {"scale": Vector2(5, 5), "bump": 1.0}),
+			"hakama": RM.cloth("wool", "2b2826", "3a3632", {"scale": Vector2(5, 5), "bump": 0.8}),
+			"kyahan": RM.cloth("wool", "5a4f3e", "473e31", {"scale": Vector2(6, 6), "hem": 0.05, "hem_h": 0.25}),
+			"obi": RM.cloth("leather", "3b2517", "24170f", {"scale": Vector2(6, 6), "rough": 0.80, "fuzz": 0.0, "wear": 0.6}),
+			"couro": RM.cloth("leather", "33221a", "20150f", {"scale": Vector2(6, 6), "rough": 0.80, "fuzz": 0.0, "wear": 0.6}),
+			"tekko": RM.cloth("leather", "3a271a", "241810", {"scale": Vector2(5, 5), "rough": 0.80, "fuzz": 0.0, "wear": 0.6}),
+			"bota": RM.cloth("leather", "2c2019", "1e1611", {"scale": Vector2(5, 5), "rough": 0.90, "fuzz": 0.0, "wear": 0.6, "hem": 0.0, "hem_h": 0.16}),
+			"iron": RM.cloth("leather", "6a6866", "3c3835", {"scale": Vector2(6, 6), "rough": 0.58, "metal": 0.9, "fuzz": 0.0, "bump": 0.4, "wear": 0.5}),
+			"collar": RM.cloth("wool", "6d6454", "57503f", {"scale": Vector2(5, 5)}),
+		}
+		"gibao": return {
+			"couro": RM.cloth("leather", "432c1e", "2c1d14", {"scale": Vector2(4, 4), "rough": 0.85, "fuzz": 0.0, "bump": 0.9, "wear": 0.55}),
+			"kosode": RM.cloth("linen", "8d8471", "776d5b", {"scale": Vector2(5, 5), "bump": 1.2}),
+			"hakama": RM.cloth("wool", "2a2a2c", "393836", {"scale": Vector2(5, 5), "bump": 0.8}),
+			"obi": RM.cloth("leather", "261a13", "18110d", {"scale": Vector2(6, 6), "rough": 0.75, "fuzz": 0.0, "wear": 0.6}),
+			"tekko": RM.cloth("leather", "2e1f16", "1e1510", {"scale": Vector2(5, 5), "rough": 0.80, "fuzz": 0.0, "wear": 0.6}),
+			"bota": RM.cloth("leather", "2b1d15", "1d1410", {"scale": Vector2(5, 5), "rough": 0.80, "fuzz": 0.0, "wear": 0.55, "hem": 0.0, "hem_h": 0.20}),
+			"iron": RM.cloth("leather", "7a7468", "4a4238", {"scale": Vector2(6, 6), "rough": 0.55, "metal": 0.9, "fuzz": 0.0, "bump": 0.4, "wear": 0.5}),
+			"collar": RM.cloth("linen", "8a8171", "6d6454", {"scale": Vector2(5, 5)}),
+		}
+		"tunica": return {
+			"kosode": RM.cloth("linen", "6f6555", "857a67", {"pano": true, "scale": Vector2(4, 4), "bump": 1.3, "through": 0.10, "hem": 0.28, "hem_h": 0.30}),
+			"collar": RM.cloth("wool", "5a4426", "43331e", {"scale": Vector2(7, 7), "bump": 1.2}),
+			"hakama": RM.cloth("linen", "35302a", "433d35", {"scale": Vector2(5, 5)}),
+			"obi": RM.cloth("wool", "4a231b", "381b15", {"scale": Vector2(6, 6)}),
+			"bota": RM.cloth("leather", "35261b", "231912", {"scale": Vector2(5, 5), "rough": 0.90, "fuzz": 0.0, "wear": 0.55, "hem": 0.0, "hem_h": 0.18}),
+		}
 	return {
-		"kosode": RM.cloth("wool", "22262b", "31353a", {"scale": Vector2(5, 5), "bump": 0.9, "fuzz": 0.25}),
-		"collar": RM.cloth("linen", "6d6454", "57503f", {"scale": Vector2(5, 5)}),
-		"hakama": RM.cloth("wool", "35302c", "46403a", {"pano": true, "wear": 0.12, "scale": Vector2(4, 4), "bump": 0.9, "hem": 0.30, "hem_h": 0.30, "through": 0.05}),
-		"obi": RM.cloth("wool", "7c725f", "605743", {"scale": Vector2(7, 7)}),
-		"kyahan": RM.cloth("linen", "23252a", "302f30", {"scale": Vector2(5, 5)}),
-		"tabi": RM.cloth("linen", "26241f", "37332b", {"scale": Vector2(6, 6), "hem": 0.0, "hem_h": 0.14}),
-		"straw": RM.cloth("hessian", "7d623c", "624a2d", {"scale": Vector2(9, 9), "bump": 1.4, "hem": -0.02, "hem_h": 0.12}),
-		"lames": RM.cloth("lace", "471613", "121110", {"scale": Vector2(1, 1), "lace": 1.0, "bump": 1.1, "fuzz": 0.35, "wear": 0.25, "dirt": Color("3a2c22")}),
-		"lacquer": RM.cloth("leather", "15120f", "1d1814", {"scale": Vector2(4, 4), "rough": 0.42, "spec": 0.65, "fuzz": 0.0, "bump": 0.35, "wear": 0.5}),
-		"iron": RM.cloth("leather", "4a4846", "2f2a27", {"scale": Vector2(6, 6), "rough": 0.62, "metal": 0.9, "fuzz": 0.0, "bump": 0.45, "wear": 0.5}),
-		"gold": RM.cloth("leather", "8a6a35", "5a4526", {"scale": Vector2(8, 8), "rough": 0.55, "metal": 1.0, "fuzz": 0.0, "bump": 0.3, "wear": 0.4}),
-		"mask": RM.cloth("leather", "2a0f0c", "170a08", {"scale": Vector2(8, 8), "rough": 0.45, "spec": 0.6, "fuzz": 0.0, "bump": 0.4, "wear": 0.45}),
-		"tekko": RM.cloth("leather", "17130f", "221b15", {"scale": Vector2(6, 6), "rough": 0.7, "spec": 0.45, "fuzz": 0.0}),
-		"cord": RM.cloth("hessian", "6a2a1f", "4a2018", {"scale": Vector2(12, 12), "bump": 1.4}),
+		"kosode": RM.cloth("linen", "4f4a42", "625b50", {"pano": true, "scale": Vector2(4, 4), "bump": 1.4, "through": 0.10, "hem": 0.55, "hem_h": 0.20}),
+		"collar": RM.cloth("linen", "8b7a5c", "75664c", {"scale": Vector2(5, 5), "bump": 1.4}),
+		"hakama": RM.cloth("linen", "39332b", "4a4338", {"pano": true, "scale": Vector2(4, 4), "bump": 1.1, "hem": 0.22, "hem_h": 0.22, "through": 0.05}),
+		"obi": RM.cloth("wool", "5a2f1d", "432418", {"scale": Vector2(6, 6)}),
+		"couro": RM.cloth("leather", "35241a", "231811", {"scale": Vector2(6, 6), "rough": 0.80, "fuzz": 0.0, "wear": 0.6}),
+		"tekko": RM.cloth("leather", "3a271a", "241810", {"scale": Vector2(5, 5), "rough": 0.80, "fuzz": 0.0, "wear": 0.6}),
+		"kyahan": RM.cloth("linen", "6b604e", "574e3f", {"scale": Vector2(6, 6), "hem": 0.05, "hem_h": 0.18}),
+		"bota": RM.cloth("leather", "3d2b1d", "291d14", {"scale": Vector2(5, 5), "rough": 0.90, "fuzz": 0.0, "wear": 0.55, "hem": 0.0, "hem_h": 0.16}),
 	}
 
 
@@ -80,13 +121,14 @@ func setup(b: Dictionary) -> void:
 	build = b
 	visual = Visual.of(b)
 	kind = Visual.kind(b)
-	armoured = kind.begins_with("samurai")
+	armoured = visual.outfit in ["armadura", "cota"]
+	var sx: String = Visual.sex(visual)
 	cuts.clear()
 	skins.clear()
 	lit.clear()
 	var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/real/%s.json" % kind))
 	_info[kind] = m
-	voice = 0.98
+	voice = 1.16 if sx == "f" else 0.98
 	k_size = m.height / 1.745
 	for n in m.bones:
 		rest[n] = Vector3(m.bones[n][0], m.bones[n][1], m.bones[n][2])
@@ -101,12 +143,24 @@ func setup(b: Dictionary) -> void:
 	for n in rest:
 		ids[n] = skel.find_bone(n)
 	parts.clear()
+	# elmos, chapeus e mascaras moram num arquivo a' parte e entram no mesmo esqueleto
+	if not _info.has(sx):
+		var h: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/real/cabeca_%s.json" % sx)).hc
+		_info[sx] = Vector3(h[0], h[1], h[2])
+	var hats: Node3D = load("res://assets/real/cabeca_%s.glb" % sx).instantiate()
+	for mi: MeshInstance3D in hats.find_children("*", "MeshInstance3D", true, false):
+		mi.owner = null
+		mi.reparent(skel, false)
+		mi.skeleton = NodePath("..")
+	hats.free()
+	face_of = ""
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		parts[String(mi.name)] = mi
 		mi.extra_cull_margin = 1.0
-		mi.lod_bias = 0.45 # a margem acima engana a conta de distancia: sem isto o celular desenha triangulos menores que um ponto
+		mi.lod_bias = 0.45 if mi.mesh.surface_get_array_index_len(0) > 30000 else 1.2 # a margem acima engana a conta de distancia: sem isto o celular desenha triangulos menores que um ponto
 		mi.layers = 3
 	dress(visual)
+	owners = m.dona.map(func(x: float) -> int: return int(x))
 	_springs(m)
 	placas = Placas.new()
 	placas.setup(m.extra, rest.duplicate(), skel)
@@ -135,9 +189,14 @@ func dress(v: Dictionary) -> void:
 	fios.clear()
 	var o := outfit(kind)
 	_colors(o, v)
-	var on := {"hair": false, v.head: true, v.face: true, "ombro": v.sode}
+	if face_of != v.quem:
+		if parts.has("pele"):
+			(parts.pele as Node).queue_free()
+		face_of = v.quem
+		parts["pele"] = Pecas.pessoa(face_of, skel)
+	var on := {v.head: true, v.face: true, "ombro": v.sode}
 	on.erase("")
-	var skin: String = Visual.skins(v)[v.skin]
+	var tint := Color(Visual.HAIR_C[v.hair_c])
 	for n: String in parts:
 		var mi: MeshInstance3D = parts[n]
 		var sub := n.get_slice("_", 1) if "_" in n else ""
@@ -145,31 +204,24 @@ func dress(v: Dictionary) -> void:
 		if not mi.visible:
 			continue
 		match n:
-			"skin":
-				mi.material_override = RM.make("skin", {"tex": load(T + "skin_%s.jpg" % skin), "tex_n": load(T + "skin_%s_n.png" % ("samurai" if skin == "samurai" else "f_jovem" if v.sex == "f" else "ronin"))})
-			"eyes":
-				mi.material_override = RM.make("eye", {"tex": load(T + "eye.png")})
-			"brows":
-				mi.material_override = RM.make("hair", {"tex": load(T + "brow_%s.png" % ("samurai" if skin == "samurai" else "ronin")), "color_a": Color("15100e").lerp(Color(Visual.HAIR_C[v.hair_c]), 0.35 if v.hair_c > 1 else 0.0), "cut": 0.40 if v.sex == "f" else 0.22, "shine": 0.0})
-			"lashes":
-				mi.material_override = RM.make("hair", {"tex": load(T + "lash.png"), "color_a": Color("0c0a09"), "cut": 0.5, "shine": 0.0})
+			"pele":
+				mi.material_override = RM.make("skin", {"tex": load(T + "pessoa_%s.webp" % v.quem), "scalp_c": tint, "scalp": 0.10 if v.hair == "" else (0.80 if v.hair in ["rente", "nordico"] else 0.92)})
 			_:
 				mi.material_override = o[n if o.has(n) else n.get_slice("_", 0)]
 		mi.material_override.render_priority = -60 # desenhados primeiro: escondem o que esta' atras
-		if n in ["brows", "lashes", "eyes", "kyahan", "juban", "collar", "obi", "himo", "tabi", "tekko", "cord", "mask"] or sub in ["menpo", "tapa"]: # tapados por outra peca: nao mudam a sombra
+		if n in ["kyahan", "juban", "collar", "obi", "himo", "tabi", "tekko", "cord", "mask"] or sub in ["menpo", "tapa"]: # tapados por outra peca: nao mudam a sombra
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if not n in ["brows", "lashes", "eyes"] and not mi.material_override in skins:
+		if not mi.material_override in skins:
 			skins.append(mi.material_override)
-	for id: String in ["" if v.head == "elmo" else v.hair, "" if v.sex == "f" or v.face in ["menpo", "pano"] else v.beard]:
-		if id == "":
+	var book := Visual.pessoas()
+	for e: Array in [book.cabelo[Visual.sex(v)].get(v.hair, []), [] if v.face in ["menpo", "pano"] else book.barba.get(v.quem, {}).get(v.beard, [])]:
+		if e.is_empty():
 			continue
-		var h := Pecas.hair(kind, id, skel, v.head, parts)
-		if h:
-			h.material_override = RM.make("hair", {"tex": Pecas.hair_tex(id), "color_a": Color(Visual.HAIR_C[v.hair_c]), "cut": 0.42, "sway": 1.0})
-			h.material_override.render_priority = -60
-			h.extra_cull_margin = 1.0
-			h.layers = 3
-			fios.append(h)
+		var h := Pecas.hair(e, skel, v.head, parts, _info[Visual.sex(v)])
+		h.material_override = RM.make("mechas", {"color_a": tint})
+		h.material_override.render_priority = -60
+		h.name = "fio_%d" % fios.size()
+		fios.append(h)
 	if sword:
 		sword.queue_free()
 	build.sword = Visual.sword(v) if build.has("visual") else build.sword
@@ -178,7 +230,9 @@ func dress(v: Dictionary) -> void:
 	cls = "duas" # todas as laminas daqui se seguram com as duas maos
 	two_hands = true
 	if pano and pano.ok:
-		for n in ["hakama", "kosode"]:
+		for n in ["hakama", "kosode", "malha"]:
+			if not o.has(n):
+				continue
 			var mt: ShaderMaterial = o[n]
 			pano_mats.append(mt)
 			mt.set_shader_parameter("pano_off", pano.off_tex)
@@ -196,17 +250,18 @@ func _colors(o: Dictionary, v: Dictionary) -> void:
 	if v.c_top > 0:
 		var c := Color(Visual.CLOTH[v.c_top])
 		paint.call("kosode", c)
-		paint.call("collar", c.darkened(0.42))
+		if v.outfit in ["kimono", "armadura"]:
+			paint.call("collar", c.darkened(0.42))
+	if v.c_det > 0:
+		paint.call("collar", Color(Visual.CLOTH[v.c_det]), 0.10)
 	if v.c_bottom > 0:
 		paint.call("hakama", Color(Visual.CLOTH[v.c_bottom]), 0.12)
 	if v.c_belt > 0:
 		var c := Color(Visual.CLOTH[v.c_belt])
 		for n in ["obi", "cord"]:
 			paint.call(n, c, 0.10)
-	if v.c_armor > 0:
-		paint.call("lames", Color(Visual.ARMOR[v.c_armor]), 0.0)
-		if o.has("lames"):
-			o.lames.set_shader_parameter("color_b", Color("121110"))
+	if v.c_armor > 0 and v.outfit == "gibao":
+		paint.call("couro", Color(Visual.ARMOR[v.c_armor]), 0.12)
 	for k: Array in [["kosode", v.p_top], ["hakama", v.p_bottom]]:
 		o[k[0]].set_shader_parameter("stripe", 0.30 if k[1] == 1 and k[0] == "hakama" else 0.0)
 		if k[1] > 0 and not (k[1] == 1 and k[0] == "hakama"):
@@ -214,8 +269,8 @@ func _colors(o: Dictionary, v: Dictionary) -> void:
 			o[k[0]].set_shader_parameter("pat", int(k[1]))
 			o[k[0]].set_shader_parameter("color_p", c.lerp(Color("c9c0ae"), 0.42) if c.get_luminance() < 0.42 else c.lerp(Color("2a2622"), 0.55))
 	# pecas de cabeca que este traje nao tem de origem
-	var arm := outfit("samurai") if not o.has("iron") else o
-	for n in ["iron", "gold", "lacquer", "lames", "mask"]:
+	var arm := outfit("armadura") if v.outfit != "armadura" else o
+	for n in ["iron", "gold", "lacquer", "lames", "mask", "straw", "cord"]:
 		if not o.has(n):
 			o[n] = arm[n]
 	if v.c_armor > 0:
@@ -224,6 +279,10 @@ func _colors(o: Dictionary, v: Dictionary) -> void:
 	var cloth: Color = Color("1b1a1b") if v.c_top == 0 or Visual.CLOTH[v.c_top] == "1d1b1a" else Color(Visual.CLOTH[v.c_top]).darkened(0.25)
 	o["kosode_pano"] = RM.cloth("linen", cloth.to_html(false), cloth.lightened(0.10).to_html(false), {"scale": Vector2(5, 5), "bump": 1.4})
 	var belt: Color = o.obi.get_shader_parameter("color_a")
+	o["kosode_capuz"] = RM.cloth("wool", cloth.to_html(false), cloth.lightened(0.10).to_html(false), {"scale": Vector2(5, 5), "bump": 1.0})
+	if v.head == "nasal":
+		o["malha_nasal"] = RM.cloth("malha", "8a8a89", "5d5852", {"scale": Vector2(7.5, 7.5), "bump": 1.0, "metal": 0.75, "fuzz": 0.0, "wear": 0.25})
+		o["gold_nasal"] = RM.cloth("leather", "55524e", "35302c", {"scale": Vector2(8, 8), "rough": 0.55, "metal": 0.9, "fuzz": 0.0, "bump": 0.3, "wear": 0.6})
 	o["obi_faixa"] = RM.cloth("linen", belt.to_html(false), belt.lightened(0.10).to_html(false), {"scale": Vector2(6, 6), "bump": 1.2})
 	o["straw_palha"] = RM.cloth("hessian", "8d7448", "5f4a2c", {"scale": Vector2(7, 7), "bump": 1.8, "wear": 0.5})
 	o["cord_tapa"] = RM.cloth("hessian", "141212", "1f1b19", {"scale": Vector2(12, 12)})
@@ -501,13 +560,13 @@ func _cloth(delta: float, _live: bool) -> void:
 		xf.append(g * Transform3D(bones[n], pos[n] - bones[n] * rest[n]))
 	var caps := []
 	for q in TUBES:
-		caps.append([rest[q[0]], rest[q[1]], g * (pos[q[0]] as Vector3), g * (pos[q[1]] as Vector3), q[2], q[3]])
+		caps.append([rest[q[0]], rest[q[1]], g * (pos[q[0]] as Vector3), g * (pos[q[1]] as Vector3), q[2], owners[q[3]] if q[3] >= 0 else -1])
 	for i in 2: # o pe', do calcanhar a' ponta
 		var n: String = ["FootL", "FootR"][i]
 		var c := Transform3D(bones[n], pos[n] - bones[n] * rest[n])
 		var a := Vector3(rest[n].x, 0.045, rest[n].z - 0.03)
 		var b := Vector3(rest[n].x, 0.035, rest[n].z + 0.13)
-		caps.append([a, b, g * (c * a), g * (c * b), 0.045, i])
+		caps.append([a, b, g * (c * a), g * (c * b), 0.045, owners[i]])
 	pano.feed(slot, g, xf, caps, Vector3(1.5, 0.0, 0.35), time, global_position.y + _floor(pos.Hips), delta, restart)
 	restart = false
 

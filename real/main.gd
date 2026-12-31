@@ -67,9 +67,9 @@ func _ready() -> void:
 	if not Lugares.ALL.has(cfg.place):
 		cfg.place = "campo"
 	var v0: Variant = Save.data.get("visual")
-	me = Visual.fix(v0) if v0 is Dictionary else Visual.base("armadura" if int(cfg.get("side", 0)) == 1 else "kimono")
+	me = Visual.fix(v0) if v0 is Dictionary else Visual.base("tadao" if int(cfg.get("side", 0)) == 1 else "kenji")
 	me.merge(force.get("visual", {}), true)
-	foe = Visual.fix({"hair": "rabo", "head": "palha", "c_top": 6, "c_bottom": 1, "c_belt": 1, "p_bottom": 0, "wrap": 1})
+	foe = Visual.base("aiko")
 	_tune()
 	add_child(clock)
 	add_child(fresh)

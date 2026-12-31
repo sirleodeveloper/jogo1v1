@@ -10,13 +10,17 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	load("res://real/quality.gd").apply(get_tree(), 2)
 	Clima.hold = int(a[2])
+	if "semlod" in a:
+		get_tree().root.mesh_lod_threshold = 0.0
+	if "sempano" in a:
+		load("res://real/pano.gd").use = false
 	var looks := []
 	for x in a[4].split(";"):
 		if x.begins_with("rival"):
 			looks.append(Visual.rival(1, int(x.trim_prefix("rival"))))
 			continue
 		var j: Dictionary = JSON.parse_string(x)
-		var v := Visual.base(j.get("outfit", "kimono"))
+		var v := Visual.base(j.get("quem", "kenji"))
 		v.merge(j, true)
 		looks.append(Visual.fix(v))
 	var n := 0
@@ -50,6 +54,10 @@ func _ready() -> void:
 			c.fov = 17
 			c.position = Vector3(0, 1.5, 3.4)
 			c.look_at(Vector3(0, 1.42, 0))
+		if a[3] == "saia":
+			c.fov = 14
+			c.position = Vector3(0, 0.9, 4.2)
+			c.look_at(Vector3(0, 0.62, 0))
 		if a[3] == "espada":
 			var s: Node3D = d.rigs[0].sword
 			var m: Vector3 = s.global_transform * Vector3(0, 0.16, 0)

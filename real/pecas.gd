@@ -1,94 +1,101 @@
 extends RefCounted
-## Pecas montadas na hora: cabelo e barba (pelo_*.bin, tools/real/pelo.py) e espadas (espadas.bin, tools/real/espadas.py).
+## Pecas montadas na hora: pessoas, cabelo e barba (pessoas.bin, tools/real/exporta.py) e espadas (espadas.bin, tools/real/espadas.py).
 
 const Visual = preload("res://real/visual.gd")
 const R := "res://assets/real/"
 const CONE := {"palha": [0.262, 0.118, 1.12, "straw_palha"], "jingasa": [0.190, 0.105, 1.55, "lacquer_jingasa"]} ## raio, altura e curva do chapeu (tools/real/dress.py)
-static var _tex := {}
+const FIT := {"elmo": [0.95, -0.13], "nasal": [0.97, -0.14], "turbante": [0.99, -0.02], "capuz": [0.99, -0.20]} ## folga e ate' onde aperta
 static var _esp := {}
 static var _cut := {}
 
 
-static func _item(id: String) -> Dictionary:
-	for l: String in ["cabelo", "barba"]:
-		for h: Dictionary in Visual.pelo()[l]:
-			if h.id == id:
-				return h
-	return {}
-
-
-static func hair_tex(id: String) -> Texture2D:
-	if not _tex.has(id):
-		var t: Array = _item(id).tex
-		var f := FileAccess.open(R + "pelo_tex.bin", FileAccess.READ)
-		f.seek(int(t[0]))
-		var im := Image.new()
-		im.load_webp_from_buffer(f.get_buffer(int(t[1])))
-		im.generate_mipmaps()
-		_tex[id] = ImageTexture.create_from_image(im)
-	return _tex[id]
-
-
-## hat = "palha"/"jingasa"/"faixa": o cabelo cede debaixo dela. parts: nome -> MeshInstance3D do corpo.
-static func hair(who: String, id: String, skel: Skeleton3D, hat: String, parts: Dictionary) -> MeshInstance3D:
-	var body := who.replace("samurai_f", "ronin_f")
-	var e: Array = Visual.pelo().corpo[body].get(id, [])
-	if e.is_empty():
-		return null
-	var f := FileAccess.open(R + "pelo_%s.bin" % body, FileAccess.READ)
+static func _open(e: Array, at: String) -> Array:
+	var f := FileAccess.open(R + at, FileAccess.READ)
 	f.seek(int(e[0]))
 	var n := int(e[2])
 	var tri := int(e[3])
-	var b := f.get_buffer(int(e[1])).decompress(n * 52 + tri * 12, FileAccess.COMPRESSION_DEFLATE)
-	var fl := b.slice(0, n * 52).to_float32_array()
-	var P := b.slice(0, n * 12).to_vector3_array()
-	var N := b.slice(n * 12, n * 24).to_vector3_array()
-	var U := b.slice(n * 24, n * 32).to_vector2_array()
-	var W := fl.slice(n * 9, n * 13)
-	var C := PackedColorArray()
-	C.resize(n)
-	for i in n:
-		C[i] = Color(fl[n * 8 + i], 1.0 - W[i * 4], 0.5)
+	for l: Array in e[4]:
+		tri += int(l[1])
+	var b := f.get_buffer(int(e[1])).decompress(n * 104 + tri * 12, FileAccess.COMPRESSION_DEFLATE)
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = b.slice(0, n * 12).to_vector3_array()
+	a[Mesh.ARRAY_NORMAL] = b.slice(n * 12, n * 24).to_vector3_array()
+	a[Mesh.ARRAY_TANGENT] = b.slice(n * 24, n * 40).to_float32_array()
+	a[Mesh.ARRAY_TEX_UV] = b.slice(n * 40, n * 48).to_vector2_array()
+	a[Mesh.ARRAY_TEX_UV2] = b.slice(n * 48, n * 56).to_vector2_array()
+	a[Mesh.ARRAY_COLOR] = b.slice(n * 56, n * 72).to_color_array()
+	a[Mesh.ARRAY_BONES] = b.slice(n * 72, n * 88).to_int32_array()
+	a[Mesh.ARRAY_WEIGHTS] = b.slice(n * 88, n * 104).to_float32_array()
+	var i := n * 104
+	a[Mesh.ARRAY_INDEX] = b.slice(i, i + int(e[3]) * 12).to_int32_array()
+	i += int(e[3]) * 12
+	var lods := {}
+	for l: Array in e[4]:
+		lods[float(l[0])] = b.slice(i, i + int(l[1]) * 12).to_int32_array()
+		i += int(l[1]) * 12
+	return [a, lods]
+
+
+static func _wear(name: String, a: Array, lods: Dictionary, bones: Array, skel: Skeleton3D) -> MeshInstance3D:
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], lods)
+	var sk := Skin.new()
+	for nm: String in bones:
+		var i := skel.find_bone(nm)
+		sk.add_bind(i, skel.get_bone_global_rest(i).affine_inverse())
+	var mi := MeshInstance3D.new()
+	mi.name = name
+	mi.mesh = m
+	mi.skin = sk
+	mi.extra_cull_margin = 1.0
+	mi.layers = 3
+	mi.lod_bias = 0.45
+	skel.add_child(mi)
+	mi.skeleton = NodePath("..")
+	return mi
+
+
+## Rosto, pescoco e maos de uma das pessoas do jogo (tools/real/pessoas.py).
+static func pessoa(id: String, skel: Skeleton3D) -> MeshInstance3D:
+	var p := Visual.pessoas()
+	var o := _open(p.pessoas[id], "pessoas.bin")
+	return _wear("pele", o[0], o[1], p.ossos, skel)
+
+
+## Cabelo (um cranio por sexo) ou barba (feita para aquele rosto). hat: o cabelo cede debaixo do que esta' na cabeca.
+static func hair(e: Array, skel: Skeleton3D, hat: String, parts: Dictionary, hc: Vector3) -> MeshInstance3D:
+	var o := _open(e, "pessoas.bin")
+	var P: PackedVector3Array = o[0][Mesh.ARRAY_VERTEX]
 	if CONE.has(hat):
 		var c: Array = CONE[hat]
 		var bx: AABB = parts[c[3]].mesh.get_aabb()
 		var mid := bx.get_center()
 		var y0: float = bx.end.y - c[1]
-		for i in n:
+		for i in P.size():
 			var q := Vector2(P[i].x - mid.x, P[i].z - mid.z).length()
 			if q < c[0]:
 				P[i].y = minf(P[i].y, y0 + c[1] * (1.0 - pow(q / c[0], c[2])) - 0.009)
 	elif hat == "faixa":
 		_band(P, parts["obi_faixa"].mesh)
-	var bo := PackedInt32Array()
-	bo.resize(n * 4)
-	for i in n:
-		for k in 4:
-			bo[i * 4 + k] = k
-	var a := []
-	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = P
-	a[Mesh.ARRAY_NORMAL] = N
-	a[Mesh.ARRAY_TEX_UV] = U
-	a[Mesh.ARRAY_COLOR] = C
-	a[Mesh.ARRAY_BONES] = bo
-	a[Mesh.ARRAY_WEIGHTS] = W
-	a[Mesh.ARRAY_INDEX] = b.slice(n * 52).to_int32_array()
-	var st := SurfaceTool.new()
-	st.create_from_arrays(a)
-	st.generate_tangents()
-	var m := st.commit()
-	var sk := Skin.new()
-	for nm: String in ["Head", "Neck", "Chest", "Spine"]:
-		var i := skel.find_bone(nm)
-		sk.add_bind(i, skel.get_bone_global_rest(i).affine_inverse())
-	var mi := MeshInstance3D.new()
-	mi.name = "fio_" + id
-	mi.mesh = m
-	mi.skin = sk
-	skel.add_child(mi)
-	mi.skeleton = NodePath("..")
-	return mi
+	elif FIT.has(hat):
+		_fit(P, hc, FIT[hat])
+	o[0][Mesh.ARRAY_VERTEX] = P
+	return _wear("fio", o[0], o[1], ["Head", "Neck", "Chest"], skel)
+
+
+## Elmo, turbante e capuz fecham a cabeca: o cabelo de cima se acomoda dentro e o que sobra cai por baixo.
+static func _fit(P: PackedVector3Array, hc: Vector3, k: Array) -> void:
+	var r: Vector3 = Vector3(0.098, 0.140, 0.122) * float(k[0])
+	for i in P.size():
+		var d := (P[i] - hc) / r
+		var l := d.length() if d.y > 0.0 else Vector2(d.x, d.z).length()
+		var w := smoothstep(float(k[1]) - 0.035, float(k[1]), P[i].y - hc.y) # abaixo disto o cabelo e' livre
+		if l > 1.0 and w > 0.0:
+			var to := d / l * (1.0 - 0.02 / l)
+			if d.y <= 0.0:
+				to.y = d.y
+			P[i] = P[i].lerp(hc + to * r, w)
 
 
 ## A faixa aperta o cabelo contra a cabeca.

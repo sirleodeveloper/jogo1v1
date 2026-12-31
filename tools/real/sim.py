@@ -35,7 +35,7 @@ def kosode(b, sleeve=.74, flare=1., low=.93, frames=24, grow=.02, slack=.16, ope
     ends = {}
     for s, sg in (("L", 1), ("R", -1)):
         a, m, h = J("UpArm" + s), J("LoArm" + s), J("Hand" + s); e = m + (h - m) * sleeve; ends[s] = (e, unit(h - m), sg)
-        C = spline([a - (a - J("Clav" + s)) * .15, a, a + (m - a) * .5, m, m + (h - m) * .5, m + (h - m) * (sleeve + .25)], 40); L = np.linspace(0, 1, 40)
+        C = spline([a - (a - J("Clav" + s)) * .15, a, a + (m - a) * .5, m, m + (h - m) * min(.5, (sleeve + .25) * .5), m + (h - m) * (sleeve + .25)], 40); L = np.linspace(0, 1, 40)
         T = unit(np.gradient(C, axis=0)); dn = np.array([0, -1., 0]) - T * (T @ [0, -1., 0])[:, None]; dn = unit(dn); sd = np.cross(T, dn); ring = []
         for q in np.linspace(0, 2 * np.pi, 28, endpoint=False):
             r = r0 + .030 * flare * sst(.3, .9, L); dr = r * (1 + 1.15 * flare * max(0, np.cos(q)) ** 1.5 * sst(.25, .8, L))
@@ -119,6 +119,18 @@ def hakama(b, hem=.13, top=1.045, wide=1.0, pleat=1.0, frames=20, gather=0.):
     return R, tris(Q)
 
 
+def saia(b, top=1.04, hem=.52, wide=.10, folds=9, deep=.016, frames=22, bend=.7, racha=0., mass=.35):
+    """pano unico em volta das duas pernas, da cintura a' barra: grade de 60 linhas x 160 colunas, sem buracos"""
+    BI = {x[0]: i for i, x in enumerate(b["BONES"])}; pos = b["pos"]; V = soft(b); BQ = [tuple(v for v, _ in q) for q in b["quads"]["body"]]; BF = tris(BQ); c = V[BF].mean(1); cast = caster([(V, BF[(np.abs(c[:, 0]) < .20) | (c[:, 1] < .80)])]); nu, nv = 160, 60; th = np.linspace(0, 2 * np.pi, nu, endpoint=False); P = np.zeros((nv, nu, 3)); R = None
+    for j in range(nv):
+        v = j / (nv - 1); y = top + (hem - top) * v; C, D = ringpath(cast, y, .012, nu, (0, .005), 0, 14); r = np.linalg.norm((C - [0, 0, .005])[:, [0, 2]], axis=1)
+        R = r if R is None else np.maximum(r, R)  # de cima para baixo so' abre: passa reto sobre o vao das pernas
+        w = deep * sst(.05, .8, v) * (.5 + .5 * np.sin(folds * th + 1.3 * np.sin(2 * th)) * (1 + .3 * np.sin(5 * th))); P[j] = np.array([0, y, .005]) + D * (R * (1 + wide * v) + w)[:, None]
+    P = P.reshape(-1, 3); Q = [(j * nu + i, (j + 1) * nu + i, (j + 1) * nu + (i + 1) % nu, j * nu + (i + 1) % nu) for j in range(nv - 1) for i in range(nu)]
+    pin = np.repeat(sst(top - .07, top - .03, np.linspace(top, hem, nv)), nu); t = time.time(); S = simulate(P, Q, [(V, BQ)], frames=frames, pin=pin, grow=.015, bend=bend, mass=mass, stiff=15, self_=True)
+    print("saia", len(P), round(time.time() - t, 1), "s", flush=True); return S, tris(Q)
+
+
 def simcache(tag, fn, *a, **k):
     f = os.path.join(TMP, tag + ".pkl")
     if not os.path.exists(f):
@@ -129,6 +141,10 @@ def simcache(tag, fn, *a, **k):
 if __name__ == "__main__":
     TMP = sys.argv[3]; b = pickle.load(open(sys.argv[1], "rb")); bpy.ops.wm.read_factory_settings(use_empty=True)
     who, piece = sys.argv[2], sys.argv[4]
-    A = {"ronin": {"kosode": dict(), "hakama": dict()},
-         "samurai": {"kosode": dict(sleeve=.86, flare=.12, r0=.056, big=.020), "hakama": dict(hem=.36, gather=.50, pleat=.75, wide=1.02)}}[who.split("_")[0]][piece]
-    simcache(who + "_" + piece, {"kosode": kosode, "hakama": hakama}[piece], b, **A)
+    A = {"kimono": {"kosode": dict(), "hakama": dict()},
+         "armadura": {"kosode": dict(sleeve=.86, flare=.12, r0=.056, big=.020), "hakama": dict(hem=.36, gather=.50, pleat=.75, wide=1.02)},
+         "cota": {"kosode": dict(sleeve=.10, flare=.10, r0=.066, big=.020, open_=False, bend=.05, slack=.10), "saia": dict(hem=.66, wide=.05, folds=11, deep=.012, bend=.3, mass=.6)},
+         "gibao": {"kosode": dict(sleeve=.97, flare=.10, r0=.062, big=.012, open_=False, slack=.22, grow=.03)},
+         "tunica": {"kosode": dict(sleeve=.80, flare=.55, r0=.060, big=.022, open_=False), "saia": dict(hem=.36, wide=.16, folds=8, deep=.020)},
+         "manto": {"kosode": dict(sleeve=.88, flare=.20, r0=.064, big=.026, open_=False, slack=.20), "hakama": dict(hem=.27, gather=.62, pleat=.45, wide=1.10), "saia": dict(hem=.62, wide=.17, folds=9, deep=.018)}}[who.split("_")[0]][piece]
+    simcache(who + "_" + piece, {"kosode": kosode, "hakama": hakama, "saia": saia}[piece], b, **A)

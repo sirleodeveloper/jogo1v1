@@ -1,10 +1,10 @@
 shader_type spatial;
 render_mode ambient_light_disabled, fog_disabled;
-// Pele: foto, poros, brilho em duas camadas e luz que espalha avermelhada na virada da sombra.
+// Pele pintada a mao (tools/real/pessoas.py): sem poro nem foto. A pintura traz os planos e o vinco; aqui ficam a luz, a chuva e as feridas.
 uniform sampler2D brush : source_color, repeat_enable, filter_linear_mipmap;
-uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic;
-uniform sampler2D tex_n : hint_normal, filter_linear_mipmap_anisotropic;
-uniform vec3 grime : source_color = vec3(0.16, 0.10, 0.07);
+uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic; // alfa = couro cabeludo
+uniform vec3 scalp_c : source_color = vec3(0.02);
+uniform float scalp = 0.0;
 #include "res://shaders/wounds.gdshaderinc"
 #include "res://real/shaders/corpo.gdshaderinc"
 
@@ -12,23 +12,23 @@ void vertex() { v_leaf = body_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz); }
 
 void fragment() {
 	vec3 p = vec3(UV2, COLOR.b - 0.5);
-	vec3 c = texture(tex, UV).rgb;
+	vec4 t = texture(tex, UV);
+	vec3 c = mix(t.rgb, scalp_c * 0.55, t.a * scalp);
 	vec3 b = texture(brush, p.xy * 1.7 + p.zz).rgb;
 	vec3 b2 = texture(brush, p.xy * 6.3 + p.zz * 3.0).rgb;
-	c = mix(c, c * grime * 4.0, smoothstep(0.45, 0.85, b.r * 0.7 + b2.b * 0.3) * 0.35);
-	vec3 w = wounds(c, p, b, b2);
+	float eye = COLOR.g;
+	vec3 w = mix(wounds(c, p, b, b2), c, eye);
 	float wet = clamp(length(w - c) * 6.0, 0.0, 1.0);
-	ALBEDO = w * mix(0.55, 1.0, COLOR.r);
-	ROUGHNESS = mix(0.50 + 0.18 * b2.g, 0.28, wet);
-	SPECULAR = 0.42;
-	NORMAL = bumped(NORMAL, TANGENT, BINORMAL, texture(tex_n, UV).rgb, 0.55);
+	ALBEDO = w * mix(0.62, 1.0, COLOR.r);
+	ROUGHNESS = mix(mix(0.62, 0.28, wet), 0.16, eye);
+	SPECULAR = 0.36;
 	EMISSION = ALBEDO * body_ambient(NORMAL, INV_VIEW_MATRIX, COLOR.r);
 	if (WETNESS > 0.01) { // rosto molhado: brilho largo, fios de agua e gotas
 		vec3 soak = soaking(brush, p * 1.6, 0.4, 1.0);
 		ROUGHNESS = mix(ROUGHNESS, 0.30, soak.x * 0.8);
 		ROUGHNESS = mix(ROUGHNESS, 0.14, max(soak.y, soak.z) * 0.8);
 		ALBEDO *= 1.0 - 0.12 * soak.x;
-		EMISSION += film(normalize(NORMAL + (TANGENT * soak.y + BINORMAL * soak.z) * 0.25), VIEW, INV_VIEW_MATRIX, ROUGHNESS, soak.x * (0.9 + 1.8 * soak.y + 1.4 * soak.z), COLOR.r);
+		EMISSION += film(NORMAL, VIEW, INV_VIEW_MATRIX, ROUGHNESS, soak.x * (0.9 + 1.8 * soak.y + 1.4 * soak.z), COLOR.r);
 	}
 }
 

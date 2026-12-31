@@ -6,7 +6,7 @@ const Pano = preload("res://real/pano.gd")
 func _ready() -> void:
 	var p := Pano.new()
 	add_child(p)
-	p.setup(["ronin", "samurai"])
+	p.setup(["kimono_m", "armadura_m"])
 	for i in 3:
 		await RenderingServer.frame_post_draw
 	for f in 2:

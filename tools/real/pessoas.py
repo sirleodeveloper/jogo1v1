@@ -72,9 +72,9 @@ def escultura(pid, D, base):
 def selecao(V, F, base, BI):
     """pele que aparece: cabeca, pescoco, colo, antebraco e mao"""
     W = base["W"]; c = V[F].mean(1); w = W[F].mean(1); J = lambda n: base["pos"][BI[n]]
-    k = (w[:, BI["Head"]] + w[:, BI["Neck"]] > .35) | ((c[:, 1] > 1.21) & (np.abs(c[:, 0]) < .135) & (c[:, 1] > 1.21 + .5 * np.maximum(0, np.abs(c[:, 0]) - .06)))
+    k = (w[:, BI["Head"]] + w[:, BI["Neck"]] > .35) | ((c[:, 2] > 0) & (c[:, 1] > 1.185) & (np.abs(c[:, 0]) < np.clip((c[:, 1] - 1.235) / .2, 0, 1.2) * .056 + .040)) | ((c[:, 1] > 1.412) & (np.abs(c[:, 0]) < .105))
     for s, sg in (("L", 1), ("R", -1)):
-        a, h = J("LoArm" + s), J("Hand" + s); k |= ((c - a) @ (h - a) / ((h - a) @ (h - a)) > -.10) & (c[:, 0] * sg > .2) & (c[:, 1] > .8)
+        a, h = J("LoArm" + s), J("Hand" + s); k |= ((c - a) @ (h - a) / ((h - a) @ (h - a)) > .40) & (c[:, 0] * sg > .2) & (c[:, 1] > .8)
     return k
 
 

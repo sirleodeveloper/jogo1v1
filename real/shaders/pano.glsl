@@ -170,6 +170,7 @@ void main() {
 		for (int c = 0; c < CAPS && k.mode > 4; c++) {
 			float r = body[f].a0[c].w;
 			if (r <= 0.0) continue;
+			if (c < 4) r *= rest[id].q.w; // perna vestida por baixo da saia
 			vec3 A0 = body[f].a0[c].xyz, B0 = body[f].b0[c].xyz;
 			vec3 p0 = rest[id].p.xyz;
 			float t0 = clamp(dot(p0 - A0, B0 - A0) / max(dot(B0 - A0, B0 - A0), 1e-6), 0.0, 1.0);
@@ -180,7 +181,7 @@ void main() {
 			vec3 m = mix(A, Bb, t);
 			vec3 e = x - m;
 			float len = length(e);
-			if (int(body[f].b0[c].w) == patch_) { // a perna mora dentro do seu tubo: se o pano passou para o lado errado, volta
+			if (int(body[f].b0[c].w) == patch_ || (c < 4 && rest[id].q.z > 0.5 && int(rest[id].q.z) == 1 + c / 2)) { // a perna mora dentro do seu tubo: se o pano passou para o lado errado, volta
 				vec3 o = goal - m;
 				o -= (Bb - A) * dot(o, Bb - A) / max(dot(Bb - A, Bb - A), 1e-6);
 				float lo = length(o);

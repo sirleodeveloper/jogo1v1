@@ -69,7 +69,13 @@ func setup(kinds: Array) -> void:
 	data.resize(BODY * 2)
 	var rest := PackedByteArray()
 	for f in 2:
-		var b := FileAccess.get_file_as_bytes("res://assets/real/%s.pano.bin" % kinds[f])
+		var at := "res://assets/real/%s.pano.bin" % kinds[f]
+		if not FileAccess.file_exists(at): # roupa justa: nada a simular
+			rest.resize((f + 1) * PER * 96)
+			bones[f] = PackedStringArray()
+			data[f * BODY + BODY - 3] = 0.0
+			continue
+		var b := FileAccess.get_file_as_bytes(at)
 		var n := b.decode_s32(8)
 		var pts := n * W * H
 		rest.append_array(b.slice(16, 16 + pts * 96))

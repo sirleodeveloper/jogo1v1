@@ -10,6 +10,7 @@ const Lugares = preload("res://real/lugares.gd")
 const Quality = preload("res://real/quality.gd")
 const Bot = preload("res://sim/bot.gd")
 const LEFT := 78.0
+const SWORD := ["model", "length", "weight", "tsuba", "metal", "wrap", "finish"]
 const ITEMS := [["campanha", "CAMPANHA"], ["treino", "TREINO"], ["online", "ONLINE"], ["visual", "PERSONALIZAÇÃO"], ["config", "CONFIGURAÇÕES"]]
 ## camera: posicao, para onde olha, abertura
 const WIDE := [Vector3(0.6, 1.40, 8.0), Vector3(0.6, 1.60, 0.0), 32.0]
@@ -202,9 +203,11 @@ func _train() -> void:
 func _set_(k: String, x: Variant, whole := false) -> void:
 	main.audio.play("ui_tap", 0.5)
 	main.me[k] = x
-	if k == "sex": # pele, cabelo e barba acompanham
-		main.me.skin = 0
-		main.me.beard = "" if x == "f" else main.me.beard
+	if k == "quem": # chega com a figura dela; a espada continua a sua
+		var n := Visual.base(x)
+		for w in SWORD:
+			n[w] = main.me[w]
+		main.me = n
 	main.keep()
 	if whole:
 		stale = true
@@ -236,7 +239,7 @@ func _num(l: Array) -> Array:
 
 func _look() -> void:
 	var v := _head("PERSONALIZAÇÃO")
-	v.add_child(F.words([["corpo", "CORPO"], ["traje", "TRAJE"], ["cores", "CORES"], ["espada", "ESPADA"]], func() -> String: return tab, func(k: String) -> void:
+	v.add_child(F.words([["corpo", "PESSOA"], ["traje", "TRAJE"], ["cores", "CORES"], ["espada", "ESPADA"]], func() -> String: return tab, func(k: String) -> void:
 		main.audio.play("ui_tap", 0.6)
 		tab = k
 		_fill()
@@ -246,20 +249,23 @@ func _look() -> void:
 	panel.add_theme_constant_override("separation", 4)
 	v.add_child(panel)
 	var r := F.word("SORTEAR", _tap(func() -> void:
-		var old: String = main.me.outfit + main.me.sex
-		var n: Dictionary = Visual.rival(1, randi())
-		var keep := {"corpo": ["skin", "hair", "hair_c", "beard"], "traje": ["head", "face", "sode"], "cores": ["c_top", "c_bottom", "c_belt", "c_armor", "p_top", "p_bottom"], "espada": ["model", "length", "weight", "tsuba", "metal", "wrap", "finish"]}
+		var old: String = main.me.outfit
+		var n: Dictionary = Visual.rival(1, randi(), main.me.quem)
+		var keep := {"corpo": ["hair", "hair_c", "beard"], "traje": ["outfit", "head", "face", "sode"], "cores": ["c_top", "c_bottom", "c_belt", "c_armor", "c_det", "p_top", "p_bottom"], "espada": SWORD}
+		if tab == "corpo": # todos os cabelos, nao so' os de costume
+			n.hair = Visual.hairs().pick_random()[0]
+			n.hair_c = randi() % Visual.HAIR_C.size()
+			n.beard = Visual.beards().pick_random()[0] if Visual.sex(main.me) == "m" else ""
+		elif tab == "traje":
+			n.outfit = Visual.OUTFIT.pick_random()[0]
+			n.head = Visual.HEAD.pick_random()[0]
 		for k: String in keep[tab]:
 			main.me[k] = n[k]
-		if tab == "corpo": # sorteia ate' cair no mesmo sexo
-			while n.sex != main.me.sex:
-				n = Visual.rival(1, randi())
-			for k: String in keep.corpo:
-				main.me[k] = n[k]
 		main.keep()
-		stale = old != main.me.outfit + main.me.sex
+		stale = old != main.me.outfit
 		_fill()
-		_dress()), 18, 52, F.DIM)
+		if not stale:
+			_dress()), 18, 52, F.DIM)
 	r.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	r.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	r.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -280,18 +286,15 @@ func _fill() -> void:
 	var m: Dictionary = main.me
 	match tab:
 		"corpo":
-			_pick("Corpo", "sex", Visual.SEX, true)
-			var sk := []
-			for i in Visual.skins(m).size():
-				sk.append([i, "Rosto %d" % (i + 1)])
-			_pick("Rosto", "skin", sk)
+			_pick("Pessoa", "quem", Visual.GENTE.map(func(g: Dictionary) -> Array: return [g.id, g.name]), true)
+			panel.add_child(F.label(Visual.who(m).de, 17, F.DIM))
 			_pick("Cabelo", "hair", Visual.hairs())
-			if m.sex == "m":
+			if Visual.sex(m) == "m":
 				_pick("Barba", "beard", Visual.beards())
 			_dye("Cor", "hair_c", Visual.HAIR_C)
-			if m.head == "elmo":
-				panel.add_child(F.label("O elmo cobre o cabelo. Troque em Traje.", 16, F.DIM))
-			elif m.sex == "m" and m.face in ["menpo", "pano"]:
+			if m.head in ["elmo", "nasal", "turbante", "capuz"]:
+				panel.add_child(F.label("O que está na cabeça cobre o cabelo. Troque em Traje.", 16, F.DIM))
+			elif m.beard != "" and m.face in ["menpo", "pano"]:
 				panel.add_child(F.label("A máscara cobre a barba. Troque em Traje.", 16, F.DIM))
 		"traje":
 			_pick("Traje", "outfit", Visual.OUTFIT, true)
@@ -300,13 +303,15 @@ func _fill() -> void:
 			if m.outfit == "armadura":
 				_pick("Ombreiras", "sode", [[true, "Com ombreiras"], [false, "Sem ombreiras"]])
 		"cores":
-			_dye("Quimono", "c_top", Visual.CLOTH)
+			_dye({"kimono": "Quimono", "armadura": "Quimono", "gibao": "Camisa", "cota": "Forro"}.get(m.outfit, "Túnica"), "c_top", Visual.CLOTH)
 			_pick("Estampa", "p_top", _num(Visual.PAT))
-			_dye("Hakama", "c_bottom", Visual.CLOTH)
+			_dye("Hakama" if m.outfit in ["kimono", "armadura"] else "Calça", "c_bottom", Visual.CLOTH)
 			_pick("Estampa", "p_bottom", _num(Visual.PAT))
-			_dye("Faixa", "c_belt", Visual.CLOTH.slice(0, 7) if m.outfit == "armadura" else Visual.CLOTH)
-			if m.outfit == "armadura":
-				_dye("Armadura", "c_armor", Visual.ARMOR)
+			_dye("Cinto" if m.outfit in ["cota", "gibao"] else "Faixa", "c_belt", Visual.CLOTH.slice(0, 7) if m.outfit == "armadura" else Visual.CLOTH)
+			if m.outfit in ["armadura", "gibao"]:
+				_dye("Armadura" if m.outfit == "armadura" else "Couro", "c_armor", Visual.ARMOR)
+			if m.outfit in ["tunica", "manto"] or m.head == "turbante":
+				_dye("Lenço" if m.outfit == "manto" or m.head == "turbante" else "Bordado", "c_det", Visual.CLOTH)
 		"espada":
 			var sw := []
 			for i in Visual.SWORDS.size():

@@ -3,14 +3,24 @@ extends RefCounted
 ## `v` e' um dicionario simples (vai para o save). Cor 0 = a cor de origem da peca.
 
 const Arsenal = preload("res://sim/arsenal.gd")
-const SEX := [["m", "Masculino"], ["f", "Feminino"]]
-const OUTFIT := [["kimono", "Quimono e hakama"], ["armadura", "Armadura de lâminas"]]
-const SKIN_M := ["ronin", "jovem", "samurai", "claro", "escuro"]
-const SKIN_F := ["f_jovem", "f_madura", "f_clara", "f_escura"]
+## As dez pessoas: rosto proprio (tools/real/pessoas.py) e a figura com que cada uma chega. O jogador muda o resto.
+const GENTE := [
+	{"id": "kenji", "sx": "m", "name": "Kenji", "de": "Ronin errante do Japão", "v": {"hair": "coque", "hair_c": 0, "outfit": "kimono", "p_bottom": 1}},
+	{"id": "aiko", "sx": "f", "name": "Aiko", "de": "Guerreira de um clã do Japão", "v": {"hair": "rabo", "hair_c": 0, "outfit": "kimono", "c_top": 12, "c_bottom": 1, "c_belt": 8, "p_bottom": 0}},
+	{"id": "eirik", "sx": "m", "name": "Eirik", "de": "Veterano dos fiordes do norte", "v": {"hair": "nordico", "hair_c": 4, "beard": "longa", "outfit": "cota"}},
+	{"id": "isolda", "sx": "f", "name": "Isolda", "de": "Escudeira das ilhas do oeste", "v": {"hair": "tranca", "hair_c": 3, "outfit": "cota", "c_top": 4, "c_belt": 10}},
+	{"id": "kwame", "sx": "m", "name": "Kwame", "de": "Guarda das caravanas de ouro", "v": {"hair": "rente", "hair_c": 0, "beard": "cavanhaque", "outfit": "tunica", "c_top": 8, "c_det": 9, "c_belt": 11}},
+	{"id": "zahra", "sx": "f", "name": "Zahra", "de": "Guia das dunas do Saara", "v": {"hair": "tranca", "hair_c": 0, "outfit": "manto", "head": "turbante", "c_top": 3, "c_det": 2}},
+	{"id": "rodrigo", "sx": "m", "name": "Rodrigo", "de": "Soldado da fronteira ibérica", "v": {"hair": "espetado", "hair_c": 1, "beard": "cheia", "outfit": "gibao"}},
+	{"id": "mei", "sx": "f", "name": "Mei", "de": "Mestra de armas da China", "v": {"hair": "nuca", "hair_c": 5, "outfit": "tunica", "c_top": 2, "c_det": 7, "c_belt": 6}},
+	{"id": "tadao", "sx": "m", "name": "Tadao", "de": "Velho samurai do Japão", "v": {"hair": "coque", "hair_c": 6, "beard": "bigode", "outfit": "armadura", "head": "", "sode": true}},
+	{"id": "makena", "sx": "f", "name": "Makena", "de": "Guardiã da costa leste africana", "v": {"hair": "trancinhas", "hair_c": 0, "outfit": "manto", "c_top": 10, "c_bottom": 1, "c_det": 9}},
+]
+const OUTFIT := [["kimono", "Quimono e hakama"], ["armadura", "Armadura de lâminas"], ["cota", "Cota de malha"], ["gibao", "Gibão de couro"], ["tunica", "Túnica longa"], ["manto", "Manto do deserto"]]
 const HAIR_C := ["2a2320", "3d332c", "59402e", "6e3b26", "8a6a42", "77726c", "bdb8b0"]
-const HEAD := [["", "Nada"], ["palha", "Chapéu de palha"], ["jingasa", "Jingasa laqueado"], ["elmo", "Elmo com chifres"], ["faixa", "Faixa na testa"]]
+const HEAD := [["", "Nada"], ["palha", "Chapéu de palha"], ["jingasa", "Jingasa laqueado"], ["elmo", "Elmo com chifres"], ["nasal", "Elmo de ferro"], ["turbante", "Turbante"], ["capuz", "Capuz de lã"], ["faixa", "Faixa na testa"]]
 const FACE := [["", "Nada"], ["menpo", "Máscara de ferro"], ["pano", "Lenço no rosto"], ["tapa", "Tapa-olho"]]
-const CLOTH := ["", "1d1b1a", "232a33", "2e3744", "25383a", "38402e", "4a4640", "8a8172", "b5ad9e", "6b5230", "5a3a28", "5e2a20", "3d1c17", "3a2f42"]
+const CLOTH := ["", "1d1b1a", "232a33", "2e3744", "25383a", "38402e", "4a4640", "837a6a", "a0978a", "6b5230", "5a3a28", "5e2a20", "3d1c17", "3a2f42"]
 const ARMOR := ["", "151312", "471613", "2a2f38", "2c3527", "5b4a2c", "6b665d", "3a2440"]
 const PAT := ["Liso", "Listras", "Xadrez", "Ondas", "Folha de cânhamo", "Cruzes", "Flechas", "Brasões"]
 const WRAP := ["", "161416", "5b1f1a", "233549", "2f3d2c", "6b5232", "8f887a", "3f2a46"]
@@ -26,68 +36,90 @@ const SWORDS := [
 	{"id": "sabre", "name": "Sabre de campanha", "blade": "sabre", "mesh": "sabre", "desc": "Leve e curvo, para cortes em sequência."},
 	{"id": "estoque", "name": "Estoque", "blade": "estoque", "mesh": "estoque", "desc": "Aço estrangeiro sem fio. Fura mais que corta."},
 ]
-const TAKE := {"skin": 5, "hair_c": 7, "c_top": 14, "c_bottom": 14, "c_belt": 14, "c_armor": 8, "p_top": 8, "p_bottom": 8, "wrap": 8, "metal": 4, "finish": 5, "model": 6, "length": 5, "weight": 5}
+const TAKE := {"hair_c": 7, "c_top": 14, "c_bottom": 14, "c_belt": 14, "c_armor": 8, "c_det": 14, "p_top": 8, "p_bottom": 8, "wrap": 8, "metal": 4, "finish": 5, "model": 6, "length": 5, "weight": 5}
 const KATANA := {"blade": "katana", "length": 2, "weight": 2, "guard": 0, "hilt": 2, "pommel": 0, "metal": 1, "fitting": 0, "wrap": 0, "engrave": 0, "ink": 0, "scab": 2, "weave": 0, "drawing": ""}
-static var _pelo := {}
+## aparencia guardada por versoes antigas -> a de agora
+const OLD_M := ["kenji", "kenji", "tadao", "rodrigo", "kwame"]
+const OLD_F := ["aiko", "mei", "isolda", "makena"]
+const OLD := {"curto": "espetado", "raspado": "rente", "cheio": "tras", "bagunca": "espetado", "repicado": "espetado", "jogado": "tras", "trancado": "rasteira", "alto": "coque", "bigfino": "bigode", "curta": "cheia", "grossa": "cheia"}
+static var _gente := {}
 
 
-static func pelo() -> Dictionary:
-	if _pelo.is_empty():
-		_pelo = JSON.parse_string(FileAccess.get_file_as_string("res://assets/real/pelo.json"))
-	return _pelo
+static func pessoas() -> Dictionary:
+	if _gente.is_empty():
+		_gente = JSON.parse_string(FileAccess.get_file_as_string("res://assets/real/pessoas.json"))
+	return _gente
+
+
+static func who(v: Dictionary) -> Dictionary:
+	for g: Dictionary in GENTE:
+		if g.id == v.quem:
+			return g
+	return GENTE[0]
+
+
+static func sex(v: Dictionary) -> String:
+	return who(v).sx
 
 
 static func hairs() -> Array:
-	return [["", "Careca"]] + pelo().cabelo.map(func(h: Dictionary) -> Array: return [h.id, h.nome])
+	return [["", "Careca"]] + pessoas().nomes.cabelo
 
 
 static func beards() -> Array:
-	return [["", "Sem barba"]] + pelo().barba.map(func(h: Dictionary) -> Array: return [h.id, h.nome])
+	return [["", "Sem barba"]] + pessoas().nomes.barba
 
 
-static func skins(v: Dictionary) -> Array:
-	return SKIN_F if v.sex == "f" else SKIN_M
-
-
-## Os dois lutadores de sempre.
-static func base(outfit := "kimono") -> Dictionary:
-	var v := {"sex": "m", "outfit": outfit, "skin": 0, "hair": "coque", "hair_c": 1, "beard": "", "head": "", "face": "", "sode": true, "c_top": 0, "c_bottom": 0, "c_belt": 0, "c_armor": 0, "p_top": 0, "p_bottom": 1,
+## Uma pessoa do jeito que ela chega ao jogo.
+static func base(id := "kenji") -> Dictionary:
+	var v := {"quem": "kenji", "outfit": "kimono", "hair": "", "hair_c": 0, "beard": "", "head": "", "face": "", "sode": true, "c_top": 0, "c_bottom": 0, "c_belt": 0, "c_armor": 0, "c_det": 0, "p_top": 0, "p_bottom": 0,
 		"model": 0, "length": 2, "weight": 2, "tsuba": "", "metal": 0, "wrap": 0, "finish": 0}
-	if outfit == "armadura":
-		v.merge({"skin": 2, "hair": "", "head": "elmo", "face": "menpo", "p_bottom": 0}, true)
+	v.quem = id
+	v.quem = who(v).id
+	v.merge(who(v).v, true)
 	return v
 
 
 static func fix(d: Variant) -> Dictionary:
-	var v := base()
-	if d is Dictionary:
-		if d.get("outfit", "") == "armadura":
-			v = base("armadura")
-		for k: String in v:
-			if not d.has(k):
-				continue
-			if v[k] is int and (d[k] is float or d[k] is int):
-				v[k] = int(d[k])
-			elif typeof(v[k]) == typeof(d[k]):
-				v[k] = d[k]
+	if not d is Dictionary:
+		return base()
+	d = d.duplicate()
+	if not d.has("quem") and d.has("sex"):
+		var l := OLD_F if d.sex == "f" else OLD_M
+		d.quem = l[clampi(int(d.get("skin", 0)), 0, l.size() - 1)]
+		for k in ["hair", "beard"]:
+			d[k] = OLD.get(d.get(k, ""), d.get(k, ""))
+	var v := base(str(d.get("quem", "kenji")))
+	for k: String in v:
+		if not d.has(k) or k == "quem":
+			continue
+		if v[k] is int and (d[k] is float or d[k] is int):
+			v[k] = int(d[k])
+		elif typeof(v[k]) == typeof(d[k]):
+			v[k] = d[k]
 	for k: String in TAKE:
 		v[k] = clampi(v[k], 0, TAKE[k] - 1)
-	v.skin = mini(v.skin, skins(v).size() - 1)
-	for k: Array in [["sex", SEX], ["outfit", OUTFIT], ["hair", hairs()], ["beard", beards()], ["head", HEAD], ["face", FACE], ["tsuba", TSUBA]]:
+	for k: Array in [["outfit", OUTFIT], ["hair", hairs()], ["beard", beards()], ["head", HEAD], ["face", FACE], ["tsuba", TSUBA]]:
 		if not k[1].any(func(o: Array) -> bool: return o[0] == v[k[0]]):
 			v[k[0]] = k[1][0][0]
+	if sex(v) == "f":
+		v.beard = ""
 	return v
 
 
-## Corpo e roupa num arquivo so'.
+## Qual corpo vestido abrir: a roupa e' cortada para homem e para mulher.
 static func kind(b: Dictionary) -> String:
-	if not b.has("visual"):
-		return b.get("real", "ronin")
-	return ("samurai" if b.visual.outfit == "armadura" else "ronin") + ("_f" if b.visual.sex == "f" else "")
+	var v := of(b)
+	return v.outfit + "_" + sex(v)
 
 
 static func of(b: Dictionary) -> Dictionary:
-	return b.visual if b.has("visual") else base("armadura" if b.get("real", "ronin") == "samurai" else "kimono")
+	if b.has("visual"):
+		return b.visual
+	var v := base("tadao" if b.get("real", "ronin") == "samurai" else "kenji") # cenas de teste
+	if v.quem == "tadao":
+		v.merge({"head": "elmo", "face": "menpo"}, true)
+	return v
 
 
 static func sword(v: Dictionary) -> Dictionary:
@@ -102,30 +134,39 @@ static func build(v: Dictionary) -> Dictionary:
 	return {"sword": sword(v), "style": "livre", "look": {}, "visual": v}
 
 
-## Rival sorteado: parte de uma figura pensada e varia por cima, para nunca sair uma fantasia.
-static func rival(_level: int, sd: int) -> Dictionary:
+## Rival sorteado: uma das dez pessoas com a figura dela, variando um pouco por cima para nunca sair uma fantasia.
+static func rival(_level: int, sd: int, quem := "") -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = sd
 	var pick := func(a: Array) -> Variant: return a[r.randi() % a.size()]
-	var v := base("armadura" if r.randf() < 0.45 else "kimono")
-	v.sex = "f" if r.randf() < 0.35 else "m"
-	v.skin = r.randi() % skins(v).size()
-	v.hair = pick.call(["longo", "rabo", "coque", "tranca", "trancado", "alto", "chanel"] if v.sex == "f" else ["coque", "rabo", "curto", "bagunca", "repicado", "longo", "raspado", "cheio"])
-	v.hair_c = pick.call([0, 0, 1, 1, 2, 5])
-	v.beard = pick.call(["", "", "bigode", "curta", "cheia", "grossa", "bigfino", "longa"]) if v.sex == "m" else ""
-	v.c_top = pick.call([0, 1, 2, 3, 4, 5, 6, 10, 12, 13])
-	v.c_bottom = pick.call([0, 0, 1, 2, 6, 10])
-	v.c_belt = pick.call([0, 1, 7, 9, 11])
-	if v.outfit == "armadura":
-		v.c_armor = pick.call([0, 0, 1, 3, 4, 5])
-		v.head = pick.call(["elmo", "elmo", "elmo", "jingasa", "faixa"])
-		v.face = pick.call(["menpo", "menpo", "", "pano"])
-		v.sode = r.randf() < 0.8
-	else:
-		v.head = pick.call(["palha", "palha", "", "", "jingasa", "faixa"])
-		v.face = pick.call(["", "", "", "pano", "tapa", "menpo"])
-		v.p_top = pick.call([0, 0, 0, 1, 3, 4, 5])
-		v.p_bottom = pick.call([1, 1, 0, 0])
+	var v := base(quem if quem != "" else pick.call(GENTE).id)
+	var fem := sex(v) == "f"
+	if r.randf() < 0.45:
+		v.hair = pick.call({"kenji": ["coque", "nuca", "espetado", "longo"], "tadao": ["coque", "tras", "rente"], "eirik": ["nordico", "longo", "tranca", "tras"], "rodrigo": ["espetado", "tras", "longo"], "kwame": ["rente", "rasteira", "crespo"],
+			"aiko": ["rabo", "nuca", "chanel", "longo"], "mei": ["nuca", "coque", "tranca"], "isolda": ["tranca", "longo", "rabo", "chanel"], "zahra": ["tranca", "longo", "crespo"], "makena": ["trancinhas", "rasteira", "crespo", "rente"]}[v.quem])
+	if not fem and r.randf() < 0.4:
+		v.beard = pick.call(["", "bigode", "cavanhaque", "cheia"])
+	if r.randf() < 0.6: # cores
+		v.c_top = pick.call([0, 1, 2, 3, 4, 5, 6, 10, 12, 13])
+		v.c_bottom = pick.call([0, 0, 1, 2, 6, 10])
+		v.c_belt = pick.call([0, 1, 7, 9, 11])
+		v.c_det = pick.call([0, 2, 7, 9, 10])
+	v.c_armor = pick.call([0, 0, 1, 3, 4, 5])
+	match v.outfit:
+		"armadura":
+			v.head = pick.call(["elmo", "elmo", "jingasa", ""])
+			v.face = pick.call(["menpo", "", ""])
+		"cota":
+			v.head = pick.call(["nasal", "", "", "capuz"])
+		"gibao":
+			v.head = pick.call(["", "", "capuz"])
+		"kimono":
+			v.head = pick.call(["palha", "", "", "faixa"])
+			v.face = pick.call(["", "", "", "tapa"])
+			v.p_top = pick.call([0, 0, 0, 1, 3, 4, 5])
+		_:
+			v.head = pick.call(["turbante", "", ""])
+			v.face = pick.call(["", "", "pano"])
 	v.model = pick.call([0, 0, 0, 1, 2, 3, 4, 5])
 	v.length = pick.call([1, 2, 2, 3])
 	v.weight = pick.call([1, 2, 2, 3])
