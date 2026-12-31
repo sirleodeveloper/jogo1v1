@@ -1,9 +1,9 @@
 {
- "build": 6,
- "name": "realista 0.6",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-6.pck",
- "sha256": "cf618cdb93c8c47ed7b188ee038f8927422daff581c0bdaf99825b9f04f6c8f1",
- "size": 81447668,
+ "build": 7,
+ "name": "realista 0.7",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-7.pck",
+ "sha256": "76045db25969496e3455bd728fb06c04807577f91ce0882f3c00464ace0e1016",
+ "size": 82116564,
  "min_apk": 1,
- "notes": "Pés firmes no chão: a sola acompanha o terreno e não flutua nem desliza. Luz que muda com a hora e o tempo: tarde, entardecer, nublado, manhã e meio-dia. Céu com nuvens que andam, vento em camadas e poeira no ar."
+ "notes": "Golpes refeitos: cada corte tem preparação, passo, contato e saída, com o corpo puxando a espada. As duas mãos nunca soltam o cabo. Hakama e mangas agora são tecido de verdade, com peso, vento e dobras."
 }
