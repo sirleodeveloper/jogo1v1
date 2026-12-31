@@ -1,9 +1,9 @@
 {
- "build": 17,
- "name": "realista 0.14",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-17.pck",
- "sha256": "3e38a6979a07bc9b08d73d762dd2f743e31ed801b50f93d715f6dcf5234350e1",
- "size": 101723556,
+ "build": 18,
+ "name": "realista 0.15",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-18.pck",
+ "sha256": "a66959dc13200d4f7622ce89859d4a7987f1e1b1d97347aceace717d1f609591",
+ "size": 103711124,
  "min_apk": 14,
- "notes": "Personagens refeitos para combinar com o cenário: pele real, roupa amassada e gasta, poeira do lugar, mesma luz do mapa. Guarda e vitória menos duras. Imagem mais leve no Alto."
+ "notes": "Corpos com proporção nova e 5 tipos de corpo e 3 alturas para escolher; mangas e saias mais soltas; som de passo e de vento próprio de cada lugar; jogo mais leve, principalmente na chuva; pele clara corrigida."
 }
