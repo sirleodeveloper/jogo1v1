@@ -115,3 +115,13 @@ No celular de teste (Adreno 642L, Godot 4.7.2, Vulkan) as peças com o material 
 - `real/rig.gd` `_pole`/`_swivel`: a direção do cotovelo sai da posição da mão. Braço caído, cotovelo para trás; braço à frente, para baixo; braço erguido, para a frente. Em volta da linha ombro-mão ele só abre para fora (até ~66°), o quanto o tronco pedir. Nunca para o lado avesso.
 - `_inside`: o tronco vestido é um oval por altura, na medida do corpo escolhido. Com duas mãos, quem cede é a espada: ela vai para a frente até o antebraço esquerdo ficar fora da roupa. A mão livre contorna o corpo pelo lado e pela frente.
 - Teste: `tools/dev/t.sh tools/dev/bracos.gd [parte total]` (`0 4` … `3 4` = as 18 pessoas, misturando corpos, alturas, trajes e espadas). AVESSO tem que ser zero. Restam toques de manga (DENTRO) de 1 a 4 quadros no fim do golpe baixo, pior caso 7 cm no Tadao; na defesa, uns 3 cm. Total de referência: 38.
+
+## Atos do corpo, raspão e golpe final (0.16)
+
+- **Tempo dos golpes** (`sim/duel_sim.gd` ATTACKS): preparação de 24 a 53 quadros conforme a espada (katana 27 a 38). Antes o corte de lado chegava em 17, abaixo do reflexo humano somado ao atraso do toque. `test_sim.gd` cobra que quem reage no quadro 18 consiga defender ou recuar de qualquer golpe. Na tela a espera é lenta e a lâmina dispara só nos últimos 8 a 12 quadros (`real/rig.gd` `_swing`).
+- **Raspão** (`grazes`): esquiva na hora errada, ou só a ponta alcançando quem recua. Não conta como ferida; deixa mais lento (muito por ~1,3 s, depois 9% por corte, até 3 por ponto). Na tela: risco curto, corpo que encolhe, "De raspão".
+- `real/atos.gd`: defesa por direção (em pé à frente, telhado, de lado, varrida, ponta baixa), esquiva em tempos (junta, sai, pousa, levanta), guardas de espera, vitória (fica em guarda, sacode a lâmina, relaxa). São somadas à guarda, então servem a qualquer boneco e espada.
+- `real/rig.gd` `_free`: guarda solta longe do rival e fechada perto (`gap`); atraso da lâmina (`lag`) e dos ombros (`loose`); `brace` dobra braços e joelhos ao segurar um golpe.
+- **Quedas** (`view/poses.gd` DEATH): ~2,6 s em quatro histórias; no corte de lado a espada finca no chão (`plant`) e sustenta o corpo até a mão ceder.
+- **Golpe final** (`view/duel_view.gd`): `_kill_rate` para, arrasta e devolve o tempo; câmera fecha em quem caiu (`drama`); botões somem; ambiente emudece (`audio.hush`).
+- Testes: `test_motion.gd real` mede trancos no boneco do jogo; `bracos.gd parte total atos` cobre defesas, esquivas e guarda solta (referência: 17, só toques de até 2 quadros). Fotos: `real/dev_golpes.tscn` aceita `BLOCK-over+DODGE-side+DEAD-thrust`.

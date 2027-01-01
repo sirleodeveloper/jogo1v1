@@ -51,40 +51,65 @@ func _ready() -> void:
 	add_child(cam)
 	cam.fov = 30
 	cam.current = true
-	var sheet := Image.create(W * mini(ts.size(), 6), H * ceili(ts.size() / 6.0), false, Image.FORMAT_RGB8)
-	var n := 0
-	for t in range(-50, 130):
-		if t == 0:
-			if Sim.St.has(a[2]):
-				sim.f[i].state = Sim.St[a[2]]
-				sim.f[i].t = 0
-			else:
-				sim._start_attack(i, a[2])
-		sim.step(0, 0)
-		sim.f[1 - i].state = Sim.St.IDLE
-		if o.state == Sim.St.ATTACK:
-			o.hit_done = true
-		r.position = Vector3(o.x, 0, o.lane)
-		r.rotation.y = atan2(o.aim.x, o.aim.y)
-		r.animate(o, 1.0, 1 / 60.0)
-		if pn:
-			pn.run()
-		await get_tree().process_frame
-		if t in ts:
-			var f := 1.0 - 2.0 * i
-			var c := Vector3(o.x + 0.25 * f, 1.0, o.lane)
-			cam.position = c + {"lado": Vector3(0.5 * f, 0.25, 4.6), "frente": Vector3(3.6 * f, 0.3, 2.6), "perto": Vector3(0.4 * f, 0.1, 2.9), "costas": Vector3(-3.4 * f, 0.4, 2.8)}[view]
-			cam.look_at(c)
-			RenderingServer.render_loop_enabled = true
-			await RenderingServer.frame_post_draw
-			await RenderingServer.frame_post_draw
-			var im := get_viewport().get_texture().get_image()
-			RenderingServer.render_loop_enabled = false
-			im.convert(Image.FORMAT_RGB8)
-			sheet.blit_rect(im, Rect2i(0, 0, W, H), Vector2i(n % 6 * W, n / 6 * H))
-			n += 1
-			print("t ", t, " fase ", o.phase(), " ", o.t, "/", o.wind, "+", o.act, "+", o.rec)
-			if n == ts.size():
-				break
+	var all := a[2].split("+") # varios atos numa foto so': BLOCK-over+BLOCK-side
+	var rows := ceili(ts.size() / 6.0)
+	var sheet := Image.create(W * mini(ts.size(), 6), H * rows * all.size(), false, Image.FORMAT_RGB8)
+	for q in all.size():
+		var n := 0
+		if q > 0:
+			sim.phase = Sim.Ph.FIGHT
+			o.state = Sim.St.IDLE
+			o.t = 0
+			o.x = -0.9 if i == 0 else 0.9
+			r.incoming = ""
+			r.reset()
+		var act := all[q].get_slice("-", 0) # ESTADO-detalhe: BLOCK-over, DODGE-back, DEAD-thrust, HURT-low
+		var how := all[q].get_slice("-", 1) if "-" in all[q] else ""
+		for t in range(-50, 200):
+			if t == 0:
+				if Sim.St.has(act):
+					o.state = Sim.St[act]
+					o.t = 0
+					o.dur = {"DODGE": 24, "HURT": 42, "STAGGER": 50}.get(act, 0)
+					o.death = how
+					o.hurt_by = how
+					o.dodge_dir = {"fwd": Vector2(1, 0), "side": Vector2(0, 1), "side2": Vector2(0, -1)}.get(how, Vector2(-1, 0))
+					if act == "DEAD":
+						r.impact(2.3, Vector3(0, -0.2, -1), true)
+				else:
+					sim._start_attack(i, all[q])
+			sim.step(0, 0)
+			sim.f[1 - i].state = Sim.St.IDLE
+			if o.state == Sim.St.ATTACK:
+				o.hit_done = true
+			r.position = Vector3(o.x, 0, o.lane)
+			r.rotation.y = atan2(o.aim.x, o.aim.y)
+			if act == "BLOCK" and t >= 0:
+				o.state = Sim.St.BLOCK
+				o.guard_low = how == "low"
+				r.incoming = how if how != "low" else ""
+				if t == 20:
+					r.impact(1.2, Vector3(0, 0, -1))
+					r.hold_hit(1.2)
+			r.animate(o, 1.0, 1 / 60.0)
+			if pn:
+				pn.run()
+			await get_tree().process_frame
+			if t in ts:
+				var f := 1.0 - 2.0 * i
+				var c := Vector3(o.x + 0.25 * f, 1.0, o.lane)
+				cam.position = c + {"lado": Vector3(0.5 * f, 0.25, 4.6), "frente": Vector3(3.6 * f, 0.3, 2.6), "perto": Vector3(0.4 * f, 0.1, 2.9), "costas": Vector3(-3.4 * f, 0.4, 2.8)}[view]
+				cam.look_at(c)
+				RenderingServer.render_loop_enabled = true
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw
+				var im := get_viewport().get_texture().get_image()
+				RenderingServer.render_loop_enabled = false
+				im.convert(Image.FORMAT_RGB8)
+				sheet.blit_rect(im, Rect2i(0, 0, W, H), Vector2i(n % 6 * W, (n / 6 + q * rows) * H))
+				n += 1
+				print("t ", t, " fase ", o.phase(), " ", o.t, "/", o.wind, "+", o.act, "+", o.rec)
+				if n == ts.size():
+					break
 	sheet.save_png(a[0])
 	get_tree().quit()

@@ -27,6 +27,9 @@ var cam_y := 0.0
 var stop := 0.0
 var slow := 0.0
 var shake := 0.0
+const KILL_END := 1.9
+var kill := -1.0 ## segundos desde o golpe fatal
+var drama := 0.0 ## camera fechada em quem caiu
 var cam_x := 0.0
 var cam_z := 6.6
 var focus := 0.0
@@ -73,7 +76,12 @@ func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training:
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
 	var dt := delta
-	if stop > 0.0:
+	if kill >= 0.0:
+		kill += delta
+		dt = delta * _kill_rate(kill)
+		if kill > KILL_END:
+			kill = -1.0
+	elif stop > 0.0:
 		stop -= delta
 		dt = delta * 0.03
 	elif slow > 0.0:
@@ -92,6 +100,13 @@ func _process(delta: float) -> void:
 		end_t -= delta
 		if end_t < 0.0:
 			finished.emit(sim.last_winner)
+
+
+## O golpe final: para no contato, arrasta enquanto o corpo entende, e volta aos poucos ao tempo normal.
+func _kill_rate(t: float) -> float:
+	if t < 0.13:
+		return 0.015
+	return lerpf(0.17, 1.0, smoothstep(0.75, KILL_END, t))
 
 
 func _tick() -> void:
@@ -159,7 +174,16 @@ func _camera(delta: float) -> void:
 	if over and sim.last_winner >= 0:
 		mx = lerpf(mx, sim.f[sim.last_winner].x, 0.35 * fz)
 		want_z = lerpf(want_z, 4.7, fz)
-	var k := 1.0 - exp(-6.0 * delta)
+	var fell := 1 - sim.last_winner if sim.last_winner >= 0 else 0
+	var close := over and sim.last_winner >= 0 and (kill >= 0.0 or sim.f[fell].t < 112)
+	if touch: # na hora da morte so' a cena importa
+		touch.modulate.a = move_toward(touch.modulate.a, 0.0 if over and not sim.training else 1.0, delta * 3.0)
+	drama = move_toward(drama, 1.0 if close else 0.0, delta * (4.5 if close else 0.55))
+	var dr := drama * drama * (3.0 - 2.0 * drama)
+	var hips: float = rigs[fell].hips_world().y if dr > 0.0 else 1.0
+	mx = lerpf(mx, lerpf(a.x, b.x, 0.5 + 0.30 * (1.0 if fell == 1 else -1.0)), dr)
+	want_z = lerpf(want_z, 3.75, dr)
+	var k := 1.0 - exp(-(6.0 + 5.0 * dr) * delta)
 	cam_x = lerpf(cam_x, mx, k)
 	cam_y = lerpf(cam_y, (a.lane + b.lane) * 0.5, 1.0 - exp(-3.0 * delta))
 	cam_z = lerpf(cam_z, want_z, k)
@@ -167,7 +191,9 @@ func _camera(delta: float) -> void:
 	var s := shake * shake * 0.16
 	var tm := Time.get_ticks_msec() * 0.001
 	cam.position = Vector3(cam_x + sin(tm * 71.0) * s + 0.55 * fz * (1.0 if sim.last_winner == 0 else -1.0), 1.40 + cam_z * 0.028 - 0.12 * fz + cos(tm * 83.0) * s, cam_z + cam_y * 0.35)
-	cam.look_at(Vector3(cam_x, 1.12 - 0.16 * fz, 0))
+	cam.position.y -= 0.26 * dr
+	cam.look_at(Vector3(cam_x, lerpf(1.12 - 0.16 * fz, clampf(hips * 0.50 + 0.70, 0.82, 1.16), dr), 0))
+	cam.rotate_object_local(Vector3.BACK, 0.030 * dr * (1.0 if fell == 1 else -1.0))
 
 
 func _snd(id: String, vol := 1.0, pitch := 1.0, who := -1) -> void:
@@ -230,6 +256,7 @@ func _event(e: Dictionary) -> void:
 			_snd("clang", 0.70)
 			_snd("effort", 0.18, 1.0, e.who)
 			rigs[e.who].impact(e.power, _force(e.attack))
+			rigs[e.who].hold_hit(e.power)
 			rigs[1 - e.who].rebound = 1.0
 			rigs[1 - e.who].impact(0.55, Vector3(0, 0.3, -0.7))
 			stop = 0.04 * clampf(e.power, 0.7, 1.6)
@@ -238,6 +265,7 @@ func _event(e: Dictionary) -> void:
 		"parry":
 			_steel(e.who, 1 - e.who, 8)
 			rigs[e.who].impact(0.35, _force(e.attack))
+			rigs[e.who].hold_hit(-0.5)
 			rigs[1 - e.who].impact(1.2, Vector3(0.7, 0.4, -0.6))
 			_snd("parry")
 			stop = 0.10
@@ -257,7 +285,7 @@ func _event(e: Dictionary) -> void:
 			var v: int = 1 - e.who
 			var low: bool = e.attack == "low"
 			var p := Vector3(sim.f[v].x, 0.75 if low else 1.25, sim.f[v].lane + 0.18)
-			rigs[v].impact(1.6 if e.fatal else 1.3, _force(e.attack), true)
+			rigs[v].impact(2.3 if e.fatal else 1.5, _force(e.attack), true)
 			if not sim.training:
 				rigs[v].add_wound(e.limb, e.attack, sim.f[v], e.fatal)
 				rigs[e.who].bloody(0.55 if e.fatal else 0.35)
@@ -270,31 +298,50 @@ func _event(e: Dictionary) -> void:
 				_snd("fatal")
 				_snd("death", 0.62, 1.0, v)
 				falls[v] = 1.0
-				stop = 0.16
-				slow = 0.8
-				shake = 0.6
-				_buzz(120)
+				kill = 0.0
+				shake = 0.85
+				_buzz(160)
+				if audio:
+					audio.hush(2.6)
+				rigs[e.who].impact(0.5, Vector3(0.0, 0.1, -0.6)) # o aco tambem encontra resistencia
 			else:
 				_snd("hit")
 				if not sim.training:
 					_snd("hurt", 0.70, 1.0, v)
-				stop = 0.08
-				shake = maxf(shake, 0.36)
+				stop = 0.10
+				slow = 0.22
+				shake = maxf(shake, 0.42)
 				_buzz(60)
 			var words := {"limpo": "", "contra-ataque": "Contra-ataque", "abertura": "Abertura", "guarda errada": "Guarda errada"}
 			if sim.training:
 				_float(p, "%s  %d%%" % ["Fatal" if e.fatal else "Fere", roundi(e.sev * 100)], Color("c46a5c") if e.fatal else Color("d8cfbc"))
-			elif words.get(e.why, "") != "":
+			elif words.get(e.why, "") != "" and not e.fatal:
 				_float(p, words[e.why], Color("d8cfbc"))
+		"graze":
+			var g: int = 1 - e.who
+			rigs[g].impact(0.75, _force(e.attack), true)
+			var gp := Vector3(sim.f[g].x, 0.75 if e.attack == "low" else 1.25, sim.f[g].lane + 0.18)
+			if not sim.training:
+				rigs[g].scratch(e.attack, sim.f[g])
+				rigs[e.who].bloody(0.12)
+				gp = rigs[g].wound_world()
+			var gd := float(sim.f[e.who].facing)
+			_blood(gp, 5, Vector3(gd * 0.6, 0.3, 0.6))
+			_snd("hit", 0.42, 1.28)
+			_snd("hurt", 0.38, 1.1, g)
+			stop = 0.045
+			shake = maxf(shake, 0.20)
+			_float(gp, "De raspão", Color("d8cfbc"))
+			_buzz(30, g)
 		"round_end", "match_end":
 			var me: bool = e.winner == 0
-			get_tree().create_timer(1.25).timeout.connect(func() -> void:
+			get_tree().create_timer(2.3).timeout.connect(func() -> void:
 				if is_inside_tree():
 					_say("Ponto seu" if me else "Ponto do rival", "", 1.0) if e.type == "round_end" else _say("Vitória" if me else "Derrota", "", 1.6)
 					)
 			if e.type == "match_end":
-				end_t = 3.6
-				get_tree().create_timer(1.3).timeout.connect(func() -> void: _snd("win" if me else "lose"))
+				end_t = 5.6
+				get_tree().create_timer(2.35).timeout.connect(func() -> void: _snd("win" if me else "lose"))
 
 
 ## Joelho, corpo e espada soam quando encostam no chão, junto com a animação.

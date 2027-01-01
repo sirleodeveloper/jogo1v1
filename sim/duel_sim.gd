@@ -24,6 +24,12 @@ const BODY_GAP := 1.08
 const LANE_FAR := -0.95 ## fundo e frente do chão de luta
 const LANE_NEAR := 0.60
 const WIDE := {"over": 0.40, "side": 0.95, "thrust": 0.34, "low": 0.85} ## quanto o golpe cobre para os lados
+const WIND_MIN := 21 ## nem a espada mais leve, emendada, chega antes disso
+const LATE := 0.25 ## esquiva que mal comecou: o golpe pega de raspao
+const TIP := 0.11 ## so' a ponta alcanca quem esta' recuando
+const GRAZES := 3 ## raspoes que o corpo aguenta; o seguinte ja' vale como ferida
+const GRAZE_SLOW := 0.09 ## cada raspao tira isto do passo ate' o fim do assalto
+const SORE := 80 ## quadros de dor logo depois do raspao
 const MAX_STAMINA := 100.0
 const COMBO_STAMINA := 50.0 ## abaixo disso o corpo só faz uma coisa de cada vez
 const SLOW_FROM := 85.0 ## acima disso ainda está inteiro
@@ -33,13 +39,15 @@ const SLOW_ATTACK := 1.16 ## tempo do golpe com o fôlego zerado
 const BLEED := 0.045 ## fôlego máximo perdido por quadro com ferida aberta
 const BLEED_MIN := 55.0
 const ROUND_LIMIT := 40 * 60 ## depois disso todo golpe limpo é fatal
+const ROUND_REST := 250 ## quadros da queda ate' o proximo assalto
 const WINS_NEEDED := 2
 
+## wind: quadros ate' o contato. Quem defende precisa ver, entender (uns 15 quadros) e ainda apertar o botao.
 const ATTACKS := {
-	"over": {"wind": 25, "act": 4, "rec": 26, "power": 1.38, "reach": -0.05, "cost": 25.0, "lunge": 0.42, "kind": "cut"},
-	"side": {"wind": 17, "act": 5, "rec": 20, "power": 1.0, "reach": -0.02, "cost": 18.0, "lunge": 0.30, "kind": "cut"},
-	"thrust": {"wind": 15, "act": 4, "rec": 24, "power": 0.98, "reach": 0.16, "cost": 17.0, "lunge": 0.46, "kind": "thrust"},
-	"low": {"wind": 18, "act": 5, "rec": 22, "power": 0.80, "reach": -0.02, "cost": 17.0, "lunge": 0.28, "kind": "cut"},
+	"over": {"wind": 40, "act": 4, "rec": 36, "power": 1.38, "reach": -0.05, "cost": 25.0, "lunge": 0.42, "kind": "cut"},
+	"side": {"wind": 31, "act": 5, "rec": 29, "power": 1.0, "reach": -0.02, "cost": 18.0, "lunge": 0.30, "kind": "cut"},
+	"thrust": {"wind": 29, "act": 4, "rec": 33, "power": 0.98, "reach": 0.16, "cost": 17.0, "lunge": 0.46, "kind": "thrust"},
+	"low": {"wind": 32, "act": 5, "rec": 31, "power": 0.80, "reach": -0.02, "cost": 17.0, "lunge": 0.28, "kind": "cut"},
 }
 
 
@@ -73,6 +81,8 @@ class Fighter:
 	var arm_wound := false
 	var leg_wound := false
 	var wounds := 0
+	var grazes := 0
+	var sore := 0
 	var wins := 0
 	var vel := Vector2.ZERO
 	var want := Vector2.ZERO ## velocidade pedida; o corpo chega nela em poucos quadros
@@ -90,6 +100,10 @@ class Fighter:
 		if t < wind:
 			return "wind"
 		return "act" if t < wind + act else "rec"
+
+	## Quanto o corpo cortado ainda rende: pior logo depois do raspao, e um pouco menos dali em diante.
+	func pace() -> float:
+		return (1.0 - GRAZE_SLOW * mini(grazes, GRAZES)) * (1.0 - 0.28 * float(sore) / SORE)
 
 	## 0 sem fôlego, 1 inteiro. Cai aos poucos, junto com a barra.
 	func breath() -> float:
@@ -203,7 +217,7 @@ func step(in_a: int, in_b: int) -> void:
 		Ph.ROUND_END:
 			for o in f:
 				_advance_passive(o)
-			if phase_t >= 190:
+			if phase_t >= ROUND_REST:
 				round_no += 1
 				_start_round()
 			return
@@ -270,6 +284,7 @@ func _update(i: int, now: int) -> void:
 	var o := f[i]
 	var e := f[1 - i]
 	o.t += 1
+	o.sore = maxi(0, o.sore - 1)
 	if o.block_lock > 0:
 		o.block_lock -= 1
 	_move(o, o.aim * o.push)
@@ -341,6 +356,7 @@ func _walk(o: Fighter, now: int, k: float) -> void:
 	var sp: float = 0.034 * o.stats.move * k * lerpf(SLOW_WALK, 1.0, o.breath())
 	# de frente, ritmo inteiro; de lado um pouco menos; recuando, o mais lento
 	sp *= lerpf(0.90, 1.0, maxf(0.0, d.normalized().dot(o.aim))) if d.dot(o.aim) >= 0.0 else lerpf(0.90, 0.80, -d.normalized().dot(o.aim))
+	sp *= o.pace()
 	if o.leg_wound:
 		sp *= 0.62
 	if o.exhausted:
@@ -384,16 +400,17 @@ func _start_attack(i: int, atk: String) -> void:
 	var slow := lerpf(SLOW_ATTACK, 1.0, o.breath())
 	var fresh := _spend(o, a.cost * o.stats.cost)
 	var k: float = o.stats.time * slow
+	k *= lerpf(1.0, 1.0 / o.pace(), 0.45) # cortado, o braco tambem demora
 	if o.arm_wound:
 		k *= 1.18
 	if not fresh:
 		k *= 1.22
-	var kw := k * (0.86 if chained else 1.0)
+	var kw := k * (0.88 if chained else 1.0)
 	if atk == "thrust" and o.stats.thrust_reach > 0.0:
 		kw *= 0.92
 	_enter(o, St.ATTACK)
 	o.attack = atk
-	o.wind = maxi(8, roundi(a.wind * kw))
+	o.wind = maxi(WIND_MIN, roundi(a.wind * kw))
 	o.act = a.act
 	o.rec = roundi(a.rec * k)
 	o.dur = o.wind + o.act + o.rec
@@ -430,7 +447,7 @@ func _update_attack(i: int, now: int) -> void:
 
 func _start_dodge(i: int, bits: int) -> void:
 	var o := f[i]
-	o.dodge_k = lerpf(SLOW_DODGE, 1.0, o.breath())
+	o.dodge_k = lerpf(SLOW_DODGE, 1.0, o.breath()) * o.pace()
 	var fresh := _spend(o, 19.0 * o.stats.dodge_cost)
 	# qualquer rumo: solto, recua
 	var way := stick(bits)
@@ -465,10 +482,20 @@ func evades(o: Fighter, atk: String) -> bool:
 		return false
 	var p := float(o.t) / o.dur
 	if o.dodge_dir.y != 0.0:
-		return p > 0.10 and p < 0.78 and (atk == "over" or atk == "thrust")
+		return p > LATE and p < 0.80 and (atk == "over" or atk == "thrust")
 	if o.dodge_dir.x < -0.4:
-		return p > 0.12 and p < 0.50
+		return p > LATE and p < 0.60
 	return false
+
+
+## O golpe alcanca, mas so' risca: a esquiva saiu um instante tarde (ou cedo demais), ou so' a ponta chegou em quem recuava.
+func grazes(o: Fighter, e: Fighter) -> bool:
+	if e.state == St.DODGE:
+		var p := float(e.t) / e.dur
+		if e.dodge_dir.y != 0.0:
+			return o.attack == "over" or o.attack == "thrust"
+		return e.dodge_dir.x < -0.4 and p < 0.80
+	return e.state == St.IDLE and e.vel.dot(o.aim) > 0.008 and distance() > reach_of(o, o.attack) - TIP
 
 
 func _regen(o: Fighter, now: int) -> void:
@@ -557,7 +584,7 @@ func _land(i: int) -> void:
 	if e.state == St.BLOCK and _guard_covers(e, o.attack):
 		if e.block_age <= e.stats.parry and e.stun == 0:
 			events.append({"type": "parry", "who": 1 - i, "attack": o.attack})
-			_enter(o, St.STAGGER, roundi(clampf(38.0 * lerpf(1.0, o.stats.time, 0.5), 32.0, 50.0)))
+			_enter(o, St.STAGGER, roundi(clampf(50.0 * lerpf(1.0, o.stats.time, 0.5), 42.0, 62.0)))
 			o.push = -0.03
 			e.stamina = minf(e.max_stamina, e.stamina + 14.0)
 			e.exhausted = false if e.stamina >= 32.0 else e.exhausted
@@ -570,13 +597,26 @@ func _land(i: int) -> void:
 		if e.stamina <= 0.0:
 			e.stamina = 0.0
 			e.exhausted = true
-			_enter(e, St.STAGGER, 56)
+			_enter(e, St.STAGGER, 64)
 			events.append({"type": "guard_break", "who": 1 - i, "attack": o.attack})
 		else:
 			e.stun = roundi(clampf(11.0 * o.power, 7.0, 18.0))
 			o.rec = roundi(o.rec * 1.12)
 			o.dur = o.wind + o.act + o.rec
 			events.append({"type": "block", "who": 1 - i, "attack": o.attack, "power": o.power})
+		return
+	if grazes(o, e) and not sudden and e.grazes < GRAZES:
+		events.append({"type": "graze", "who": i, "attack": o.attack})
+		e.hurt_by = o.attack
+		if training:
+			return
+		e.grazes += 1
+		e.sore = SORE
+		if e.state == St.DODGE:
+			e.dur += 8 # termina o passo, mas pousa mal
+		else:
+			_enter(e, St.HURT, 18)
+			e.push = -0.03
 		return
 	# golpe limpo
 	e.hurt_by = o.attack
@@ -620,7 +660,7 @@ func _land(i: int) -> void:
 			e.leg_wound = true
 		else:
 			e.arm_wound = true
-		_enter(e, St.HURT, 36)
+		_enter(e, St.HURT, 42)
 		e.push = -0.07
 		events.append({"type": "hit", "who": i, "attack": o.attack, "sev": sev, "fatal": false, "why": why, "limb": limb})
 

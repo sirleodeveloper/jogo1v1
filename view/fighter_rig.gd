@@ -36,6 +36,7 @@ var pose_q := Quaternion.IDENTITY
 var blade_v := Vector3.ZERO
 var off := {}
 var off_t := 0.0
+var last_dur := 0
 var last_t := 0
 var cls := "duas"
 var two_hands := false
@@ -372,6 +373,24 @@ static func ease_io(t: float) -> float:
 	return t * t * (3.0 - 2.0 * t)
 
 
+func _blocking(o: Sim.Fighter, st: Dictionary, hold: String) -> Dictionary:
+	return Poses.over(st, Poses.PARRY_LOW if o.guard_low else Poses.PARRY[hold][incoming if incoming != "low" else ""])
+
+
+func _dodging(o: Sim.Fighter, st: Dictionary, t: float) -> Dictionary:
+	var d: Dictionary = Poses.DODGE["back" if o.dodge_dir.x < 0.0 else ("fwd" if o.dodge_dir.x > 0.5 else "side")]
+	var q := clampf(t / maxf(1.0, o.dur), 0.0, 1.0)
+	var p := Poses.mix(st, Poses.over(st, d), ease_io(q / 0.22) * (1.0 - ease_io((q - 0.55) / 0.45)))
+	if o.dodge_dir.y != 0.0:
+		p.ch += Vector3(0, 0.25 * o.dodge_dir.y * o.facing * sin(PI * q), o.dodge_dir.y * o.facing * 0.26 * sin(PI * q))
+		p.hip += Vector3(0.05 * o.dodge_dir.y * o.facing * sin(PI * q), 0, 0)
+	return p
+
+
+func _winning(st: Dictionary, t: float) -> Dictionary:
+	return Poses.mix(st, Poses.over(st, Poses.VICTORY), ease_io(t / 50.0))
+
+
 ## Golpe inteiro numa linha do tempo: arma, dispara do chão para a ponta, atravessa e volta à guarda.
 func _swing(o: Sim.Fighter, st: Dictionary, t: float) -> Array:
 	var a: Array = Poses.ATK[cls][o.attack]
@@ -424,10 +443,11 @@ func animate(o: Sim.Fighter, intro: float, delta: float, frac := 0.0) -> void:
 	var st := _stance()
 	var k := "%d%s" % [o.state, o.attack if o.state == Sim.St.ATTACK else ""]
 	if o.state == Sim.St.BLOCK:
-		k += "low" if o.guard_low else incoming
-	if (o.state == Sim.St.ATTACK or o.state == Sim.St.DODGE) and o.t < last_t:
+		k += "L" if o.guard_low else incoming # "low" e' o golpe baixo que vem contra a guarda alta: outra pose
+	if (o.state == Sim.St.ATTACK or o.state == Sim.St.DODGE) and (o.t < last_t or o.dur != last_dur): # o raspao alonga a esquiva no meio
 		k += "*"
 	last_t = o.t
+	last_dur = o.dur
 	var changed := k.trim_suffix("*") != key or k.ends_with("*")
 	key = k.trim_suffix("*")
 	if changed and o.t <= 2:
@@ -445,22 +465,21 @@ func animate(o: Sim.Fighter, intro: float, delta: float, frac := 0.0) -> void:
 			target = sw[0]
 			fstep = sw[1]
 		Sim.St.BLOCK:
-			target = Poses.over(st, Poses.PARRY_LOW if o.guard_low else Poses.PARRY[hold][incoming if incoming != "low" else ""])
+			target = _blocking(o, st, hold)
 		Sim.St.STAGGER:
 			target = Poses.mix(Poses.over(st, Poses.STAGGER[hold]), st, ease_io((t / maxf(1.0, o.dur) - 0.45) / 0.55))
 		Sim.St.HURT:
 			target = Poses.mix(Poses.over(st, Poses.HURT.get(o.hurt_by, Poses.HURT.side)), st, ease_io((t / maxf(1.0, o.dur) - 0.5) / 0.5))
+			if o.dur < 30: # so' um raspao: o corpo encolhe e volta
+				target = Poses.mix(st, target, 0.45)
 		Sim.St.DODGE:
-			var d: Dictionary = Poses.DODGE["back" if o.dodge_dir.x < 0.0 else ("fwd" if o.dodge_dir.x > 0.5 else "side")]
-			var q := clampf(t / maxf(1.0, o.dur), 0.0, 1.0)
-			target = Poses.mix(st, Poses.over(st, d), ease_io(q / 0.22) * (1.0 - ease_io((q - 0.55) / 0.45)))
-			if o.dodge_dir.y != 0.0:
-				target.ch += Vector3(0, 0.25 * o.dodge_dir.y * o.facing * sin(PI * q), o.dodge_dir.y * o.facing * 0.26 * sin(PI * q))
-				target.hip += Vector3(0.05 * o.dodge_dir.y * o.facing * sin(PI * q), 0, 0)
+			target = _dodging(o, st, t)
 		Sim.St.WIN:
-			target = Poses.mix(st, Poses.over(st, Poses.VICTORY), ease_io(t / 50.0))
+			target = _winning(st, t)
 		Sim.St.DEAD:
 			target = Poses.over(st, Poses.death(o.death if Poses.DEATH.has(o.death) else "side", t))
+			if target.get("plant", 0.0) > 0.0: # a espada fincada segura o corpo: a mao fica na altura que a lamina permite
+				target.h.y = lerpf(target.h.y, clampf(float(sword.get_meta("tip")) * 0.97 - 0.04, 0.62, 1.12) / k_size, target.plant)
 			target.two = 0.0
 			fall_turn = -o.facing * float(Poses.DEATH[o.death if Poses.DEATH.has(o.death) else "side"].turn) * ease_io(t / 60.0)
 			dead = target
@@ -634,7 +653,7 @@ static func _side(o: Sim.Fighter) -> String:
 
 ## Pancada recebida. dir no espaço do personagem (para onde a força empurra).
 func impact(k: float, dir := Vector3(0, 0, -1), body := false) -> void:
-	k = clampf(k, 0.0, 1.6)
+	k = clampf(k, 0.0, 2.4)
 	jolt_h[1] += dir * 1.9 * k + Vector3(0, -0.3 * k, 0)
 	jolt_b[1] += Vector3(dir.x, dir.y + 0.4, dir.z) * 5.0 * k # a lâmina vibra
 	jolt_c[1] += Vector3(dir.z * 1.3 - dir.y * 1.0, dir.x * -1.6, dir.x * 1.0) * k * (3.0 if body else 1.0)
@@ -1164,6 +1183,20 @@ func add_wound(limb: String, attack: String, o: Sim.Fighter, fatal := false) -> 
 	if cuts.size() > 4:
 		cuts.pop_front()
 	_paint_cuts()
+
+
+## Raspao: um risco raso e curto, que nao encharca.
+func scratch(attack: String, o: Sim.Fighter) -> void:
+	add_wound("leg" if attack == "low" else ("arm" if attack == "over" else "body"), attack, o)
+	var c: Dictionary = cuts[-1]
+	c.r = 0.012
+	c.to = 0.035
+	c.l *= 0.62
+	_paint_cuts()
+
+
+func hold_hit(_k: float) -> void:
+	pass
 
 
 func _paint_cuts() -> void:

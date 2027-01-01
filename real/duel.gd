@@ -70,6 +70,8 @@ func recast(a: Dictionary, b: Dictionary) -> void:
 
 
 func _sync(dt: float, frac: float) -> void:
+	for r in rigs:
+		r.gap = sim.distance()
 	super(dt, frac)
 	if pano:
 		pano.run()
@@ -107,7 +109,7 @@ func _event(e: Dictionary) -> void:
 		var way: Vector3 = {"over": Vector3(fd * 0.55, 0.75, 0.35), "side": Vector3(fd * 0.95, 0.75, 0.35), "thrust": Vector3(fd * 0.9, 0.45, 0.25), "low": Vector3(fd * 0.9, 0.55, 0.45)}[e.attack]
 		var p: Vector3 = rigs[v].wound_world()
 		var big: bool = e.fatal
-		for i in 5 if big else 3:
+		for i in 8 if big else 3:
 			var turn := Vector3(randf_range(-0.35, 0.35), randf_range(-0.30, 0.55), randf_range(-0.45, 0.45))
 			fx.rope(p, way + turn, (34 if i < 2 else 20) if big else 20, (5.4 if big else 4.4) * randf_range(0.75, 1.1), i * 0.022)
 		_snd("sangue", 0.55 if big else 0.35)

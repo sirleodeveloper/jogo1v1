@@ -108,6 +108,8 @@ func _draw() -> void:
 			st.append("braço cortado")
 		if o.leg_wound:
 			st.append("perna cortada")
+		if o.grazes > 0 and o.wounds == 0:
+			st.append("arranhado" if o.grazes == 1 else "%d cortes leves" % o.grazes)
 		if o.exhausted:
 			st.append("sem fôlego")
 		elif not o.can_combine():

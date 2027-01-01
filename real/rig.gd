@@ -35,6 +35,7 @@ var slot := 0
 var up_of := {} ## osso solto -> pai
 var restart := true
 const Golpes = preload("res://real/golpes.gd")
+const Atos = preload("res://real/atos.gd")
 var cut := "" ## caminho escolhido para o golpe atual
 var cut_of := ""
 var last_cut := 0
@@ -408,7 +409,9 @@ func _swing(o: Sim.Fighter, st: Dictionary, t: float) -> Array:
 		cut_of = o.attack
 	last_cut = o.t
 	var heavy := 1.0 if armoured else 0.0
-	var x := t / c if t < c else 1.0 + (t - c) / maxf(1.0, float(o.dur) - c)
+	# prepara sem pressa e solta: a lamina dispara nos ultimos 8 a 12 quadros, por mais longa que seja a preparacao
+	var go := clampf(c * 0.36, 8.0, 12.0)
+	var x := (0.62 * t / (c - go) if t < c - go else 0.62 + 0.38 * (t - c + go) / go) if t < c else 1.0 + (t - c) / maxf(1.0, float(o.dur) - c)
 	var p: Dictionary
 	if t >= c and rebound > 0.0:
 		# aco parado no aco: a lamina volta pelo caminho de onde veio, e dali para a guarda
@@ -418,6 +421,83 @@ func _swing(o: Sim.Fighter, st: Dictionary, t: float) -> Array:
 	else:
 		p = Golpes.pose(cut, st, x, heavy)
 	return [p, float(p.step) * float(Poses.RHYTHM[cls].step[o.attack])]
+
+
+func _blocking(o: Sim.Fighter, st: Dictionary, _hold: String) -> Dictionary:
+	if o.guard_low:
+		return Poses.over(st, Atos.LOW)
+	return Poses.over(st, (Atos.TWO if two_hands else Atos.ONE)[incoming if incoming != "low" else ""])
+
+
+func _dodging(o: Sim.Fighter, st: Dictionary, t: float) -> Dictionary:
+	return Atos.dodge(st, o.dodge_dir, o.facing, t / maxf(1.0, o.dur))
+
+
+func _winning(st: Dictionary, t: float) -> Dictionary:
+	return Atos.after(st, two_hands, t)
+
+
+var gap := 3.0 ## distancia ate' o rival
+var brace := [Vector3.ZERO, Vector3.ZERO] ## x: pancada que os bracos e os joelhos estao engolindo
+var lag := [Vector3.ZERO, Vector3.ZERO] ## a ponta da lamina chega depois da mao
+var loose := [Vector3.ZERO, Vector3.ZERO] ## os ombros chegam depois do quadril
+var mood := [{}, 0.0, 0] ## diferenca atual, tempo que falta, qual
+var tense := 1.0
+
+
+## Segurou o golpe: cotovelos dobram, joelhos cedem, e o corpo empurra de volta.
+func hold_hit(k: float) -> void:
+	brace[1].x += 5.2 * (clampf(k, 0.4, 1.8) if k > 0.0 else k) # negativo: aparou, a lamina vai ao encontro
+
+
+## Solta o corpo: guarda que muda, lamina com peso, ombro atrasado, dor.
+func _free(o: Sim.Fighter, p: Dictionary, delta: float) -> void:
+	var idle: bool = o.state == Sim.St.IDLE and not calm
+	mood[1] -= delta
+	if mood[1] <= 0.0 or mood[0].is_empty():
+		var first: bool = mood[0].is_empty()
+		if first:
+			mood[0] = Atos.MOODS[0].duplicate()
+		mood[2] = 0 if first else (mood[2] + 1 + randi() % (Atos.MOODS.size() - 1)) % Atos.MOODS.size()
+		mood[1] = randf_range(1.6, 4.2)
+	var want: Dictionary = Atos.MOODS[mood[2]]
+	# perto do rival, ou com golpe a caminho, a guarda fecha
+	tense = lerpf(tense, 1.0 if incoming != "" or not idle else 1.0 - 0.85 * smoothstep(1.75, 2.5, gap), 1.0 - exp(-(11.0 if incoming != "" else 3.5) * delta))
+	for n in want:
+		mood[0][n] = (mood[0][n] as Vector3).lerp(want[n], 1.0 - exp(-2.6 * delta))
+	var k := alive * (1.0 - tense) * (1.0 if two_hands else 0.6) * (0.35 if o.wounds > 0 else 1.0)
+	if k > 0.002 and not calm:
+		p.merge(Atos.add(p, mood[0], k), true)
+	# a caminhada passa pelos ombros e pela espada
+	if walk > 0.0:
+		var c := gait * TAU
+		p.h += Vector3(sin(c) * 0.016, -absf(sin(c)) * 0.014 + 0.007, cos(c) * 0.012) * walk
+		p.ch += Vector3(0, sin(c) * 0.045, cos(c) * 0.022) * walk
+	# peso da lamina e dos ombros
+	var soft := 0.0 if o.state == Sim.St.ATTACK else (0.45 if o.state == Sim.St.BLOCK else 1.0)
+	if calm:
+		soft = 0.3
+	var hv: Vector3 = pose_v.get("h", Vector3.ZERO)
+	_spring(lag, (-hv * 0.085 - (lean[1] as Vector3) * 0.012).limit_length(0.30) * soft, 15.0, 0.38, delta)
+	_spring(loose, (-(pose_v.get("hr", Vector3.ZERO) as Vector3) * 0.05).limit_length(0.12) * soft, 10.0, 0.45, delta)
+	p.b = (p.b + lag[0]).normalized()
+	p.ch += loose[0]
+	# pancada na defesa
+	_spring(brace, Vector3.ZERO, 13.0, 0.62, delta)
+	var z: float = brace[0].x
+	p.h += Vector3(0, -0.10, -0.45) * z
+	p.hip += Vector3(0, -0.28, -0.20) * maxf(0.0, z)
+	p.ch += Vector3(0.35, 0, 0) * z
+	# cortado: encolhe na hora e depois luta um pouco caido para o lado do corte
+	if o.grazes > 0:
+		var side := -1.0 if _side(o) == "R" else 1.0
+		var q := 1.0 - float(o.sore) / Sim.SORE
+		var f := (ease_out(q / 0.10) * (1.0 - ease_io((q - 0.10) / 0.75))) if o.sore > 0 else 0.0
+		var g := float(mini(o.grazes, Sim.GRAZES))
+		p.ch += Vector3(0.20 * f + 0.025 * g, 0, -side * (0.12 * f + 0.018 * g))
+		p.hip += Vector3(0, -0.06 * f - 0.010 * g, 0)
+		p.h += Vector3(0, -0.08 * f - 0.016 * g, -0.06 * f)
+		p.hr += Vector3(0, 0, side * 0.05 * f)
 
 
 ## Balanco de guarda gravado de uma pessoa de verdade (CMU), somado a pose; cada lutador le um trecho diferente.
@@ -445,6 +525,7 @@ func _life(o: Sim.Fighter, p: Dictionary, r: Dictionary, tired: float, delta: fl
 	p.hr += Vector3(0, w * 0.018, -w * 0.022) * alive
 	p.ch += Vector3(0.012 + sin(breath) * 0.012, w * -0.010, w * 0.026) * alive
 	p.h += Vector3(w * 0.036, sin(breath - 0.9) * 0.009, 0) * alive
+	_free(o, p, delta)
 
 
 ## A cabeca procura o rival com o movimento gravado.
@@ -841,6 +922,10 @@ func _feet(o: Sim.Fighter, p: Dictionary, fstep: float, delta: float, live: bool
 func reset() -> void:
 	super()
 	restart = true
+	mood = [{}, 0.0, 0]
+	for q in [brace, lag, loose]:
+		q[0] = Vector3.ZERO
+		q[1] = Vector3.ZERO
 	yaw_ok = false
 
 

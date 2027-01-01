@@ -5,7 +5,9 @@ const Bot = preload("res://sim/bot.gd")
 const A = preload("res://sim/arsenal.gd")
 func _initialize(): run()
 func run():
-	var Rig = load("res://view/fighter_rig.gd"); var bad := 0
+	var args := OS.get_cmdline_user_args(); var real := args.has("real") # real: o boneco do jogo; sem isso, o boneco base
+	var Rig = load("res://real/rig.gd" if real else "res://view/fighter_rig.gd"); var bad := 0
+	if real: var Ar = load("res://real/arena.gd"); Ar._h.resize(Ar.HW * Ar.HH); Ar._h.fill(0.0)
 	for pair in [["longa", "gladio"], ["rapieira", "sabre"], ["montante", "katana"], ["cutelo", "jian"]]:
 		var sim := Sim.new(); var rigs := []; var bots := []; var bl := []
 		for i in 2:
@@ -22,7 +24,8 @@ func run():
 				var o = sim.f[i]; var r = rigs[i]
 				r.position = Vector3(o.x, 0, o.lane); r.rotation.y = atan2(o.aim.x, o.aim.y)
 				if sim.phase_t < 2 and sim.phase == Sim.Ph.INTRO: r.reset(); last[i] = {}; vel[i] = {}
-				var e = sim.f[1 - i]; r.incoming = e.attack if e.state == Sim.St.ATTACK and e.t < e.wind + e.act + 6 else ""
+				var e = sim.f[1 - i]; if real: r.gap = sim.distance()
+				r.incoming = e.attack if e.state == Sim.St.ATTACK and e.t < e.wind + e.act + 6 else ""
 				r.animate(o, 1.0, 1 / 60.0)
 				if o.state != Sim.St.DEAD and r.pos.Hips.y < lowhip[0]: lowhip = [r.pos.Hips.y, "%s %s t%d" % [Sim.St.keys()[o.state], o.attack, o.t]]
 				var now := {"quadril": r.pos.Hips, "cabeça": r.pos.Head, "mão": r.pos.hold}
@@ -31,7 +34,7 @@ func run():
 						var v: Vector3 = now[k] - last[i][k]
 						if vel[i].has(k):
 							var j: float = (v - vel[i][k]).length()
-							if j > top[k][0] and not (o.state in [Sim.St.STAGGER, Sim.St.HURT, Sim.St.WIN] and o.t < 4): # pancada é seca de propósito
+							if j > top[k][0] and o.sore < Sim.SORE - 4 and not (o.state in [Sim.St.STAGGER, Sim.St.HURT, Sim.St.WIN] and o.t < 4): # pancada é seca de propósito
 								top[k] = [j, "%s %s t%d/%d" % [Sim.St.keys()[o.state], o.attack, o.t, o.dur]]
 						vel[i][k] = v
 				last[i] = now

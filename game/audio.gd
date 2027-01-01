@@ -16,6 +16,7 @@ var cur_amb := ""
 var amb_v := 0.30
 var wind := AudioStreamPlayer.new() ## vento por cima do ambiente: sobe e desce com a rajada que se ve no capim
 var _blow := 0.0
+var _quiet := 1.0 ## o mundo emudece no golpe final
 
 
 func _ready() -> void:
@@ -87,10 +88,23 @@ func blow(v: float) -> void:
 		return
 	if not wind.playing:
 		_loop(wind, "amb_colina", 0.0)
-	wind.volume_db = linear_to_db(maxf(0.0001, Save.data.sfx * _blow))
+	wind.volume_db = linear_to_db(maxf(0.0001, Save.data.sfx * _blow * _quiet))
 	wind.pitch_scale = 0.88 + 0.26 * _blow # vento forte assobia mais agudo
 
 
 func refresh() -> void:
 	music.volume_db = linear_to_db(maxf(0.0001, Save.data.music * 0.6))
-	amb.volume_db = linear_to_db(maxf(0.0001, Save.data.sfx * amb_v))
+	amb.volume_db = linear_to_db(maxf(0.0001, Save.data.sfx * amb_v * _quiet))
+
+
+## Ambiente e vento somem por um instante e voltam devagar.
+func hush(back: float) -> void:
+	var tw := create_tween()
+	tw.tween_method(_duck, _quiet, 0.12, 0.10)
+	tw.tween_interval(0.7)
+	tw.tween_method(_duck, 0.12, 1.0, back)
+
+
+func _duck(v: float) -> void:
+	_quiet = v
+	amb.volume_db = linear_to_db(maxf(0.0001, Save.data.sfx * amb_v * v))

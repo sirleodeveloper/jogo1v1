@@ -35,18 +35,28 @@ func _initialize() -> void:
 			var r := Rig.new(); root.add_child(r)
 			var v: Dictionary = Rig.Visual.base(q.quem); v.merge(q, true)
 			r.setup(Rig.Visual.build(Rig.Visual.fix(v)))
-			for mode in ["guarda", "calmo", "BLOCK", "over", "side", "back", "thrust", "low", "DODGE", "STAGGER", "HURT", "braco", "perna", "WIN"]:
+			for mode in ["BLOCK-over", "BLOCK-side", "BLOCK-thrust", "BLOCK-low", "DODGE-back", "DODGE-side", "DODGE-fwd", "HURT-over", "HURT-low", "WIN", "solta"] if arg.size() > 2 else ["guarda", "calmo", "BLOCK", "over", "side", "back", "thrust", "low", "DODGE", "STAGGER", "HURT", "braco", "perna", "WIN"]:
 				r.calm = mode == "calmo"
 				var o := Sim.Fighter.new(); o.stats = A.stats(r.build.sword, "livre"); o.wind = 20; o.act = 4; o.rec = 26; o.dur = 50; o.facing = face
 				r.restart = true
 				if mode == "braco": o.arm_wound = true; o.wounds = 1
 				if mode == "perna": o.leg_wound = true; o.wounds = 1
 				for n in 60: r.animate(o, 1.0, 1 / 60.0)
-				if Sim.St.has(mode): o.state = Sim.St[mode]
+				r.incoming = ""
+				if "-" in mode: # 3o argumento "atos": defesas, esquivas e dores por direcao, guarda solta
+					var how: String = mode.get_slice("-", 1)
+					o.state = Sim.St[mode.get_slice("-", 0)]
+					if o.state == Sim.St.BLOCK: o.guard_low = how == "low"; r.incoming = how if how != "low" else ""
+					if o.state == Sim.St.DODGE: o.dur = 24; o.dodge_dir = {"back": Vector2(-1, 0), "side": Vector2(0, 1), "fwd": Vector2(1, 0)}[how]
+					if o.state == Sim.St.HURT: o.hurt_by = how; o.dur = 42; r.impact(1.5, Vector3(0, 0, -1), true)
+				elif Sim.St.has(mode): o.state = Sim.St[mode]
 				elif mode in ["over", "side", "back", "thrust", "low"]: o.state = Sim.St.ATTACK; o.attack = "side" if mode == "back" else mode
 				var w := {"L": [0.0, 0.0, 0.0, 0, 0], "R": [0.0, 0.0, 0.0, 0, 0]}
 				var old := {}
-				for n in 70:
+				for n in 260 if mode == "solta" else 70:
+					if mode == "solta" and n % 50 == 0: r.mood[1] = 9.0; r.mood[2] = n / 50 % 5
+					if r.incoming != "" and n == 25: r.impact(1.2, Vector3(0, 0, -1)); r.hold_hit(1.2)
+					if o.state == Sim.St.DODGE and n >= o.dur: o.state = Sim.St.IDLE
 					o.t = n
 					if mode == "back" and n == 1: r.cut = "back"
 					r.animate(o, 1.0, 1 / 60.0)

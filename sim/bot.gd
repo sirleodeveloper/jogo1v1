@@ -4,10 +4,10 @@ extends RefCounted
 const Sim = preload("res://sim/duel_sim.gd")
 
 const LEVELS := [
-	{"name": "Aprendiz", "react": 19, "jitter": 6, "defend": 0.42, "right": 0.62, "parry": 0.03, "aggr": 0.011, "punish": 0.30, "feint": 0.0, "care": 0.3},
-	{"name": "Duelista", "react": 14, "jitter": 5, "defend": 0.66, "right": 0.80, "parry": 0.12, "aggr": 0.018, "punish": 0.58, "feint": 0.05, "care": 0.6},
-	{"name": "Veterano", "react": 11, "jitter": 3, "defend": 0.78, "right": 0.88, "parry": 0.20, "aggr": 0.024, "punish": 0.80, "feint": 0.12, "care": 0.85},
-	{"name": "Mestre", "react": 7, "jitter": 2, "defend": 0.95, "right": 0.98, "parry": 0.46, "aggr": 0.034, "punish": 1.0, "feint": 0.18, "care": 1.0},
+	{"name": "Aprendiz", "react": 28, "jitter": 8, "defend": 0.42, "right": 0.62, "parry": 0.03, "aggr": 0.011, "punish": 0.30, "feint": 0.0, "care": 0.3},
+	{"name": "Duelista", "react": 22, "jitter": 6, "defend": 0.66, "right": 0.80, "parry": 0.12, "aggr": 0.018, "punish": 0.58, "feint": 0.05, "care": 0.6},
+	{"name": "Veterano", "react": 17, "jitter": 4, "defend": 0.78, "right": 0.88, "parry": 0.20, "aggr": 0.024, "punish": 0.80, "feint": 0.12, "care": 0.85},
+	{"name": "Mestre", "react": 12, "jitter": 3, "defend": 0.95, "right": 0.98, "parry": 0.46, "aggr": 0.034, "punish": 1.0, "feint": 0.18, "care": 1.0},
 ]
 
 var rng := RandomNumberGenerator.new()
@@ -194,8 +194,8 @@ func _choose_defense(sim: Sim, o: Sim.Fighter, e: Sim.Fighter) -> void:
 	var r2 := rng.randf()
 	if (o.exhausted or o.stamina < 30.0 or r2 < 0.24) and o.stamina > 12.0:
 		plan = "side" if (atk == "over" or atk == "thrust") and rng.randf() < 0.55 else "back"
-		plan_at = maxi(plan_at, e.wind - 9)
-	elif r2 > 0.93 and sim.threat(o, "thrust") > sim.distance() and e.wind - plan_at > 15:
+		plan_at = maxi(plan_at, e.wind - 11 + rng.randi_range(-1, lv.jitter + 2)) # atrasado, leva de raspao
+	elif r2 > 0.93 and sim.threat(o, "thrust") > sim.distance() and e.wind - plan_at > 28:
 		plan = "hit"
 	else:
 		plan = "low" if atk == "low" else "high"

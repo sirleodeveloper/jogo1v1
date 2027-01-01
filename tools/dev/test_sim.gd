@@ -5,6 +5,7 @@ const Bot = preload("res://sim/bot.gd")
 const A = preload("res://sim/arsenal.gd")
 const Pace = preload("res://game/pace.gd")
 var fails := 0
+var graz := 0
 
 func ok(c: bool, n: String) -> void:
 	print(("ok    " if c else "FALHA ") + n)
@@ -43,7 +44,7 @@ func _init() -> void:
 	var s := fresh()
 	var ev := play(s, tap.call(Sim.ATTACK | Sim.UP), none, 60)
 	ok(s.f[1].state == Sim.St.DEAD, "corte alto limpo mata em um golpe")
-	s = fresh(); ev = play(s, tap.call(Sim.ATTACK), none, 40)
+	s = fresh(); ev = play(s, tap.call(Sim.ATTACK), none, 60)
 	ok(s.f[1].wounds == 1 and s.f[1].arm_wound, "corte lateral medio so fere")
 	s = fresh(); ev = play(s, tap.call(Sim.ATTACK | Sim.UP), func(_i): return Sim.BLOCK, 60)
 	ok("block" in types(ev) and s.f[1].wounds == 0, "guarda alta segura corte alto")
@@ -55,8 +56,8 @@ func _init() -> void:
 	var w: int = s.f[0].wind
 	s = fresh(); ev = play(s, tap.call(Sim.ATTACK), func(i): return Sim.BLOCK if i >= w - 3 else 0, 60)
 	ok("parry" in types(ev), "bloqueio na hora certa apara")
-	s = fresh(); ev = play(s, tap.call(Sim.ATTACK | Sim.UP), func(i): return (Sim.DODGE | Sim.UP) if i > 14 and i < 18 else 0, 60)
-	ok(s.f[1].wounds == 0, "passo lateral escapa do corte alto")
+	s = fresh(); ev = play(s, tap.call(Sim.ATTACK | Sim.UP), func(i): return (Sim.DODGE | Sim.UP) if i > 22 and i < 26 else 0, 80)
+	ok(s.f[1].wounds == 0 and s.f[1].grazes == 0, "passo lateral escapa do corte alto")
 	s = fresh(); s.f[1].x = 4.0; play(s, func(_i): return Sim.pack(0, Vector2(0.5, 0.5)), none, 20)
 	var fast := Vector2(s.f[0].vel.x, s.f[0].vel.y)
 	ok(fast.x > 0.004 and fast.y > 0.004, "direcional livre anda na diagonal")
@@ -65,13 +66,13 @@ func _init() -> void:
 	s = fresh(); play(s, func(_i): return Sim.pack(0, Vector2(0, 1)), none, 200)
 	ok(s.f[0].lane <= Sim.LANE_NEAR + 0.001 and s.distance() >= Sim.BODY_GAP - 0.02, "nao sai do chao de luta nem atravessa o rival")
 	ok(absf(s.f[0].aim.y) > 0.1, "o corpo vira para o rival")
-	s = fresh(); ev = play(s, tap.call(Sim.ATTACK), func(i): return (Sim.DODGE | Sim.UP) if i > 7 and i < 11 else 0, 60)
+	s = fresh(); ev = play(s, tap.call(Sim.ATTACK), func(i): return (Sim.DODGE | Sim.UP) if i > 14 and i < 18 else 0, 70)
 	ok(s.f[1].wounds == 1, "corte lateral pega o passo lateral")
-	s = fresh(); ev = play(s, tap.call(Sim.ATTACK), tap.call(Sim.ATTACK), 40)
+	s = fresh(); ev = play(s, tap.call(Sim.ATTACK), tap.call(Sim.ATTACK), 60)
 	ok("clash" in types(ev), "golpes juntos chocam as laminas")
-	s = fresh(); play(s, func(i): return Sim.ATTACK if i % 40 < 2 else 0, func(_i): return Sim.BLOCK | Sim.RIGHT, 700)
+	s = fresh(); play(s, func(i): return Sim.ATTACK if i % 56 < 2 else 0, func(_i): return Sim.BLOCK | Sim.RIGHT, 700)
 	ok(s.f[0].stamina < 60, "atacar gasta folego")
-	s = fresh(); ev = play(s, func(i): return Sim.ATTACK if i < 2 else (Sim.BLOCK if i > 4 and i < 9 else 0), none, 40)
+	s = fresh(); ev = play(s, func(i): return Sim.ATTACK if i < 2 else (Sim.BLOCK if i > 4 and i < 9 else 0), none, 60)
 	ok("feint" in types(ev) and s.f[1].wounds == 0, "finta cancela o golpe")
 	var li := A.stats(bd("jian", "vento", 0).sword, "vento"); var he := A.stats(bd("montante", "pedra", 4).sword, "pedra")
 	ok(li.time < he.time * 0.65 and he.cut > li.cut * 1.6, "leve %.2f/%.2f x pesada %.2f/%.2f (tempo/dano)" % [li.time, li.cut, he.time, he.cut])
@@ -96,6 +97,25 @@ func _init() -> void:
 			out = out or "feint" in types(q.events)
 		return out
 	ok(fe.call(90.0) and not fe.call(40.0), "cansado, nao finta")
+	# tempo para reagir: uma pessoa ve, entende e aperta em uns 18 quadros (300 ms, ja' com o atraso da tela)
+	for who in [["gladio", 0], ["jian", 0], ["katana", 2], ["montante", 4]]:
+		for dir in [0, Sim.UP, Sim.DOWN, Sim.RIGHT]:
+			var q := fresh(bd(who[0], "livre", who[1]), bd("katana", "livre"))
+			play(q, tap.call(Sim.ATTACK | dir), none, 2)
+			var wd: int = q.f[0].wind
+			var g := [0, 0]
+			for m in 2:
+				q = fresh(bd(who[0], "livre", who[1]), bd("katana", "livre"))
+				var low := Sim.DOWN if dir == Sim.DOWN else 0
+				var act: int = (Sim.BLOCK | low) if m == 0 else (Sim.DODGE | Sim.RIGHT)
+				play(q, tap.call(Sim.ATTACK | dir), func(i): return act if (i >= 18 if m == 0 else (i >= maxi(18, wd - 11) and i < maxi(18, wd - 11) + 3)) else 0, 90)
+				g[m] = q.f[1].wounds
+			ok(g[0] == 0 and g[1] == 0, "da' tempo de defender e esquivar: %s golpe %d chega em %d quadros" % [who[0], dir, wd])
+	# raspao: a esquiva atrasada so' risca, o corpo fica mais lento, e nao conta como ferida
+	s = fresh(); play(s, tap.call(Sim.ATTACK | Sim.UP), none, 2)
+	var wo: int = s.f[0].wind
+	s = fresh(); ev = play(s, tap.call(Sim.ATTACK | Sim.UP), func(i): return (Sim.DODGE | Sim.RIGHT) if i >= wo - 3 and i < wo else 0, 90)
+	ok("graze" in types(ev) and s.f[1].wounds == 0 and s.f[1].grazes == 1 and s.f[1].pace() < 0.95, "esquiva atrasada pega de raspao e deixa lento")
 	# mesmo resultado com as mesmas entradas
 	var h := []
 	for k in 2:
@@ -129,7 +149,9 @@ func duel(a, b, la, lb, sd) -> Array:
 	var s := Sim.new(); s.setup(a, b)
 	var b0 := Bot.new(); var b1 := Bot.new(); b0.setup(la, 0, sd * 2 + 1); b1.setup(lb, 1, sd * 7 + 3)
 	var n := 0
-	while s.phase != Sim.Ph.MATCH_END and n < 60 * 240: s.step(b0.think(s), b1.think(s)); n += 1
+	while s.phase != Sim.Ph.MATCH_END and n < 60 * 240:
+		s.step(b0.think(s), b1.think(s)); n += 1
+		for e in s.events: graz += int(e.type == "graze")
 	return [s.last_winner if s.phase == Sim.Ph.MATCH_END else -1, n / 60.0, s.round_no]
 
 func levels(n: int) -> void:
@@ -137,6 +159,7 @@ func levels(n: int) -> void:
 		var w := 0; var t := 0.0; var bad := 0
 		for i in n:
 			var r := duel(bd(), bd(), p[0], p[1], i); w += int(r[0] == 0); t += r[1]; bad += int(r[0] < 0)
+		print("      raspoes por partida %.1f" % (float(graz) / n)); graz = 0
 		ok(w > n * 0.55 and bad == 0, "nivel %d vence nivel %d: %d%%, partida media %.0fs, sem fim %d" % [p[0], p[1], w * 100 / n, t / n, bad])
 
 func balance() -> void:
