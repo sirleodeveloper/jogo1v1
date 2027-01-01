@@ -3,7 +3,7 @@ extends Node
 
 const Save = preload("res://game/save.gd")
 
-const KINDS := {"clang": 6, "block": 4, "parry": 3, "whoosh_0": 3, "whoosh_1": 3, "whoosh_2": 3, "dodge": 3, "step": 4, "step_grama": 6, "step_seca": 6, "step_folhas": 6, "step_areia": 6, "step_pedra": 6, "step_neve": 6, "step_madeira": 6, "step_lama": 6, "step_agua": 6, "mato": 5, "corte": 4, "rajada": 3, "trovao": 3, "sangue": 3, "hit": 3, "fatal": 3, "carne": 4, "rasgo": 4, "osso": 3, "puxa": 3, "arranca": 3, "carnef": 4, "placa": 4, "placaf": 4, "knee": 3, "body": 3, "effort": 4, "hurt": 4, "death": 3}
+const KINDS := {"clang": 6, "block": 4, "parry": 3, "whoosh_0": 5, "whoosh_1": 5, "whoosh_2": 5, "dodge": 5, "step": 4, "step_grama": 8, "step_seca": 8, "step_folhas": 8, "step_areia": 8, "step_pedra": 8, "step_neve": 8, "step_madeira": 8, "step_lama": 8, "step_agua": 8, "mato": 5, "corte": 4, "rajada": 3, "trovao": 3, "sangue": 5, "hit": 3, "fatal": 3, "carne": 5, "rasgo": 4, "osso": 4, "puxa": 4, "arranca": 4, "carnef": 5, "placa": 4, "placaf": 4, "knee": 4, "body": 4, "effort": 4, "hurt": 4, "death": 3, "fura": 4, "roupa": 6}
 
 var bank := {} ## tudo carregado na abertura: nada lê o disco no meio da luta
 var last := {}
@@ -51,8 +51,9 @@ func play(id: String, vol := 1.0, pitch := 1.0) -> void:
 	if not bank.has(id):
 		return
 	p.stream = bank[id]
-	p.volume_db = linear_to_db(vol * Save.data.sfx)
-	p.pitch_scale = pitch * randf_range(0.95, 1.05)
+	var step := id.begins_with("step") or id.begins_with("roupa") # ninguem pisa duas vezes com a mesma forca
+	p.volume_db = linear_to_db(vol * Save.data.sfx) + (randf_range(-3.5, 1.5) if step else 0.0)
+	p.pitch_scale = pitch * (randf_range(0.90, 1.10) if step else randf_range(0.95, 1.05))
 	p.play()
 
 

@@ -3,7 +3,9 @@ const int CUTS = 6;
 uniform int cuts = 0;
 uniform vec4 cut_p[6];  // posicao em repouso, w = raio encharcado (cresce com o tempo)
 uniform vec4 cut_d[6];  // direcao do talho, w = metade do comprimento
+#ifndef RASGO
 uniform float splash = 0.0; // respingos do outro
+#endif
 vec3 wounds(vec3 c, vec3 p, vec3 b, vec3 b2) {
 	const vec3 wet = vec3(0.105, 0.010, 0.010);
 	for (int i = 0; i < cuts; i++) {

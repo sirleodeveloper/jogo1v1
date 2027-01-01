@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "version.json": {
-    "mtime": 1798767546.6170764,
-    "seen": 1798778661.3446913,
-    "ast_hash": "06cc43338f604013d361b1bf613680f4",
+    "mtime": 1798778783.2175643,
+    "seen": 1798805585.638613,
+    "ast_hash": "5f6ad7f2ed8be3d413177660a5e64dff",
     "semantic_hash": ""
   },
   "README.md": {
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "updates/version.json": {
-    "mtime": 1798767749.8441412,
-    "seen": 1798778661.3446898,
-    "ast_hash": "73ac5f482f0ae22bafb6dd7351c7a59c",
+    "mtime": 1798779025.9311817,
+    "seen": 1798805585.638612,
+    "ast_hash": "4362497c35e95863f72a4644821a4109",
     "semantic_hash": ""
   },
   "tools/dev/shots.sh": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "design/render.md": {
-    "mtime": 1798778656.4194546,
-    "seen": 1798778661.3446977,
-    "ast_hash": "3e0a1b7443210df16f7064fdbf3af71c",
+    "mtime": 1798805877.4430356,
+    "seen": 1798805959.3346462,
+    "ast_hash": "a342e65bce3d3b8a99b039fa8255a14d",
     "semantic_hash": ""
   },
   "tools/real/gaiola.py": {
@@ -317,12 +317,6 @@
     "ast_hash": "268378755011ffce68b71ab70206c7bf",
     "semantic_hash": ""
   },
-  "tools/real/sons_corte.py": {
-    "mtime": 1798776998.7461076,
-    "seen": 1798778661.3446717,
-    "ast_hash": "04b88149f0f64362009c827388b03eda",
-    "semantic_hash": ""
-  },
   "tools/real/cabeca.py": {
     "mtime": 1798733233.9394414,
     "seen": 1798735049.7367256,
@@ -401,10 +395,10 @@
     "ast_hash": "ec7ba073bc4e0d5ba458d806890bdd1e",
     "semantic_hash": ""
   },
-  "tools/real/sons_lamina.py": {
-    "mtime": 1798776998.746419,
-    "seen": 1798778661.344674,
-    "ast_hash": "4098419c2b4235258c2287c0f6109fed",
+  "tools/real/sons_luta.py": {
+    "mtime": 1798804955.1490536,
+    "seen": 1798805585.6385975,
+    "ast_hash": "8b50b7989993577717e3eca8adaa7a06",
     "semantic_hash": ""
   }
 }

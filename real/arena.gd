@@ -781,6 +781,12 @@ func _legs(i: int, r: Node3D, h: Vector3, vel: Vector3, d: float) -> void:
 			fresh += cuts.tread(p, 0.21, 0.62)
 	if h.y < 0.62: # ajoelhado ou caido: o corpo todo amassa
 		fresh += cuts.tread(h, lerpf(0.55, 0.30, clampf(h.y / 0.62, 0.0, 1.0)), 0.95)
+		if not r.dead.is_empty() and Engine.get_process_frames() % 4 == 0: # o corpo estendido abre uma cama no mato, ate' a frente dele: quem perdeu nao some no capim
+			for n: String in ["Head", "Chest", "Hips", "LoLegL", "LoLegR"]:
+				var q: Vector3 = r.bone_xf(n).origin
+				if q.y < 0.50 + height(q.x, q.z):
+					cuts.tread(q, 0.50, 1.25)
+					cuts.tread(q + Vector3(0, 0, 0.42), 0.55, 1.25)
 	if fresh > 0.6 and go > 0.5:
 		brush_(Vector3(h.x, 0, h.z), 1 + int(fresh * 0.35), Vector3(vel.x, 0, vel.z) * 0.35, 0.22)
 	_shed[i] = maxf(0.0, _shed[i] - d)

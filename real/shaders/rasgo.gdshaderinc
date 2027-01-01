@@ -39,6 +39,8 @@ float torn_lift(vec3 p) {
 			y += cut_n[i].w * 0.30 * exp(-q * q) * (1.0 - 0.5 * fray * step(0.0, -s));
 			vec3 d = p - cut_p[i].xyz;
 			y += cut_k[i].x * exp(-dot(d, d) / 0.0040);
+			float g = off / max(cut_n[i].w * 1.15, 0.001); // a carne aberta afunda: o corpo perde um pedaco do contorno
+			y -= cut_k[i].z * 0.85 * exp(-g * g) * smoothstep(1.05, 0.70, abs(x));
 		}
 	}
 	return y;
@@ -66,6 +68,16 @@ Torn torn(vec3 c, vec3 p, vec3 dp, vec3 b, vec3 b2, float weave, float px) {
 		float soak = length(vec3(d0.x, d0.y * down, d0.z) - cut_d[i].xyz * (xc * cut_d[i].w * 0.7)) + (b.r - 0.5) * 0.10 + (b2.g - 0.5) * 0.015;
 		float k = smoothstep(r, r * 0.50, soak) * 0.90;
 		c = mix(c * exp(-k * vec3(2.9, 6.5, 6.5)), wet * (0.8 + b2.r * 0.5) * dye, k * k); // pano claro passa por vermelho fundo, nunca por cor-de-rosa
+		// fios que descem da ferida, cada um no seu tempo
+		vec3 ux = cross(vec3(0.0, 1.0, 0.0), cut_n[i].xyz);
+		float u = dot(d0, ux) + (b.g - 0.5) * 0.014;
+		float wide = cut_d[i].w * (abs(dot(cut_d[i].xyz, ux)) * 0.9 + 0.1) + 0.012;
+		float lane = floor(u * 62.0);
+		float h1 = fract(sin(lane * 41.37 + cut_k[i].y * 9.1) * 9713.13);
+		float run = (0.10 + 0.95 * h1 * h1) * r * 1.9 - 0.05;
+		float fio = smoothstep(0.30 + 0.16 * h1, 0.10, abs(fract(u * 62.0) - 0.5)) * step(0.35, h1) * smoothstep(wide, wide * 0.8, abs(u)) * step(d0.y, 0.0) * smoothstep(run, run - 0.02, -d0.y) * step(0.0, dot(d0, cut_n[i].xyz) + 0.09);
+		c = mix(c, wet * (0.55 + 0.3 * dye), fio * 0.92);
+		k = max(k, fio);
 		t.wet = max(t.wet, k);
 		if (s > 0.5) { continue; }
 		// beira: fibra partida clara, depois uma sombra onde o pano dobra; vincos puxados pela lamina
@@ -99,11 +111,16 @@ Torn torn(vec3 c, vec3 p, vec3 dp, vec3 b, vec3 b2, float weave, float px) {
 			float taper = sqrt(max(0.0, 1.0 - x2 * x2 * 1.15));
 			vec3 in_c = mix(skin_c * (0.85 + 0.30 * b2.r), under_c * mix(0.70, 1.25, weave), un);
 			float fw = cut_k[i].z * taper * (0.80 + 0.45 * b2.g);
-			float blood = smoothstep(fw + 0.009 + 0.022 * b.r, fw + 0.001, off2 + (b2.b - 0.5) * 0.016);
+			float blood = smoothstep(fw * 1.9 + 0.009 + 0.030 * b.r, fw * 1.25 + 0.002, off2 + (b2.b - 0.5) * 0.016);
 			in_c = mix(in_c, vec3(0.150, 0.012, 0.010) * (0.75 + 0.6 * b2.r), blood * 0.93);
 			if (un > 0.5) { in_c = mix(in_c, under_c * 0.9, smoothstep(0.0030, 0.0008, abs(off2 - fw * 1.35)) * 0.20); }
-			vec3 flesh = mix(vec3(0.30, 0.030, 0.024), vec3(0.055, 0.005, 0.005), smoothstep(0.75, 0.15, off2 / max(fw, 0.0005)));
-			flesh = mix(flesh, vec3(0.46, 0.17, 0.11), smoothstep(0.20, 0.02, abs(off2 / max(fw, 0.0005) - 0.86)) * 0.55); // labio do corte
+			// de fora para dentro: pele aberta, gordura clara, musculo em fibras, e o fundo escuro cheio de sangue
+			float z = off2 / max(fw, 0.0005);
+			float fib = wave_(dot(q, cut_d[i].xyz) * 210.0 + b2.r * 1.6);
+			float core = smoothstep(0.62, 0.18, z + (fib - 0.5) * 0.22);
+			vec3 flesh = mix(vec3(0.27, 0.026, 0.020) * (0.55 + 0.75 * fib), vec3(0.022, 0.002, 0.002), core);
+			flesh = mix(flesh, vec3(0.34, 0.150, 0.092), smoothstep(0.17, 0.03, abs(z - 0.84)) * 0.60 * smoothstep(0.006, 0.014, cut_k[i].z));
+			flesh = mix(flesh, vec3(0.20, 0.012, 0.010), smoothstep(0.42, 0.66, b.b) * 0.6); // sangue fresco por cima
 			in_c = mix(in_c, flesh * (0.75 + 0.5 * b2.b), smoothstep(fw + px * 0.5, fw - px * 0.5 - 0.0008, off2));
 			in_c *= mix(0.22, 1.0, smoothstep(0.002, -0.010, lid));
 			c = mix(c, in_c, hole);

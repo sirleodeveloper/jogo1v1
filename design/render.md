@@ -131,6 +131,16 @@ No celular de teste (Adreno 642L, Godot 4.7.2, Vulkan) as peças com o material 
 - **Rasgo** (`real/shaders/rasgo.gdshaderinc`, até 6 cortes por corpo): a abertura é pintada com fundo falso (fibra, pano de baixo ou pele, carne), sem furar a malha. Borda desfiada, vincos em volta e pano repuxado (`torn_lift`). `cut_n` e `cut_k` saem de `real/rig.gd` `add_wound`, que assenta o corte na peça mais de fora (`_seat_cut`). Estocada tem também a saída nas costas. Mulheres e cota mostram o pano de baixo, nunca o peito. Sangue em pano claro escurece por subtração, para não virar cor-de-rosa.
 - **Pedaços** (`real/trapos.gd`): retalhos de 4 x 5 pontos com peso e mola, no mundo. Uma malha só; os pontos vão no material (`nodes`). Os materiais ficam prontos no escuro (`warm`, `pool`): criá-los no golpe custava 15 ms, agora 0,4 ms. Repousam no chão, por cima da neve (`rise`) e boiam na água (`floor_y`). Uma tira fica pendurada no corte fatal. Tudo some no assalto seguinte.
 - **Lâmina presa** (`real/presa.gd`): todo golpe final entra, trava, é puxado (`TEMPO`) e só então solta. Estocada e ombro alternam entre sair e **ficar fincada** (`turn_` em `duel.gd`); quem venceu termina de mãos vazias (`Atos.VAZIO`). Lado e coxa sempre saem. As mãos mandam no giro da lâmina e o corpo só a entorta (`VAI`). `fall()` segura a queda enquanto a lâmina prende: só desenho, a `sim/` não sabe de nada.
-- Sons: `tools/real/sons_lamina.py` (`rasgo`, `osso`, `puxa`, `arranca`).
+- Sons: ver a 0.18.
 - Fotos: `real/dev_final.tscn` (ver o topo do arquivo): `kenji tadao thrust 60,118,260 perto fica`, com `fere`, `raspa`, `vira`, `mapa=neve`, `v:outfit=cota`, `liso` (sem simular o pano, mais rápido).
 - `bracos.gd ... atos` varia de uma rodada para outra: 20 a 25 (a 0.16, medida duas vezes, deu 20 e 21).
+
+## Peso do pano, ferida funda e sons (0.18)
+
+- **Por que a 0.17 caiu no Alto:** o código do rasgo entrou no shader de TODA roupa, mesmo inteira. Medido no compilador da Adreno (600 e poucos): de 16 para 32 registradores sem MSAA, metade dos pontos por vez. Regra: acima de 16 registradores o pano custa o dobro; não pôr efeito raro no shader comum.
+- **Variantes** (`real/mats.gd` `flag`): `RASGO` só na peça que um corte alcança (`rig.gd` `tearing`), `PAT` só em roupa estampada, `SECO` em todo lugar sem chuva. Roupa lisa: 2712 instruções e 16 registradores (0.16) → 1072 e 12. A versão rasgada é preparada no escuro antes do assalto (`duel.gd` `dark`).
+- **Ferida** (`rasgo.gdshaderinc`): o corpo afunda na linha do corte, a carne aparece em camadas, o sangue escorre e encharca em volta. Na estocada, `seat_exit` mantém o furo das costas onde a lâmina de fato sai. `_bleed`: jorros cada vez mais fracos e poça que cresce.
+- **Cama no mato** (`arena.gd` `_legs`): o corpo caído achata o capim debaixo e na frente dele. Sem isso, na chuva, quem perdeu sumia.
+- **Queda de lado** (`view/poses.gd`): deita sobre o lado direito. Para deitar de lado usar z perto de 1,5 no quadril; x perto de 1,5 entorta o tronco (trava dos ângulos).
+- **Sons** (`tools/real/sons_luta.py`): cada golpe é uma soma de camadas curtas (peso grave, corte, molhado). Vento da lâmina de 0,16 a 0,40 s e ~10 dB mais baixo; passos ~10 dB mais baixos, 8 gravações por piso, com volume e tom sorteados e uma camada de roupa.
+- `dev_final.gd` precisa gravar as marcas do chão e do mato por conta própria (o lugar não anda sozinho ali); sem isso a foto sai sem sangue no chão.

@@ -1025,6 +1025,8 @@ func _arm(s: String, g: Vector3, axis: Vector3, free: float, edge := Vector3.ZER
 	var pole: Vector3 = _pole(s, g)
 	if not dead.is_empty(): # deitado, o cotovelo fica de lado e para cima, nunca dentro do chão
 		pole = pole.lerp(bones.Chest * Vector3(side, 0, 0) * Vector3(1, 0, 1) + Vector3(0, 0.12, 0), clampf(1.6 - pos.Chest.y * 1.6, 0.0, 1.0))
+		if s == "L" and dead.has("el"): # deitado de lado, o braço de cima cai para a frente
+			pole = pole.lerp(dead.el, clampf(1.8 - pos.Chest.y * 2.6, 0.0, 1.0))
 	if s == "R" or free > 0.0: # a mão nunca fica colada no ombro com o braço todo dobrado
 		var away: Vector3 = g - pos[up]
 		var least := 0.36 * k_size if s == "R" else 0.40 * k_size * free

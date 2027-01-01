@@ -54,7 +54,7 @@ func tread(p: Vector3, r: float, k: float) -> float:
 			var d := Vector2(i * 0.1 - 6.35 - p.x, j * 0.1 - 2.55 - p.z).length() / r
 			if d < 1.0:
 				var o := j * W + i
-				var v := int(255.0 * k * (1.0 - d * d) * (0.80 + 0.20 * float((o * 7919) % 7) / 6.0))
+				var v := mini(255, int(255.0 * k * (1.0 - d * d) * (0.80 + 0.20 * float((o * 7919) % 7) / 6.0)))
 				if v > trod[o]:
 					fresh += float(v - trod[o]) / 255.0
 					trod[o] = v

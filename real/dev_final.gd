@@ -78,6 +78,10 @@ func _ready() -> void:
 					r.restart = true
 			d.pano.ok = near
 		d._process(1.0 / 60.0)
+		for z in 3: # o lugar nao anda sozinho aqui: grava as marcas do chao
+			d.arena.soil.flush()
+		if d.arena.cuts: # e o capim cortado e deitado
+			d.arena.cuts.flush()
 		if a.has("diz") and t % 20 == 0:
 			print("ms ", Time.get_ticks_msec())
 		if a.has("diz") and t % 10 == 0:
@@ -97,6 +101,21 @@ func _ready() -> void:
 					_cam(d, Vector3((w.x + s.f[v].x) * 0.5 - 0.25 * f, 1.05, 2.7), Vector3((w.x + s.f[v].x) * 0.5 - 0.25 * f, 0.95, 0))
 				"baixo":
 					_cam(d, Vector3(w.x, 1.0, 2.4), Vector3(w.x, 0.45, 0))
+				"corpo": # quem caiu, inteiro
+					var q: Vector3 = d.rigs[v].global_transform * ((d.rigs[v].pos.Hips + d.rigs[v].pos.Head) * 0.5)
+					_cam(d, q + Vector3(0, 1.35, 2.3), q)
+				"lupa": # a ferida de frente, a um palmo
+					var nn: Vector3 = d.rigs[v].cut_out(d.rigs[v].cuts[-1]).normalized()
+					_cam(d, w + nn * 0.55 + Vector3(0, 0.08, 0), w)
+				"saida": # por onde a ponta saiu
+					var q: Vector3 = d.rigs[v].cut_at(d.rigs[v].cuts[0])
+					_cam(d, q + d.rigs[v].cut_out(d.rigs[v].cuts[0]).normalized() * 0.7 + Vector3(0, 0.05, 0.2), q)
+				"barriga":
+					var q: Vector3 = d.rigs[v].global_transform * d.rigs[v].pos.Hips
+					_cam(d, q + Vector3(-0.1, 0.7, 0.9), q + Vector3(0, 0.1, 0))
+				"cima":
+					var q: Vector3 = d.rigs[v].global_transform * ((d.rigs[v].pos.Hips + d.rigs[v].pos.Head) * 0.5)
+					_cam(d, q + Vector3(0, 2.7, 0.7), q)
 				"chao":
 					_cam(d, Vector3(w.x - 0.5 * f, 0.9, 1.9), Vector3(w.x - 0.3 * f, 0.05, 0.1))
 				"frente":

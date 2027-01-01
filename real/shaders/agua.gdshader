@@ -74,8 +74,8 @@ void fragment() {
 	if (mu.x > 0.0 && mu.x < 1.0 && mu.y > 0.0 && mu.y < 1.0) {
 		float b = 0.0; // o sangue se espalha e some na agua
 		for (int i = 0; i < 4; i++) b += textureLod(marks, mu + vec2(float(i & 1) - 0.5, float(i >> 1) - 0.5) * vec2(0.006, 0.02) + g * 0.05, 0.0).b * 0.25;
-		deep = mix(deep, vec3(0.055, 0.006, 0.005) * (SKY_C + SUN_C * 0.14), b * 0.9);
-		fr *= 1.0 - b * 0.35;
+		deep = mix(deep, vec3(0.055, 0.006, 0.005) * (SKY_C + SUN_C * 0.14), b * 0.95);
+		fr *= 1.0 - b * 0.60;
 	}
 	c = mix(deep, c, clamp(fr, 0.0, 1.0));
 	c = mix(c, SKY_C * 0.8 + SUN_C * 0.06, clamp(foam * 0.20, 0.0, 0.35));

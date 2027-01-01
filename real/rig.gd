@@ -39,6 +39,8 @@ const Atos = preload("res://real/atos.gd")
 const Presa = preload("res://real/presa.gd")
 var presa: Presa ## a minha lamina esta' (ou ficou) no corpo do outro
 var stuck: Presa ## a lamina do outro esta' no meu
+var _few := {}
+var _torn_n := 0
 var _pts := {} ## peca -> [pontos no molde, uv]: para achar onde o corte abre o pano
 var cut := "" ## caminho escolhido para o golpe atual
 var cut_of := ""
@@ -247,6 +249,7 @@ func dress(v: Dictionary) -> void:
 	for h in fios:
 		corpo.fit(h, skel)
 	_pts.clear()
+	_few.clear()
 	var naked := Color(Visual.skin(v))
 	for n: String in o: # o que aparece por dentro do rasgo, e como cada material se parte
 		var leather: bool = n in ["couro", "tekko", "bota", "iron"] or (n == "obi" and v.outfit in ["cota", "gibao"])
@@ -300,6 +303,7 @@ func _colors(o: Dictionary, v: Dictionary) -> void:
 		if k[1] > 0 and not (k[1] == 1 and k[0] == "hakama"):
 			var c: Color = o[k[0]].get_shader_parameter("color_a")
 			o[k[0]].set_shader_parameter("pat", int(k[1]))
+			RM.flag(o[k[0]], "PAT", int(k[1]) > 0)
 			o[k[0]].set_shader_parameter("color_p", c.lerp(Color("c9c0ae"), 0.42) if c.get_luminance() < 0.42 else c.lerp(Color("2a2622"), 0.55))
 	# pecas de cabeca que este traje nao tem de origem
 	if not o.has("iron"):
@@ -878,7 +882,19 @@ func _sleeve(s: String, delta: float) -> void:
 		var back: Vector3 = bones.Chest * Vector3(0.10 if s == "L" else -0.10, 0, -1)
 		want = want.lerp((back - a * back.dot(a)).normalized(), k)
 		flat = maxf(flat, k)
-	var to := clampf(now.signed_angle_to(want, a), -1.7, 1.7) if want.length() > 0.05 and now.length() > 0.05 else 0.0
+	var turn := 1.7
+	if not dead.is_empty(): # no chao a manga deita aberta ao lado do braco, para o lado dos pes: nem em pe', nem enterrada
+		var low := clampf(1.5 - pos["LoArm" + s].y * 2.6, 0.0, 1.0) * (1.0 - smoothstep(0.25, 0.50, absf(a.y)))
+		var flank := a.cross(Vector3.UP)
+		flank *= signf(flank.dot(pos.Hips - pos.Chest) + 0.001)
+		if flank.length() > 0.05:
+			want = want.normalized().lerp(flank.normalized() + Vector3(0, -0.15, 0), low)
+			flat = maxf(flat, low)
+		if s == "L" and dead.has("el"): # deitado de lado: cai na frente da barriga
+			var front := Vector3(0.8, -0.35, 0.5)
+			want = want.lerp((front - a * front.dot(a)).normalized(), clampf(1.8 - pos.Chest.y * 2.6, 0.0, 1.0))
+		turn = 3.1
+	var to := clampf(now.signed_angle_to(want, a), -turn, turn) if want.length() > 0.05 and now.length() > 0.05 else 0.0
 	hang[s] = to * flat if restart else lerpf(hang[s], to, (1.0 - exp(-14.0 * delta)) * flat)
 	var n := "Slv" + s
 	bones[n] = Basis(a, hang[s]) * lo
@@ -1032,8 +1048,17 @@ func add_wound(limb: String, attack: String, o: Sim.Fighter, fatal := false) -> 
 		c.w *= 0.55
 	elif c.on in ["couro", "obi"]:
 		c.w *= 0.70
+	c.f *= 1.35
 	if fatal:
 		c.r += 0.02
+		c.to += 0.03
+		c.l *= 1.08
+		c.w *= 1.40
+		c.f *= 1.40
+		if attack == "thrust" and not cuts.is_empty(): # as costas, por onde a ponta saiu, abrem mais que a frente
+			cuts[-1].f *= 2.2
+			cuts[-1].w *= 1.7
+			cuts[-1].to += 0.03
 	cuts.append(c)
 	while cuts.size() > 6:
 		cuts.pop_front()
@@ -1096,10 +1121,42 @@ func cloth_points() -> void:
 			p.append(v[i])
 			w.append(u[i])
 		_pts[k] = [p, w]
+	for k: String in parts: # poucos pontos por peca: so' para saber se algum corte chega nela
+		var v: PackedVector3Array = parts[k].mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var few := PackedVector3Array()
+		for i in range(0, v.size(), maxi(1, v.size() / 90)):
+			few.append(v[i])
+		_few[k] = few
+
+
+## Liga o material rasgado nas pecas que algum corte alcanca; all = todas, para o aparelho preparar o shader no escuro.
+func tearing(all := false) -> void:
+	var on := {}
+	for k: String in parts:
+		var m: ShaderMaterial = parts[k].material_override
+		if m == null or on.get(m, false):
+			continue
+		on[m] = all and parts[k].visible
+		if all or not parts[k].visible or not _few.has(k):
+			continue
+		for c: Dictionary in cuts:
+			var far: float = c.l + c.to * 2.6 + 0.14
+			for q: Vector3 in _few[k]:
+				if q.distance_squared_to(c.p) < far * far:
+					on[m] = true
+					break
+			if on[m]:
+				break
+	for m: ShaderMaterial in on:
+		RM.flag(m, "RASGO", on[m])
+	_torn_n = cuts.size()
 
 
 func _paint_cuts() -> void:
 	super()
+	if cuts.size() != _torn_n:
+		cloth_points()
+		tearing()
 	var n := []
 	var k := []
 	for i in 6:
@@ -1125,6 +1182,21 @@ func ground_at(w: Vector3) -> float:
 
 func cut_at(c: Dictionary) -> Vector3:
 	return global_transform * (pos[c.bone] + bones[c.bone] * (corpo.place(c.p, c.bone) - rest[c.bone]))
+
+
+## A ferida das costas fica onde a lamina de fato sai, tambem quando o corpo se dobra em volta dela.
+func seat_exit(blade: Transform3D) -> void:
+	if cuts.size() < 2:
+		return
+	var c: Dictionary = cuts[-2]
+	var xf := bone_xf(c.bone).affine_inverse() * blade
+	var ax := xf.basis.y.normalized()
+	if absf(ax.z) < 0.3:
+		return
+	var q: Vector3 = bone_xf(c.bone).affine_inverse() * cut_at(c)
+	var d := xf.origin + ax * ((q.z - xf.origin.z) / ax.z) - q
+	c.p += Vector3(clampf(d.x, -0.08, 0.08), clampf(d.y, -0.08, 0.08), 0.0)
+	_paint_cuts()
 
 
 func cut_out(c: Dictionary) -> Vector3:

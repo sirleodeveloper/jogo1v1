@@ -66,6 +66,8 @@ func _ready() -> void:
 		cfg.merge({"by": {}, "v": 7}, true)
 	if int(cfg.v) < 8: # janela e bordas ficaram mais leves: mede de novo, senao a nitidez baixa da 0.13 ficaria guardada
 		cfg.merge({"by": {}, "v": 8}, true)
+	if int(cfg.v) < 9: # a roupa da 0.17 pesava o dobro e derrubou a nitidez guardada: mede de novo
+		cfg.merge({"level": 2, "by": {}, "v": 9}, true) # e o regulador pode ter descido o nivel sozinho
 	cfg.merge(force, true)
 	cfg.level = clampi(int(cfg.level), 0, Quality.LEVELS.size() - 1)
 	cfg.bot = clampi(int(cfg.bot), 0, Bot.LEVELS.size() - 1)

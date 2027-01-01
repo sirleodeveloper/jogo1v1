@@ -10,7 +10,14 @@ uniform vec3 skin_b : source_color = vec3(0.5); // cor escolhida
 #include "res://shaders/wounds.gdshaderinc"
 #include "res://real/shaders/corpo.gdshaderinc"
 
-void vertex() { v_leaf = body_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz); }
+void vertex() {
+	for (int i = 0; i < cuts; i++) { // a pele afunda junto com a ferida, senao fura o pano que desceu
+		vec3 d = vec3(UV2, COLOR.b - 0.5) - cut_p[i].xyz;
+		d -= cut_d[i].xyz * clamp(dot(d, cut_d[i].xyz), -cut_d[i].w, cut_d[i].w);
+		VERTEX -= NORMAL * min(0.030, cut_d[i].w * 0.24) * exp(-dot(d, d) / 0.0030);
+	}
+	v_leaf = body_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
+}
 
 void fragment() {
 	vec3 p = vec3(UV2, COLOR.b - 0.5);
@@ -34,6 +41,7 @@ void fragment() {
 	ROUGHNESS = mix(mix(0.62, 0.28, wet), 0.16, eye);
 	SPECULAR = 0.36;
 	EMISSION = ALBEDO * body_ambient(NORMAL, INV_VIEW_MATRIX, COLOR.r);
+#ifndef SECO
 	if (WETNESS > 0.01) { // rosto molhado: brilho largo, fios de agua e gotas
 		vec3 soak = soaking(brush, p * 1.6, 0.4, 1.0);
 		ROUGHNESS = mix(ROUGHNESS, 0.30, soak.x * 0.8);
@@ -41,6 +49,8 @@ void fragment() {
 		ALBEDO *= 1.0 - 0.12 * soak.x;
 		EMISSION += film(NORMAL, VIEW, INV_VIEW_MATRIX, ROUGHNESS, soak.x * (0.9 + 1.8 * soak.y + 1.4 * soak.z), COLOR.r);
 	}
+#endif
+
 }
 
 void light() {

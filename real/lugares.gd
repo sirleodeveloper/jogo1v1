@@ -74,6 +74,10 @@ static func now() -> Dictionary:
 	return MENU if id == "inicio" else ALL[id]
 
 
+static func wet() -> bool:
+	return now().has("wet")
+
+
 static func names() -> Array:
 	return ORDER.map(func(k: String) -> String: return ALL[k].name)
 

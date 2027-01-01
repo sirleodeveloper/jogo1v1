@@ -63,9 +63,12 @@ void vertex() {
 	// pisada, a planta deita cada uma para um lado e so' aos poucos se levanta
 	float an = own * 6.2832;
 	float lay = max(ct.g * (shrub ? 0.55 : 1.0), mk.x * 0.5);
-	d = mix(d, d * 0.35 + vec2(cos(an), sin(an) * 0.6 + 0.15) * 1.05, lay);
+	d = mix(d, d * 0.35 + vec2(cos(an), sin(an) * 0.6 + 0.15) * (1.05 + 0.75 * smoothstep(0.70, 0.95, ct.g)), lay);
 #endif
 	w += lean(d, up, size);
+#ifdef NEAR
+	w.y = mix(w.y, at.y + (w.y - at.y) * 0.22, smoothstep(0.55, 0.90, ct.g)); // cama do corpo
+#endif
 	VERTEX = w; // world_vertex_coords: sem inverter matriz por ponto
 	v_up = up;
 	v_high = up * size - 0.07;

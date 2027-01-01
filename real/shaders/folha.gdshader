@@ -39,7 +39,7 @@ void vertex() {
 		ct = textureLod(cuts, cut_uv(root.xz), 0.0).rg;
 	}
 	float low = clamp(m.r * 0.6 + m.g * 0.7 + ct.g * 0.85, 0.0, 1.0); // pisada
-	bh *= 1.0 - 0.62 * low;
+	bh *= 1.0 - 0.62 * low - 0.28 * smoothstep(0.55, 0.90, ct.g); // debaixo e na frente de um corpo fica quase no chao
 	bh = min(bh, ct.r * 2.0 + step(0.99, ct.r));
 	vec2 d = vec2(cos(a), sin(a)) * mix(0.16, 0.72, COLOR.b) * (1.0 + low * 1.1);
 	vec2 mv = breeze(brush, at.xz, 1.75, own + COLOR.a * 0.35, up * 0.9) * open_air(at.y);

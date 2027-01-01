@@ -10,6 +10,7 @@ const Trapos = preload("res://real/trapos.gd")
 const Presa = preload("res://real/presa.gd")
 var trapos := Trapos.new()
 var choice := -1 ## testes: 1 a lamina fica, 0 sai
+var dark := 0 ## quadros em que a roupa rasgada e' desenhada com a tela escura, so' para o shader ficar pronto
 var turn_ := randi() % 2 ## as duas formas se revezam, para nenhuma virar regra
 
 
@@ -52,6 +53,10 @@ func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training:
 			if k != "iron" and not m in seen:
 				seen.append(m)
 	trapos.warm(seen)
+	if not training:
+		dark = 3
+		for r in rigs:
+			r.tearing(true)
 	trapos.rise = arena.lift * 1.02
 	trapos.floor_y = float(arena.me.water) if arena.me.has("water") else -9.0
 
@@ -86,12 +91,19 @@ func recast(a: Dictionary, b: Dictionary) -> void:
 
 
 func _sync(dt: float, frac: float) -> void:
+	if dark > 0:
+		dark -= 1
+		if dark == 0:
+			for r in rigs:
+				r.tearing()
 	for r in rigs:
 		r.gap = sim.distance()
 	super(dt, frac)
 	for i in 2:
 		if rigs[i].presa:
 			rigs[i].seat_blade()
+			if rigs[i].presa.kind == "thrust" and rigs[i].presa.held():
+				rigs[1 - i].seat_exit(rigs[i].sword.global_transform)
 			_pry(i, rigs[i].presa)
 	trapos.step(dt)
 	if pano:
@@ -114,6 +126,7 @@ func _dust(p: Vector3, n: int) -> void:
 ## A lamina corta o ar: folhas perto se levantam no rumo do golpe.
 func _event(e: Dictionary) -> void:
 	if e.type == "hit":
+		how = e.attack
 		plate = rigs[1 - e.who].armoured
 	super(e)
 	if e.type == "round":
@@ -153,6 +166,7 @@ func _open(e: Dictionary) -> void:
 			stay = turn_ == 1 if choice < 0 else choice == 1
 		rigs[e.who].presa = Presa.new(rigs[e.who], rigs[v], e.attack, stay, cut)
 		rigs[v].stuck = rigs[e.who].presa
+		rigs[e.who].bloody(0.30) # o que atravessa o corpo volta vermelho de ponta a ponta
 	var w: Dictionary = rigs[v].torn_at()
 	if w.is_empty():
 		return
@@ -203,10 +217,12 @@ func _pry(i: int, h: Presa) -> void:
 					for q: Dictionary in rigs[v].cuts.slice(-2):
 						q.k = 0.010
 						q.v = 0.55
-						q.w = 0.013
+						q.w = 0.018
+						q.f = 0.0105
 				else:
 					c.l *= 1.25
 					c.w *= 1.15
+					c.f *= 1.25
 				rigs[v]._paint_cuts()
 				rigs[i].bloody(0.3)
 				shake = maxf(shake, 0.5)
@@ -214,6 +230,36 @@ func _pry(i: int, h: Presa) -> void:
 			"larga":
 				_snd("tired", 0.7, 1.0, i)
 	h.news.clear()
+
+
+## Golpe final: jorra no compasso do coracao, cada vez mais fraco; no chao, a poca cresce devagar debaixo do corpo.
+func _bleed(dt: float) -> void:
+	super(dt)
+	for i in 2:
+		var o := sim.f[i]
+		if o.state != Sim.St.DEAD or sim.training:
+			pulse[i] = 0.35
+			spread[i] = 0.0
+			continue
+		pulse[i] -= dt
+		var p: Vector3 = rigs[i].wound_world()
+		if pulse[i] <= 0.0 and o.t < 210:
+			pulse[i] = 0.46 + o.t * 0.0012
+			var k := clampf(1.0 - o.t / 230.0, 0.0, 1.0)
+			var held: bool = rigs[i].stuck != null and rigs[i].stuck.held()
+			var n: Vector3 = rigs[i].cut_out(rigs[i].cuts[-1])
+			for j in 2:
+				fx.rope(p, n * 0.8 + Vector3(randf_range(-0.25, 0.25), 0.25 * k - 0.2, randf_range(-0.1, 0.3)), int(lerpf(7, 18, k)), lerpf(0.5, 1.9, k) * (0.45 if held else 1.0), j * 0.03)
+		if p.y < 0.45 and spread[i] < 1.0:
+			var was: float = spread[i]
+			spread[i] = minf(1.0, spread[i] + dt / 2.8)
+			if int(spread[i] * 14.0) != int(was * 14.0):
+				var q: float = 0.12 + 0.46 * sqrt(spread[i])
+				soil_blood(p + Vector3(0.05, 0, 0.10), q)
+
+
+func soil_blood(p: Vector3, r: float) -> void:
+	arena.soil.stamp(p, 0.9, r, r * 0.66, 0.0, 0.0, 0.97, 0.0, 0.07)
 
 
 ## Poucas gotas grossas alem dos fios: o resto da forma vem de rope().
@@ -227,6 +273,9 @@ func _sparks(p: Vector3, n: int, dir: Vector3) -> void:
 	fx.burst(Fx.K.SPARK, p, n, dir + Vector3(0, 0.6, 0), 1.0, 2.4, 0.0048, 0.85, Color("ffd090"))
 
 
+var pulse := [0.35, 0.35]
+var spread := [0.0, 0.0] ## quanto a poca ja' se abriu
+var how := "" ## o golpe que acabou de acertar
 var plate := false ## quem apanhou veste armadura
 
 ## A pisada soa conforme o chao; o golpe, conforme o que a lamina encontra: tinido so' de aco contra aco.
@@ -234,13 +283,18 @@ func _snd(id: String, vol := 1.0, pitch := 1.0, who := -1) -> void:
 	match id:
 		"step":
 			id = arena.foley
-			vol *= 1.7 # o chao de cada lugar precisa ser ouvido por cima do vento
+			vol *= 0.85 # o passo fica atras da luta: da' o lugar, nao chama atencao
+			super("roupa", vol * 1.1, pitch, who)
 		"dodge": # o pe' empurra o chao com forca
-			super(arena.foley, vol * 0.8, pitch * 1.05, who)
+			super(arena.foley, vol * 0.55, pitch * 1.05, who)
 		"body": # corpo que cai no capim, na areia, na agua
-			super(arena.foley, vol * 1.0, pitch * 0.72, who)
+			super(arena.foley, vol * 0.9, pitch * 0.72, who)
 		"hit":
 			id = "placa" if plate else "carne"
+			if how == "thrust" and vol > 0.9:
+				super("fura", vol * 0.55, pitch * 1.1, who)
 		"fatal":
-			id = "placaf" if plate else "carnef"
+			id = "placaf" if plate else ("fura" if how == "thrust" else "carnef")
+			if plate and how == "thrust":
+				super("fura", vol * 0.7, pitch, who)
 	super(id, vol, pitch, who)

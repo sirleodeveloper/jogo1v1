@@ -95,7 +95,7 @@ func _free(c: Dictionary) -> void:
 
 
 func _new_mat(m: ShaderMaterial) -> ShaderMaterial:
-	var o := RM.make("cloth", {}, ["SHINE", "TRAPO"] if "#define SHINE" in m.shader.code else ["TRAPO"])
+	var o := RM.make("cloth", {}, ["SHINE", "TRAPO", "RASGO", "PAT"] if "#define SHINE" in m.shader.code else ["TRAPO", "RASGO", "PAT"])
 	for u: Dictionary in m.shader.get_shader_uniform_list():
 		var v: Variant = m.get_shader_parameter(u.name)
 		if v != null and not String(u.name).begins_with("pano") and not String(u.name) in ["slim", "splash", "hem_h", "neck", "tuck", "cut_n", "cut_k"]:

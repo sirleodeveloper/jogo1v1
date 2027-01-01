@@ -27,7 +27,13 @@ uniform sampler2D dobra : repeat_enable, filter_linear_mipmap_anisotropic; // pa
 uniform float slim = 0.0; // metros que a manga perde em volta do ombro e do braco
 uniform float fold = 1.0; // quanto o pano amassa
 uniform float fold_s = 1.7; // voltas do desenho por metro
+// RASGO = peca cortada. A roupa inteira nao leva esse codigo: no Adreno so' a presenca dele ja' dobrava os registradores
+// e cortava pela metade quantos pontos a placa calcula de uma vez (medido com o compilador do Mesa, ver design/render.md).
+uniform float splash = 0.0; // respingos do outro
+#ifdef RASGO
+varying float v_near; // abaixo de zero = perto de algum corte
 #include "res://real/shaders/rasgo.gdshaderinc"
+#endif
 #include "res://real/shaders/corpo.gdshaderinc"
 varying float v_fz;
 float hem_(float d, float w, float a) { return 1.0 - smoothstep(w - a, w + a, abs(d)); }
@@ -136,12 +142,19 @@ void vertex() {
 		v_press = o.w * CUSTOM0.z;
 	}
 #endif
+#if defined(TRAPO) && defined(RASGO)
+	v_near = -1.0;
+#endif
 #ifndef TRAPO
 	VERTEX += NORMAL * smoothstep(tuck, tuck + 0.08, UV2.y) * 0.035; // a calca tem a normal para dentro
 	float arm = abs(UV2.x);
 	VERTEX -= NORMAL * slim * smoothstep(0.135, 0.215, arm) * (1.0 - smoothstep(0.29, 0.40, arm)) * step(0.9, UV2.y);
 	VERTEX.y -= smoothstep(neck, neck + 0.022, UV2.y) * 0.016;
-	if (cuts > 0) { VERTEX += NORMAL * torn_lift(vec3(UV2, COLOR.b - 0.5)); }
+#ifdef RASGO
+	v_near = 1.0;
+	for (int i = 0; i < cuts; i++) { v_near = min(v_near, distance(vec3(UV2, COLOR.b - 0.5), cut_p[i].xyz) - (cut_d[i].w + cut_p[i].w * 2.6 + 0.09)); }
+	if (v_near < 0.0) { VERTEX += NORMAL * torn_lift(vec3(UV2, COLOR.b - 0.5)); }
+#endif
 #endif
 	v_leaf = body_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }
@@ -177,7 +190,9 @@ void fragment() {
 	} else {
 		c *= mix(0.72, 1.28, m.r);
 	}
+#ifdef PAT
 	if (pat > 0) { c = mix(c, color_p * mix(0.72, 1.28, m.r), motif(UV, pat) * (0.62 + 0.30 * b2.b)); }
+#endif
 	if (stripe > 0.0) {
 		float s = fract(UV.x * 34.0);
 		c = mix(c, c * 0.62, stripe * smoothstep(0.10, 0.14, abs(s - 0.5)) * smoothstep(0.24, 0.20, abs(s - 0.5)));
@@ -199,6 +214,7 @@ void fragment() {
 	mt *= 1.0 - po;
 	// chuva: a trama cheia de agua engole a luz (escurece e satura) e a pelicula por cima devolve o ceu nas dobras
 	vec3 soak = vec3(0.0);
+#ifndef SECO
 	if (WETNESS > 0.01) {
 		soak = soaking(brush, p, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, v_leaf.y);
 		float hard = max(metal, step(0.45, spec)); // laca e ferro nao bebem: a agua corre por cima
@@ -209,9 +225,12 @@ void fragment() {
 		r = mix(r, 0.16, max(soak.y, soak.z) * mix(0.55, 1.0, hard));
 		sp = mix(sp, 0.5, soak.x);
 	}
+#endif
+
 	float wet = 0.0;
 	float hole = 0.0;
-	if (cuts > 0) {
+#ifdef RASGO
+	if (v_near < 0.0) {
 		// a vista entra no pano: acha quanto se anda no molde para cada metro para dentro do corpo
 		vec3 vx = dFdx(VERTEX); vec3 vy = dFdy(VERTEX);
 		vec3 px = dFdx(p); vec3 py = dFdy(p);
@@ -233,6 +252,7 @@ void fragment() {
 		vec3 gr = sign(dt) * (dFdx(t.h) * R1 + dFdy(t.h) * R2);
 		NORMAL = normalize(mix(normalize(max(abs(dt), 1e-9) * NORMAL - gr), NORMAL, hole));
 	}
+#endif
 	if (splash > 0.0) { // manchas poucas e largas, no peito e nos bracos
 		vec3 sm = texture(brush, p.xy * 0.9 + p.zz * 0.7 + 0.21, 1.5).rgb;
 		float zone = smoothstep(0.75, 1.10, p.y) * smoothstep(-0.10, 0.10, p.z);
@@ -241,7 +261,7 @@ void fragment() {
 		wet = max(wet, q);
 	}
 	mt *= 1.0 - hole;
-	r = mix(r, 0.62, hole);
+	r = mix(r, mix(0.62, 0.20, wet), hole);
 	sp = mix(sp, 0.35, hole);
 	fz *= 1.0 - hole;
 	ALBEDO = c * mix(0.72, 1.0, COLOR.r);
@@ -258,6 +278,7 @@ void fragment() {
 	// felpa: o contorno do pano pega a luz do ceu
 	float rim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	EMISSION = amb * (ALBEDO + (ALBEDO * 0.7 + 0.010) * v_fz * rim * rim) * (1.0 - METALLIC);
+#ifndef SECO
 	if (soak.x > 0.01) {
 #ifdef LITE
 		EMISSION += real_hor.rgb * (0.05 + 0.30 * rim * rim * rim) * soak.x * ao;
@@ -266,6 +287,8 @@ void fragment() {
 		EMISSION += film(fn, VIEW, INV_VIEW_MATRIX, clamp(r * 0.75, 0.1, 0.6), soak.x * (1.5 + 2.6 * soak.y + 1.6 * soak.z), ao);
 #endif
 	}
+#endif
+
 #ifdef SHINE
 	vec3 f0 = mix(vec3(0.08 * SPECULAR), ALBEDO, METALLIC);
 	EMISSION += body_mirror(NORMAL, VIEW, INV_VIEW_MATRIX, ROUGHNESS, f0, ao);
