@@ -125,3 +125,12 @@ No celular de teste (Adreno 642L, Godot 4.7.2, Vulkan) as peças com o material 
 - **Quedas** (`view/poses.gd` DEATH): ~2,6 s em quatro histórias; no corte de lado a espada finca no chão (`plant`) e sustenta o corpo até a mão ceder.
 - **Golpe final** (`view/duel_view.gd`): `_kill_rate` para, arrasta e devolve o tempo; câmera fecha em quem caiu (`drama`); botões somem; ambiente emudece (`audio.hush`).
 - Testes: `test_motion.gd real` mede trancos no boneco do jogo; `bracos.gd parte total atos` cobre defesas, esquivas e guarda solta (referência: 17, só toques de até 2 quadros). Fotos: `real/dev_golpes.tscn` aceita `BLOCK-over+DODGE-side+DEAD-thrust`.
+
+## Roupa rasgada e lâmina presa (0.17)
+
+- **Rasgo** (`real/shaders/rasgo.gdshaderinc`, até 6 cortes por corpo): a abertura é pintada com fundo falso (fibra, pano de baixo ou pele, carne), sem furar a malha. Borda desfiada, vincos em volta e pano repuxado (`torn_lift`). `cut_n` e `cut_k` saem de `real/rig.gd` `add_wound`, que assenta o corte na peça mais de fora (`_seat_cut`). Estocada tem também a saída nas costas. Mulheres e cota mostram o pano de baixo, nunca o peito. Sangue em pano claro escurece por subtração, para não virar cor-de-rosa.
+- **Pedaços** (`real/trapos.gd`): retalhos de 4 x 5 pontos com peso e mola, no mundo. Uma malha só; os pontos vão no material (`nodes`). Os materiais ficam prontos no escuro (`warm`, `pool`): criá-los no golpe custava 15 ms, agora 0,4 ms. Repousam no chão, por cima da neve (`rise`) e boiam na água (`floor_y`). Uma tira fica pendurada no corte fatal. Tudo some no assalto seguinte.
+- **Lâmina presa** (`real/presa.gd`): todo golpe final entra, trava, é puxado (`TEMPO`) e só então solta. Estocada e ombro alternam entre sair e **ficar fincada** (`turn_` em `duel.gd`); quem venceu termina de mãos vazias (`Atos.VAZIO`). Lado e coxa sempre saem. As mãos mandam no giro da lâmina e o corpo só a entorta (`VAI`). `fall()` segura a queda enquanto a lâmina prende: só desenho, a `sim/` não sabe de nada.
+- Sons: `tools/real/sons_lamina.py` (`rasgo`, `osso`, `puxa`, `arranca`).
+- Fotos: `real/dev_final.tscn` (ver o topo do arquivo): `kenji tadao thrust 60,118,260 perto fica`, com `fere`, `raspa`, `vira`, `mapa=neve`, `v:outfit=cota`, `liso` (sem simular o pano, mais rápido).
+- `bracos.gd ... atos` varia de uma rodada para outra: 20 a 25 (a 0.16, medida duas vezes, deu 20 e 21).

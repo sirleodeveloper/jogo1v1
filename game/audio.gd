@@ -3,7 +3,7 @@ extends Node
 
 const Save = preload("res://game/save.gd")
 
-const KINDS := {"clang": 6, "block": 4, "parry": 3, "whoosh_0": 3, "whoosh_1": 3, "whoosh_2": 3, "dodge": 3, "step": 4, "step_grama": 6, "step_seca": 6, "step_folhas": 6, "step_areia": 6, "step_pedra": 6, "step_neve": 6, "step_madeira": 6, "step_lama": 6, "step_agua": 6, "mato": 5, "corte": 4, "rajada": 3, "trovao": 3, "sangue": 3, "hit": 3, "fatal": 3, "carne": 4, "carnef": 4, "placa": 4, "placaf": 4, "knee": 3, "body": 3, "effort": 4, "hurt": 4, "death": 3}
+const KINDS := {"clang": 6, "block": 4, "parry": 3, "whoosh_0": 3, "whoosh_1": 3, "whoosh_2": 3, "dodge": 3, "step": 4, "step_grama": 6, "step_seca": 6, "step_folhas": 6, "step_areia": 6, "step_pedra": 6, "step_neve": 6, "step_madeira": 6, "step_lama": 6, "step_agua": 6, "mato": 5, "corte": 4, "rajada": 3, "trovao": 3, "sangue": 3, "hit": 3, "fatal": 3, "carne": 4, "rasgo": 4, "osso": 3, "puxa": 3, "arranca": 3, "carnef": 4, "placa": 4, "placaf": 4, "knee": 3, "body": 3, "effort": 4, "hurt": 4, "death": 3}
 
 var bank := {} ## tudo carregado na abertura: nada lê o disco no meio da luta
 var last := {}

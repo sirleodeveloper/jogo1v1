@@ -36,6 +36,10 @@ var up_of := {} ## osso solto -> pai
 var restart := true
 const Golpes = preload("res://real/golpes.gd")
 const Atos = preload("res://real/atos.gd")
+const Presa = preload("res://real/presa.gd")
+var presa: Presa ## a minha lamina esta' (ou ficou) no corpo do outro
+var stuck: Presa ## a lamina do outro esta' no meu
+var _pts := {} ## peca -> [pontos no molde, uv]: para achar onde o corte abre o pano
 var cut := "" ## caminho escolhido para o golpe atual
 var cut_of := ""
 var last_cut := 0
@@ -242,6 +246,14 @@ func dress(v: Dictionary) -> void:
 		corpo.fit(parts[n], skel, HOOD if n == "kosode_capuz" else Transform3D.IDENTITY)
 	for h in fios:
 		corpo.fit(h, skel)
+	_pts.clear()
+	var naked := Color(Visual.skin(v))
+	for n: String in o: # o que aparece por dentro do rasgo, e como cada material se parte
+		var leather: bool = n in ["couro", "tekko", "bota", "iron"] or (n == "obi" and v.outfit in ["cota", "gibao"])
+		o[n].set_shader_parameter("skin_c", naked)
+		o[n].set_shader_parameter("under_c", Color("7d7361") if v.outfit != "cota" else Color("5a5040"))
+		o[n].set_shader_parameter("fray", 0.0 if leather else (0.35 if n == "malha" else 1.0))
+		o[n].set_shader_parameter("raw", 1.5 if leather else (0.25 if n == "malha" else 1.0))
 	if sword:
 		sword.queue_free()
 	build.sword = Visual.sword(v) if build.has("visual") else build.sword
@@ -541,7 +553,7 @@ func _solve(p: Dictionary, live: bool, delta: float) -> void:
 
 ## Duas maos no cabo o tempo todo: se o braco esquerdo nao alcanca, a espada inteira se aproxima dele.
 func _arm(s: String, g: Vector3, axis: Vector3, free: float, edge := Vector3.ZERO) -> void:
-	if s == "R" and float(pose.get("two", 0.0)) > 0.5 and dead.is_empty():
+	if s == "R" and float(pose.get("two", 0.0)) > 0.5 and dead.is_empty() and free <= 0.0:
 		var off := axis * float(sword.get_meta("off_hand"))
 		var k: float = smoothstep(0.5, 1.0, float(pose.two))
 		var most: float = ((rest.LoArmL - rest.UpArmL).length() + (rest.HandL - rest.LoArmL).length()) * REACH
@@ -565,7 +577,7 @@ func _arm(s: String, g: Vector3, axis: Vector3, free: float, edge := Vector3.ZER
 	var e: Dictionary = dedo[s]
 	if free > 0.0 or not dead.is_empty():
 		e.novo = true
-		e.want = 1.0 - smoothstep(0.0, 0.25, free) if s == "L" else float(sword_drop < 0.0)
+		e.want = 1.0 - smoothstep(0.0, 0.25, free) if s == "L" or dead.is_empty() else float(sword_drop < 0.0)
 		if dead.is_empty():
 			# indo e vindo do cabo, a mao contorna o corpo pelo lado e pela frente, nunca pelas costas
 			var away: Vector3 = bones.Chest * Vector3(0.80 if s == "L" else -0.80, 0.0, 0.60)
@@ -922,6 +934,9 @@ func _feet(o: Sim.Fighter, p: Dictionary, fstep: float, delta: float, live: bool
 func reset() -> void:
 	super()
 	restart = true
+	presa = null
+	stuck = null
+	loose_r = 0.0
 	mood = [{}, 0.0, 0]
 	for q in [brace, lag, loose]:
 		q[0] = Vector3.ZERO
@@ -981,19 +996,207 @@ func _cloth(delta: float, _live: bool) -> void:
 	restart = false
 
 
-## O corte e' pintado no molde da roupa; o respingo sai do corpo com as medidas dele.
+## Onde o golpe abre a roupa, no molde. fundo: o pano por baixo (acolchoado da cota, camisa das mulheres).
 func add_wound(limb: String, attack: String, o: Sim.Fighter, fatal := false) -> void:
-	var mine := rest
-	rest = corpo.old
-	super(limb, attack, o, fatal)
-	rest = mine
+	var m: Dictionary = corpo.old
+	var s := _side(o)
+	var x := -1.0 if s == "R" else 1.0
+	var c := {}
+	if limb == "arm":
+		var a: Vector3 = m["UpArm" + s]
+		var b: Vector3 = m["LoArm" + s]
+		c = {"p": a.lerp(b, 0.52) + Vector3(x * 0.03, 0.03, 0.045), "q": a.lerp(b, 0.52), "d": Vector3(x * 0.25, -0.75, 0.6), "l": 0.085, "w": 0.027, "f": 0.0060, "r": 0.03, "to": 0.110, "bone": "UpArm" + s}
+	elif limb == "leg":
+		var a: Vector3 = (m["UpLeg" + s] as Vector3).lerp(m["LoLeg" + s], 0.62)
+		c = {"p": a + Vector3(x * 0.050, 0, 0.060), "q": a, "d": Vector3(x * 0.6, 0.35, -0.7), "l": 0.095, "w": 0.029, "f": 0.0065, "r": 0.03, "to": 0.150, "bone": "UpLeg" + s}
+	else:
+		var y: float = lerpf(m.Spine.y, m.Neck.y, 0.36)
+		match attack:
+			"over": # entra entre o pescoco e o ombro e desce para o peito
+				var a: Vector3 = (m.Neck as Vector3).lerp(m["UpArm" + s], 0.56)
+				c = {"p": a + Vector3(0, 0.005, 0.055), "n": Vector3(x * 0.22, 0.72, 0.62), "d": Vector3(-x * 0.10, -0.62, 0.74), "l": 0.105, "w": 0.027, "f": 0.0105, "r": 0.05, "to": 0.145, "bone": "Chest"}
+			"thrust":
+				var p := Vector3(x * 0.035, y + 0.03, 0.125)
+				cuts.append({"p": Vector3(p.x, p.y + 0.01, -0.13), "n": Vector3(0, 0, -1), "d": Vector3(0.45, 0.9, 0), "l": 0.034, "w": 0.0075, "f": 0.0045, "k": 0.020, "v": 1.0, "r": 0.02, "to": 0.12, "bone": "Chest"})
+				c = {"p": p, "n": Vector3(x * 0.15, 0, 1), "d": Vector3(0.45, 0.9, 0), "l": 0.036, "w": 0.0080, "f": 0.0050, "k": -0.014, "v": 1.0, "r": 0.03, "to": 0.13, "bone": "Chest"}
+			"low":
+				var a: Vector3 = (m["UpLeg" + s] as Vector3).lerp(m["LoLeg" + s], 0.55)
+				c = {"p": a + Vector3(x * 0.05, 0, 0.065), "q": a, "d": Vector3(x * 0.9, 0.2, -0.3), "l": 0.120, "w": 0.035, "f": 0.0105, "r": 0.05, "to": 0.155, "bone": "UpLeg" + s}
+			_:
+				c = {"p": Vector3(x * 0.095, y + 0.03, 0.090), "q": Vector3(0, y + 0.03, -0.02), "d": Vector3(x * 0.9, 0.12, -0.45), "l": 0.160, "w": 0.037, "f": 0.0105, "r": 0.05, "to": 0.155, "bone": "Chest"}
+	_seat_cut(c)
+	c.y = randf()
+	if c.bone == "Chest" and (armoured or Visual.sex(visual) == "f"):
+		c.y += 10.0
+	if c.on in ["malha", "iron"]: # aneis e ferro abrem menos
+		c.w *= 0.55
+	elif c.on in ["couro", "obi"]:
+		c.w *= 0.70
+	if fatal:
+		c.r += 0.02
+	cuts.append(c)
+	while cuts.size() > 6:
+		cuts.pop_front()
+	_paint_cuts()
+
+
+## Raspao: so' a roupa e a pele de cima se abrem, e quase nao encharca.
+func scratch(attack: String, o: Sim.Fighter) -> void:
+	add_wound("leg" if attack == "low" else ("arm" if attack == "over" else "body"), "side" if attack == "thrust" else attack, o)
+	var c: Dictionary = cuts[-1]
+	c.r = 0.010
+	c.to = 0.030
+	c.l *= 0.55
+	c.w *= 0.45
+	c.f = 0.0022
+	_paint_cuts()
+
+
+## Encosta o corte no pano que esta' por fora naquele ponto.
+func _seat_cut(c: Dictionary) -> void:
+	if not c.has("n"):
+		c.n = c.p - c.q
+	var d: Vector3 = (c.d as Vector3).normalized()
+	c.n = ((c.n as Vector3) - d * d.dot(c.n)).normalized()
+	c.d = d
+	c.on = ""
+	c.uv = Vector2.ZERO
+	cloth_points()
+	var best := -1.0
+	var P: Vector3 = c.p
+	var n: Vector3 = c.n
+	for k: String in _pts:
+		var v: PackedVector3Array = _pts[k][0]
+		for i in v.size():
+			var q := v[i] - P
+			if absf(q.y) > 0.06 or absf(q.x) > 0.09:
+				continue
+			var h := q.dot(n)
+			if h > best and h < 0.065 and (q - n * h).length_squared() < 0.00050:
+				best = h
+				c.on = k
+				c.uv = _pts[k][1][i]
+	if best > -0.06:
+		c.p = P + n * best
+
+
+## Le as pecas de roupa uma vez, antes da luta: na hora do corte nao se pede nada 'a placa de video.
+func cloth_points() -> void:
+	if not _pts.is_empty():
+		return
+	for k in ["kosode", "malha", "couro", "iron", "hakama", "obi", "juban", "collar"]:
+		if not parts.has(k) or not parts[k].visible:
+			continue
+		var a: Array = parts[k].mesh.surface_get_arrays(0)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var u: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		var p := PackedVector3Array()
+		var w := PackedVector2Array()
+		for i in range(0, v.size(), 2):
+			p.append(v[i])
+			w.append(u[i])
+		_pts[k] = [p, w]
+
+
+func _paint_cuts() -> void:
+	super()
+	var n := []
+	var k := []
+	for i in 6:
+		if i < cuts.size():
+			var c: Dictionary = cuts[i]
+			n.append(Vector4(c.n.x, c.n.y, c.n.z, c.w))
+			k.append(Vector4(c.get("k", 0.0), c.get("y", 0.0), c.f, c.get("v", 0.0)))
+		else:
+			n.append(Vector4(0, 0, 1, 0))
+			k.append(Vector4.ZERO)
+	for m: ShaderMaterial in skins:
+		m.set_shader_parameter("cut_n", n)
+		m.set_shader_parameter("cut_k", k)
+
+
+func bone_xf(n: String) -> Transform3D:
+	return global_transform * Transform3D(bones[n], pos[n])
+
+
+func ground_at(w: Vector3) -> float:
+	return Arena.height(w.x, w.z)
+
+
+func cut_at(c: Dictionary) -> Vector3:
+	return global_transform * (pos[c.bone] + bones[c.bone] * (corpo.place(c.p, c.bone) - rest[c.bone]))
+
+
+func cut_out(c: Dictionary) -> Vector3:
+	return global_transform.basis * (bones[c.bone] * (c.n as Vector3))
 
 
 func wound_world() -> Vector3:
-	if cuts.is_empty():
-		return global_position
+	return global_position if cuts.is_empty() else cut_at(cuts[-1])
+
+
+## O pano aberto pelo ultimo corte, no mundo, para trapos.gd.
+func torn_at() -> Dictionary:
 	var c: Dictionary = cuts[-1]
-	return global_transform * (pos[c.bone] + bones[c.bone] * (corpo.place(c.p, c.bone) - rest[c.bone]))
+	if c.on == "" or c.on == "iron":
+		return {}
+	var b: Basis = global_transform.basis * (bones[c.bone] as Basis)
+	return {"m": parts[c.on].material_override, "uv": c.uv, "p": c.p, "at": cut_at(c), "n": b * (c.n as Vector3), "d": b * (c.d as Vector3), "across": (c.n as Vector3).cross(c.d), "l": c.l, "w": c.w, "r": c.r, "rig": self, "bone": c.bone,
+		"hard": 0.85 if c.on == "couro" else (0.5 if c.on in ["malha", "obi"] else 0.08)}
+
+
+func fall_at(t: float) -> float:
+	if stuck == null:
+		return t
+	t = stuck.fall(t)
+	return minf(t, 116.0) if stuck.stays and stuck.kind == "over" else t # fica de joelhos, curvado sobre a espada
+
+
+## Com ferro atravessado o tronco nao dobra: ele se curva so' em volta da lamina, e as maos vao ate' ela.
+func _speared(p: Dictionary, t: float) -> void:
+	if stuck == null:
+		return
+	var k := 1.0 - smoothstep(34.0, 62.0, t)
+	if stuck.kind in ["thrust", "over"]:
+		p.ch = Vector3(p.ch.x * lerpf(1.0, 0.42 if stuck.kind == "thrust" else 0.60, k), p.ch.y, p.ch.z)
+	elif stuck.kind == "side":
+		p.ch.y *= lerpf(1.0, 0.45, k)
+
+
+## Quem cravou a lamina: [pose, passo, nome, pressa]
+func _after_hit(st: Dictionary, delta: float) -> Array:
+	if presa == null:
+		return []
+	presa.step(delta)
+	if presa.held():
+		var p := presa.body(st)
+		var xf := global_transform.affine_inverse() * presa.world()
+		p.h = xf.origin / Vector3(1, k_size, k_size)
+		p.b = xf.basis.y
+		p.e = xf.basis.x
+		# o quadril fica onde os bracos alcancam o cabo: perto ao cravar, esticados ao puxar
+		p.hip.z = clampf(p.h.z - lerpf(0.47, 0.66, presa.strain()), -0.24, 0.40)
+		return [p, float(Poses.RHYTHM[cls].step[presa.kind]), "presa", 26.0]
+	var t: float = presa.t - presa.gone
+	var k: float = float(Poses.RHYTHM[cls].step[presa.kind]) * (1.0 - smoothstep(10.0, 40.0, t))
+	if presa.stays:
+		loose_r = move_toward(loose_r, 1.0, delta * 7.0)
+		presa.droop = lerpf(presa.droop, 0.10, 1.0 - exp(-3.0 * delta))
+		return [Atos.empty(st, t), k, "larga", 11.0]
+	return [Atos.freed(st, two_hands, t), k, "livre", 13.0]
+
+
+## Depois que os dois corpos se mexeram: a espada volta para a ferida, sem folga.
+func seat_blade() -> void:
+	if presa == null or not (presa.held() or presa.stays):
+		return
+	var xf := presa.world()
+	if presa.held():
+		var hand := sword.global_position
+		xf.origin = xf.origin.lerp(hand, smoothstep(0.05, 0.12, hand.distance_to(xf.origin))) # alem do alcance, vale a mao
+	sword.global_transform = xf
+	tip_world = xf * Vector3(0, sword.get_meta("tip"), 0)
+	base_world = xf * Vector3(0, sword.get_meta("base"), 0)
 
 
 func _self_shade() -> void:

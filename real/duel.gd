@@ -6,6 +6,11 @@ const RealArena = preload("res://real/arena.gd")
 const RealFx = preload("res://real/fx.gd")
 const Pano = preload("res://real/pano.gd")
 var pano: Pano
+const Trapos = preload("res://real/trapos.gd")
+const Presa = preload("res://real/presa.gd")
+var trapos := Trapos.new()
+var choice := -1 ## testes: 1 a lamina fica, 0 sai
+var turn_ := randi() % 2 ## as duas formas se revezam, para nenhuma virar regra
 
 
 func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training: bool, sd: int) -> void:
@@ -26,6 +31,7 @@ func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training:
 	fx.cuts = arena.cuts
 	arena.fx = fx
 	add_child(fx)
+	add_child(trapos)
 	arena.sound = _snd
 	for i in 3:
 		notes.append(_note())
@@ -38,6 +44,16 @@ func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training:
 		was[i] = Vector3(sim.f[i].x, 0, sim.f[i].lane)
 	_sync(0.0, 0.0)
 	arena.twins(rigs)
+	var seen := []
+	for r in rigs:
+		r.cloth_points()
+		for k: String in r._pts:
+			var m: Material = r.parts[k].material_override
+			if k != "iron" and not m in seen:
+				seen.append(m)
+	trapos.warm(seen)
+	trapos.rise = arena.lift * 1.02
+	trapos.floor_y = float(arena.me.water) if arena.me.has("water") else -9.0
 
 
 func _cast(a: Dictionary, b: Dictionary) -> void:
@@ -73,6 +89,11 @@ func _sync(dt: float, frac: float) -> void:
 	for r in rigs:
 		r.gap = sim.distance()
 	super(dt, frac)
+	for i in 2:
+		if rigs[i].presa:
+			rigs[i].seat_blade()
+			_pry(i, rigs[i].presa)
+	trapos.step(dt)
 	if pano:
 		pano.run()
 
@@ -95,6 +116,10 @@ func _event(e: Dictionary) -> void:
 	if e.type == "hit":
 		plate = rigs[1 - e.who].armoured
 	super(e)
+	if e.type == "round":
+		trapos.clear()
+	if e.type in ["hit", "graze"] and not sim.training:
+		_open(e)
 	if e.type == "round": # comeca ja' virado para o rival: se o corpo girasse depois, a perna sairia de dentro da hakama
 		for i in 2:
 			rigs[i].rotation.y = atan2(sim.f[i].aim.x, sim.f[i].aim.y)
@@ -109,16 +134,91 @@ func _event(e: Dictionary) -> void:
 		var way: Vector3 = {"over": Vector3(fd * 0.55, 0.75, 0.35), "side": Vector3(fd * 0.95, 0.75, 0.35), "thrust": Vector3(fd * 0.9, 0.45, 0.25), "low": Vector3(fd * 0.9, 0.55, 0.45)}[e.attack]
 		var p: Vector3 = rigs[v].wound_world()
 		var big: bool = e.fatal
-		for i in 8 if big else 3:
+		for i in 4 if big else 3: # preso na lamina, o corpo sangra pouco: o jorro vem quando ela sai
 			var turn := Vector3(randf_range(-0.35, 0.35), randf_range(-0.30, 0.55), randf_range(-0.45, 0.45))
 			fx.rope(p, way + turn, (34 if i < 2 else 20) if big else 20, (5.4 if big else 4.4) * randf_range(0.75, 1.1), i * 0.022)
 		_snd("sangue", 0.55 if big else 0.35)
 		fx.burst(RealFx.MIST_, p, 7 if big else 4, way, 0.6, 2.2, 0.050, 0.45, Color(0.22, 0.02, 0.02, 0.55))
 
 
+## O corte abre a roupa: pedacos voam no rumo da lamina e uma tira fica pendurada. No golpe final, a lamina fica presa.
+func _open(e: Dictionary) -> void:
+	var v: int = 1 - e.who
+	var big: bool = e.type == "hit" and e.fatal
+	if big:
+		var cut: Dictionary = rigs[v].cuts[-1]
+		var stay: bool = e.attack in ["thrust", "over"]
+		if stay:
+			turn_ = 1 - turn_
+			stay = turn_ == 1 if choice < 0 else choice == 1
+		rigs[e.who].presa = Presa.new(rigs[e.who], rigs[v], e.attack, stay, cut)
+		rigs[v].stuck = rigs[e.who].presa
+	var w: Dictionary = rigs[v].torn_at()
+	if w.is_empty():
+		return
+	var fd := float(sim.f[e.who].facing)
+	var way: Vector3 = {"over": Vector3(fd * 0.3, -0.3, 0.7), "side": Vector3(fd * 0.6, 0.35, 0.8), "thrust": Vector3(-fd * 0.5, 0.2, 0.5), "low": Vector3(fd * 0.5, 0.4, 0.8)}[e.attack]
+	if e.type == "graze":
+		trapos.tear(w, way, 1, 0.024, 0.0)
+	elif e.attack == "thrust":
+		trapos.tear(w, way, 1, 0.014, 0.0)
+	elif big:
+		trapos.tear(w, way, 5, 0.034, 0.12)
+	else:
+		trapos.tear(w, way, 3, 0.027, 0.09)
+	_snd("rasgo", 0.8 if big else 0.55)
+	fx.burst(RealFx.CHAFF, w.at, 9 if big else 5, way + w.n, 0.9, 1.3, 0.006, 1.2, Color(w.m.get_shader_parameter("color_a")).lightened(0.15)) # fiapos
+
+
+## A forca para arrancar a lamina, batida por batida.
+func _pry(i: int, h: Presa) -> void:
+	var v := 1 - i
+	for n: String in h.news:
+		match n:
+			"entra":
+				_snd("osso", 0.9)
+				shake = maxf(shake, 0.30)
+			"puxa":
+				_snd("puxa", 0.75)
+				_snd("effort", 0.42, 0.94, i)
+				rigs[v].impact(1.0, Vector3(0, 0.1, 1.0), true) # o corpo vem junto
+				fx.rope(rigs[v].wound_world(), Vector3(-sim.f[v].facing * -0.3, 0.1, 0.6), 12, 1.6, 0.0)
+				shake = maxf(shake, 0.22)
+				_buzz(18, i)
+			"forca":
+				_snd("effort", 0.62, 0.88, i)
+				_snd("puxa", 0.9, 0.9)
+				rigs[v].impact(1.3, Vector3(0, 0.1, 1.0), true)
+				_buzz(25, i)
+			"livre":
+				_snd("arranca", 1.0)
+				_snd("sangue", 0.6)
+				var p: Vector3 = rigs[v].wound_world()
+				var back := Vector3(-float(sim.f[i].facing), 0.35, 0.35)
+				for j in 7:
+					fx.rope(p, back + Vector3(randf_range(-0.3, 0.3), randf_range(-0.2, 0.6), randf_range(-0.3, 0.5)), 30 if j < 2 else 18, 4.2 * randf_range(0.6, 1.1), j * 0.02)
+				rigs[v].impact(1.6, Vector3(0, 0, 1.0), true)
+				var c: Dictionary = rigs[v].cuts[-1]
+				if h.kind == "thrust": # o pano que entrou com a lamina volta para fora com ela
+					for q: Dictionary in rigs[v].cuts.slice(-2):
+						q.k = 0.010
+						q.v = 0.55
+						q.w = 0.013
+				else:
+					c.l *= 1.25
+					c.w *= 1.15
+				rigs[v]._paint_cuts()
+				rigs[i].bloody(0.3)
+				shake = maxf(shake, 0.5)
+				_buzz(70, i)
+			"larga":
+				_snd("tired", 0.7, 1.0, i)
+	h.news.clear()
+
+
 ## Poucas gotas grossas alem dos fios: o resto da forma vem de rope().
 func _blood(p: Vector3, n: int, dir: Vector3) -> void:
-	fx.burst(Fx.K.BLOOD, p, n / 2, dir + Vector3(0, 0.3, 0), 0.55, 2.6, 0.016, 1.4, Color("5a080a"))
+	fx.burst(Fx.K.BLOOD, p, n * 2 / 3, dir + Vector3(0, 0.3, 0), 0.55, 2.6, 0.011, 1.4, Color("5a080a"))
 
 
 ## Lascas de aco: muitas, finas, espalhadas, e algumas que demoram a apagar.

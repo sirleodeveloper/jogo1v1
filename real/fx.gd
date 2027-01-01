@@ -64,6 +64,7 @@ func burst(k: int, p: Vector3, n: int, dir: Vector3, spread: float, speed: float
 
 ## Fio de sangue: gotas em fila com quase a mesma velocidade. A ponta sai depressa e o rabo devagar, entao ele estica ate' se partir.
 func rope(p: Vector3, dir: Vector3, n: int, speed: float, wait := 0.0) -> void:
+	n = n * 8 / 5
 	ropes.append([p, dir.normalized(), n, -wait, speed, Vector3(randf_range(-1, 1), randf_range(-0.4, 0.8), randf_range(-1, 1)) * 0.35, n])
 
 
@@ -103,13 +104,13 @@ func step(d: float) -> void:
 	for q: Array in ropes.duplicate():
 		q[3] += d
 		while q[3] > 0.0 and q[2] > 0:
-			q[3] -= 0.006
+			q[3] -= 0.004
 			q[2] -= 1
 			var u: float = float(q[2]) / q[6] # 1 = ponta, 0 = rabo
 			var w: Vector3 = (q[1] + q[5] * (1.0 - u) + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.05).normalized()
 			var c := Color("5c080a").lerp(Color("2e0307"), randf())
 			c.a = 0.96
-			_one(K.BLOOD, q[0] + w * randf_range(0.0, 0.03), w * q[4] * (0.30 + 0.70 * u) * randf_range(0.94, 1.06), lerpf(0.0075, 0.0200, randf() * randf()) * (0.7 + 0.5 * u), 1.6, c)
+			_one(K.BLOOD, q[0] + w * randf_range(0.0, 0.03), w * q[4] * (0.30 + 0.70 * u) * randf_range(0.94, 1.06), lerpf(0.0036, 0.0125, randf() * randf()) * (0.7 + 0.5 * u), 1.6, c)
 		if q[2] <= 0:
 			ropes.erase(q)
 	if top <= 0:
@@ -135,7 +136,7 @@ func step(d: float) -> void:
 		at[i] += v * d
 		if at[i].y < 0.0 and k != K.DUST:
 			if k == K.BLOOD:
-				spat(at[i], v, clampf(size[i] * randf_range(1.2, 2.6), 0.012, 0.11))
+				spat(at[i], v, clampf(size[i] * randf_range(1.8, 4.2), 0.010, 0.11))
 			elif k == K.SPARK and absf(v.y) > 0.6: # fagulha quica uma vez
 				vel[i] = Vector3(v.x * 0.5, -v.y * 0.3, v.z * 0.5)
 				at[i].y = 0.001
@@ -153,7 +154,7 @@ func step(d: float) -> void:
 				c = c.lerp(Color(0.95, 0.42, 0.12, c.a), clampf(1.25 - q * 1.5, 0.0, 1.0))
 				c.a *= smoothstep(0.0, 0.35, q)
 			K.BLOOD: # gota esticada; juntas na fila, viram fio
-				s = Vector2(size[i] * (1.5 + sp * 1.15), size[i] * 1.25)
+				s = Vector2(size[i] * (1.3 + minf(sp, 3.5) * 1.1), size[i] * 0.95)
 			CLOD:
 				s = Vector2(size[i] * (1.0 + sp * 0.5), size[i] * 0.9)
 			CHAFF:

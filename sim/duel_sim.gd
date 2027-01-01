@@ -39,7 +39,7 @@ const SLOW_ATTACK := 1.16 ## tempo do golpe com o fôlego zerado
 const BLEED := 0.045 ## fôlego máximo perdido por quadro com ferida aberta
 const BLEED_MIN := 55.0
 const ROUND_LIMIT := 40 * 60 ## depois disso todo golpe limpo é fatal
-const ROUND_REST := 250 ## quadros da queda ate' o proximo assalto
+const ROUND_REST := 292 ## quadros da queda ate' o proximo assalto
 const WINS_NEEDED := 2
 
 ## wind: quadros ate' o contato. Quem defende precisa ver, entender (uns 15 quadros) e ainda apertar o botao.
@@ -643,7 +643,7 @@ func _land(i: int) -> void:
 	if fatal:
 		e.death = o.attack
 		_enter(e, St.DEAD)
-		e.push = -0.045 * clampf(sev, 0.7, 1.6)
+		e.push = -0.014 * clampf(sev, 0.7, 1.6) # corpo tem peso: o golpe entra nele, nao o arremessa
 		o.wins += 1
 		last_winner = i
 		events.append({"type": "hit", "who": i, "attack": o.attack, "sev": sev, "fatal": true, "why": why, "limb": "body"})

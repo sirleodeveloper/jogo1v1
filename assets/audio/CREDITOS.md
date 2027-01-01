@@ -22,3 +22,5 @@ Pisadas por terreno (`step_grama`, `step_seca`, `step_folhas`, `step_areia`, `st
 Golpe no corpo (`carne`, `carnef`, `placa`, `placaf`): baque grave das gravações acima (CC0) com corte de tecido e estalo de couro feitos por código em `tools/real/sons_corte.py`.
 
 Chuva (`amb_chuva`): "Rain", de alex36917 (https://freesound.org/people/alex36917/sounds/524605/), licença CC BY, na edição de Porrumentzio para o aplicativo Blanket; aqui recortada, filtrada, dobrada e somada a goteiras feitas por código.
+
+Lâmina presa (`rasgo`, `osso`, `puxa`, `arranca`): feitos por código em `tools/real/sons_lamina.py`, com o baque grave das gravações CC0 acima.

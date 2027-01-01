@@ -99,6 +99,7 @@ var hat_t := -1.0
 var gore := 0.0 ## sangue do rival na lâmina
 var clutch := 0.0
 var calm := false ## menus: pose relaxada
+var loose_r := 0.0 ## 1 = a mão direita largou o cabo
 var tip_world := Vector3.ZERO
 var base_world := Vector3.ZERO
 var stepped := 0
@@ -453,6 +454,8 @@ func animate(o: Sim.Fighter, intro: float, delta: float, frac := 0.0) -> void:
 	if changed and o.t <= 2:
 		rebound = 0.0
 	var t := o.t + frac
+	if o.state == Sim.St.DEAD:
+		t = fall_at(t)
 	var target := st
 	var fstep := 0.0
 	var hold := "two" if two_hands else "one"
@@ -481,9 +484,16 @@ func animate(o: Sim.Fighter, intro: float, delta: float, frac := 0.0) -> void:
 			if target.get("plant", 0.0) > 0.0: # a espada fincada segura o corpo: a mao fica na altura que a lamina permite
 				target.h.y = lerpf(target.h.y, clampf(float(sword.get_meta("tip")) * 0.97 - 0.04, 0.62, 1.12) / k_size, target.plant)
 			target.two = 0.0
+			_speared(target, t)
 			fall_turn = -o.facing * float(Poses.DEATH[o.death if Poses.DEATH.has(o.death) else "side"].turn) * ease_io(t / 60.0)
 			dead = target
-	_carry(target, changed, delta, float(SETTLE.get(o.state, 16.0)) * float(r.settle))
+	var grip_on := _after_hit(st, delta) # lamina presa no corpo do outro: o corpo de quem bateu obedece a ela
+	if not grip_on.is_empty():
+		target = grip_on[0]
+		fstep = grip_on[1]
+		changed = key != grip_on[2]
+		key = grip_on[2]
+	_carry(target, changed, delta, float(SETTLE.get(o.state, 16.0)) * float(r.settle) if grip_on.is_empty() else float(grip_on[3]))
 	var live: bool = o.state != Sim.St.DEAD
 	if live:
 		dead = {}
@@ -491,6 +501,9 @@ func animate(o: Sim.Fighter, intro: float, delta: float, frac := 0.0) -> void:
 	var p := pose.duplicate()
 	if live:
 		_life(o, p, r, tired, delta)
+		if not grip_on.is_empty() and grip_on[2] == "presa":
+			for c in ["h", "b", "e"]:
+				p[c] = target[c]
 	else:
 		# o golpe ainda empurra o corpo no começo da queda
 		_spring(jolt_h, Vector3.ZERO, 20.0, 0.55, delta)
@@ -508,6 +521,19 @@ func animate(o: Sim.Fighter, intro: float, delta: float, frac := 0.0) -> void:
 	_cloth(delta, live)
 	_soak(delta)
 	_self_shade()
+
+
+## Quadro da queda. O corpo preso na lâmina espera por ela.
+func fall_at(t: float) -> float:
+	return t
+
+
+func _speared(_p: Dictionary, _t: float) -> void:
+	pass
+
+
+func _after_hit(_st: Dictionary, _delta: float) -> Array:
+	return []
 
 
 ## Transição sem corte: a diferença entre a pose atual e a nova some em curva, levando junto a velocidade que o corpo tinha.
@@ -922,7 +948,7 @@ func _solve(p: Dictionary, live: bool, delta: float) -> void:
 			h += _clear(h + b * float(sword.get_meta("off_hand")), 0.20)
 	var edge: Vector3 = p.e
 	edge = (edge - b * edge.dot(b)).normalized()
-	_arm("R", h, b, 0.0, edge)
+	_arm("R", h, b, loose_r, edge)
 	var off: Vector3 = p.o * Vector3(1, k_size, k_size)
 	var two: float = p.two
 	var second: Vector3 = h + b * float(sword.get_meta("off_hand"))
@@ -1180,7 +1206,7 @@ func add_wound(limb: String, attack: String, o: Sim.Fighter, fatal := false) -> 
 	if fatal:
 		c.r += 0.02
 	cuts.append(c)
-	if cuts.size() > 4:
+	if cuts.size() > 6:
 		cuts.pop_front()
 	_paint_cuts()
 
@@ -1202,7 +1228,7 @@ func hold_hit(_k: float) -> void:
 func _paint_cuts() -> void:
 	var a := []
 	var b := []
-	for i in 4:
+	for i in 6:
 		if i < cuts.size():
 			var c: Dictionary = cuts[i]
 			var d: Vector3 = c.d.normalized()

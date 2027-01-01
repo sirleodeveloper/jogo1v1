@@ -85,6 +85,42 @@ static func dodge(st: Dictionary, dir: Vector2, facing: int, q: float) -> Dictio
 	return add(st, at(STEP[kind], clampf(q, 0.0, 1.0) * 2.0), 1.0, signf(dir.y) * facing if dir.y != 0.0 else 1.0)
 
 
+## A lamina acabou de sair: o corpo vai para tras com ela, e so' depois vem a calma.
+const ARRANCOU := {"hip": Vector3(0, -0.20, -0.11), "hr": Vector3(0, 0.12, 0), "ch": Vector3(-0.10, 0.02, 0.03), "h": Vector3(-0.10, 1.06, 0.33), "b": Vector3(0.05, 0.28, 0.96), "e": Vector3(0, -0.96, 0.28)}
+## A espada ficou no outro: as maos abrem, recuam, e a pessoa se endireita desarmada.
+const VAZIO := [
+	{"t": 0.0, "hip": Vector3(0, -0.20, 0.02), "hr": Vector3(0, 0.26, 0), "ch": Vector3(0.16, 0.22, 0), "h": Vector3(-0.17, 1.02, 0.47), "o": Vector3(0.14, 1.00, 0.46), "two": 0.0},
+	{"t": 18.0, "hip": Vector3(0, -0.15, -0.09), "hr": Vector3(0, 0.16, 0), "ch": Vector3(-0.05, 0.08, 0.02), "h": Vector3(-0.28, 0.99, 0.33), "o": Vector3(0.26, 0.98, 0.33), "two": 0.0},
+	{"t": 46.0, "hip": Vector3(0, -0.10, -0.05), "hr": Vector3(0, 0.12, 0), "ch": Vector3(0.13, 0.10, 0), "h": Vector3(-0.29, 0.86, 0.25), "o": Vector3(0.27, 0.85, 0.23), "two": 0.0},
+	{"t": 96.0, "hip": Vector3(0, -0.02, 0), "hr": Vector3(0, 0.10, 0), "ch": Vector3(0.05, 0.10, 0), "h": Vector3(-0.285, 0.775, 0.10), "o": Vector3(0.265, 0.775, 0.045), "two": 0.0},
+]
+
+
+static func empty(st: Dictionary, t: float) -> Dictionary:
+	var i := 0
+	while i < VAZIO.size() and t >= float(VAZIO[i].t):
+		i += 1
+	var b := Poses.over(st, VAZIO[mini(i, VAZIO.size() - 1)])
+	b.b = Vector3(-0.22, -0.80, 0.50).normalized()
+	b.e = Vector3(0, -0.6, -0.8)
+	if i >= VAZIO.size():
+		return b
+	var a := Poses.over(st, VAZIO[i - 1])
+	a.b = b.b
+	a.e = b.e
+	var q := clampf((t - float(VAZIO[i - 1].t)) / (float(VAZIO[i].t) - float(VAZIO[i - 1].t)), 0.0, 1.0)
+	return Poses.mix(a, b, q * q * (3.0 - 2.0 * q))
+
+
+static func freed(st: Dictionary, two: bool, t: float) -> Dictionary:
+	if t >= 34.0:
+		return after(st, two, t - 34.0)
+	var a := Poses.over(st, ARRANCOU)
+	if not two:
+		a.two = 0.0
+	return Poses.mix(a, after(st, two, 0.0), smoothstep(12.0, 34.0, t))
+
+
 static func after(st: Dictionary, two: bool, t: float) -> Dictionary:
 	var i := 0
 	while i < AFTER.size() and t >= float(AFTER[i].t):

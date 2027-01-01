@@ -115,7 +115,7 @@ func _tick() -> void:
 		a = demo.think(sim)
 	elif player_input.is_valid():
 		a = player_input.call()
-	var b := _train_bot() if sim.training else bot.think(sim)
+	var b := _train_bot() if sim.training else (bot.think(sim) if bot else 0)
 	for i in 2:
 		was[i] = Vector3(sim.f[i].x, 0, sim.f[i].lane)
 	sim.step(a, b)
@@ -175,7 +175,7 @@ func _camera(delta: float) -> void:
 		mx = lerpf(mx, sim.f[sim.last_winner].x, 0.35 * fz)
 		want_z = lerpf(want_z, 4.7, fz)
 	var fell := 1 - sim.last_winner if sim.last_winner >= 0 else 0
-	var close := over and sim.last_winner >= 0 and (kill >= 0.0 or sim.f[fell].t < 112)
+	var close: bool = over and sim.last_winner >= 0 and (kill >= 0.0 or rigs[fell].fall_at(sim.f[fell].t) < 112)
 	if touch: # na hora da morte so' a cena importa
 		touch.modulate.a = move_toward(touch.modulate.a, 0.0 if over and not sim.training else 1.0, delta * 3.0)
 	drama = move_toward(drama, 1.0 if close else 0.0, delta * (4.5 if close else 0.55))
@@ -335,13 +335,13 @@ func _event(e: Dictionary) -> void:
 			_buzz(30, g)
 		"round_end", "match_end":
 			var me: bool = e.winner == 0
-			get_tree().create_timer(2.3).timeout.connect(func() -> void:
+			get_tree().create_timer(2.9).timeout.connect(func() -> void:
 				if is_inside_tree():
 					_say("Ponto seu" if me else "Ponto do rival", "", 1.0) if e.type == "round_end" else _say("Vitória" if me else "Derrota", "", 1.6)
 					)
 			if e.type == "match_end":
-				end_t = 5.6
-				get_tree().create_timer(2.35).timeout.connect(func() -> void: _snd("win" if me else "lose"))
+				end_t = 6.3
+				get_tree().create_timer(2.95).timeout.connect(func() -> void: _snd("win" if me else "lose"))
 
 
 ## Joelho, corpo e espada soam quando encostam no chão, junto com a animação.
@@ -353,18 +353,19 @@ func _falls(dt: float) -> void:
 		if o.state != Sim.St.DEAD:
 			falls[i] = -1.0
 			continue
-		var was: float = falls[i]
-		falls[i] = was + dt * 60.0
+		var was: float = rigs[i].fall_at(falls[i])
+		falls[i] += dt * 60.0
+		var now: float = rigs[i].fall_at(falls[i])
 		var d: Dictionary = Poses.DEATH.get(o.death, Poses.DEATH.side)
 		var n := 0
 		for k in d.keys:
 			if k.has("fall"):
-				if was < k.t and falls[i] >= k.t:
+				if was < k.t and now >= k.t:
 					_snd("body" if n > 0 or o.death == "thrust" else "knee", 0.85)
 					_dust(rigs[i].hips_world(), 10 if n > 0 else 5)
 				n += 1
 		var land: float = d.drop + 22.0
-		if was < land and falls[i] >= land:
+		if was < land and now >= land:
 			_snd("sword_drop", 0.55, clampf(1.25 - 0.2 * o.stats.mass, 0.8, 1.15))
 
 
@@ -420,7 +421,7 @@ func _bleed(dt: float) -> void:
 				fx.stain(p + Vector3(randf_range(-0.12, 0.12), 0, randf_range(-0.05, 0.12)), randf_range(0.16, 0.30))
 		else:
 			bleed_t[i] = randf_range(0.35, 0.9)
-			fx.burst(Fx.K.BLOOD, p, 1, Vector3.DOWN, 0.2, 0.3, 0.016, 1.4, Color("540c0d"))
+			fx.burst(Fx.K.BLOOD, p, 1, Vector3.DOWN, 0.2, 0.3, 0.010, 1.4, Color("540c0d"))
 
 
 func _note() -> Label3D:

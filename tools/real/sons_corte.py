@@ -2,7 +2,7 @@
 carne_* e carnef_* = tecido e carne, ferida e golpe fatal; placa_* e placaf_* = armadura de laminas de couro laqueado.
 Chuva: "Rain", de alex36917 (freesound 524605, CC BY), na edicao de Porrumentzio para o Blanket."""
 import sys, subprocess, importlib.util, io, contextlib, numpy as np
-src = open("tools/real/sons_chao.py").read().split("for i in range(5):")[0]
+src = open("tools/real/sons_chao.py").read().split("def velhos():")[0]
 exec(src)
 def read(f, ch=1):
     x = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", f, "-ac", str(ch), "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout, "<f4").astype(float); return x.reshape(-1, ch).T if ch > 1 else x

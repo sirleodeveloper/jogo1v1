@@ -27,7 +27,7 @@ uniform sampler2D dobra : repeat_enable, filter_linear_mipmap_anisotropic; // pa
 uniform float slim = 0.0; // metros que a manga perde em volta do ombro e do braco
 uniform float fold = 1.0; // quanto o pano amassa
 uniform float fold_s = 1.7; // voltas do desenho por metro
-#include "res://shaders/wounds.gdshaderinc"
+#include "res://real/shaders/rasgo.gdshaderinc"
 #include "res://real/shaders/corpo.gdshaderinc"
 varying float v_fz;
 float hem_(float d, float w, float a) { return 1.0 - smoothstep(w - a, w + a, abs(d)); }
@@ -103,7 +103,24 @@ uniform float pano_row = 0.0;
 varying float v_press;
 vec3 spin(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 #endif
+#ifdef TRAPO
+uniform vec4 nodes[20]; // os pontos do retalho, no mundo (trapos.gd)
+uniform vec4 piece; // xy canto do tecido, zw meio tamanho em metros
+uniform vec3 born; // de que ponto do molde ele saiu
+#endif
 void vertex() {
+#ifdef TRAPO
+	int ti = int(VERTEX.x + 0.5); int tj = int(VERTEX.y + 0.5);
+	vec3 tx = nodes[tj * 4 + min(ti + 1, 3)].xyz - nodes[tj * 4 + max(ti - 1, 0)].xyz;
+	vec3 ty = nodes[min(tj + 1, 4) * 4 + ti].xyz - nodes[max(tj - 1, 0) * 4 + ti].xyz;
+	VERTEX = nodes[tj * 4 + ti].xyz;
+	NORMAL = normalize(cross(ty, tx) + vec3(0.0, 1e-7, 0.0));
+	TANGENT = normalize(tx - NORMAL * dot(tx, NORMAL));
+	BINORMAL = cross(NORMAL, TANGENT);
+	UV2 = born.xy + vec2(UV.x * piece.z, -UV.y * piece.w);
+	COLOR.b = born.z + 0.5;
+	UV = piece.xy + UV * piece.zw;
+#endif
 #ifdef PANO
 	v_press = 0.0;
 	if (pano_on > 0.5 && CUSTOM0.z > 0.001) {
@@ -119,15 +136,23 @@ void vertex() {
 		v_press = o.w * CUSTOM0.z;
 	}
 #endif
+#ifndef TRAPO
 	VERTEX += NORMAL * smoothstep(tuck, tuck + 0.08, UV2.y) * 0.035; // a calca tem a normal para dentro
 	float arm = abs(UV2.x);
 	VERTEX -= NORMAL * slim * smoothstep(0.135, 0.215, arm) * (1.0 - smoothstep(0.29, 0.40, arm)) * step(0.9, UV2.y);
 	VERTEX.y -= smoothstep(neck, neck + 0.022, UV2.y) * 0.016;
+	if (cuts > 0) { VERTEX += NORMAL * torn_lift(vec3(UV2, COLOR.b - 0.5)); }
+#endif
 	v_leaf = body_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }
 
 void fragment() {
 	vec3 p = vec3(UV2, COLOR.b - 0.5);
+#ifdef TRAPO
+	// pedaco solto: a beira e' desfiada (COLOR.a = 1 na borda)
+	float fr = texture(brush, UV * 9.0).r * 0.55 + texture(brush, UV * vec2(61.0, 23.0)).g * 0.45;
+	if (COLOR.a > 0.50 + 0.50 * fr) { discard; }
+#endif
 	vec2 uv = UV * scale;
 	vec3 m = texture(tex_m, uv).rgb;
 	vec3 b = texture(brush, p.xy * 0.9 + p.zz * 0.6).rgb;
@@ -184,15 +209,48 @@ void fragment() {
 		r = mix(r, 0.16, max(soak.y, soak.z) * mix(0.55, 1.0, hard));
 		sp = mix(sp, 0.5, soak.x);
 	}
-	vec3 w = wounds(c, p, b, b2);
-	float wet = clamp(length(w - c) * 6.0, 0.0, 1.0);
-	ALBEDO = w * mix(0.72, 1.0, COLOR.r);
+	float wet = 0.0;
+	float hole = 0.0;
+	if (cuts > 0) {
+		// a vista entra no pano: acha quanto se anda no molde para cada metro para dentro do corpo
+		vec3 vx = dFdx(VERTEX); vec3 vy = dFdy(VERTEX);
+		vec3 px = dFdx(p); vec3 py = dFdy(p);
+		float ee = dot(vx, vx); float ff = dot(vx, vy); float gg = dot(vy, vy);
+		float det = max(ee * gg - ff * ff, 1e-14);
+		float nv = max(dot(NORMAL, VIEW), 0.42);
+		vec3 s = -(VIEW - NORMAL * dot(NORMAL, VIEW)) / nv;
+		float sx = dot(s, vx); float sy = dot(s, vy);
+		vec3 dp = (px * (gg * sx - ff * sy) + py * (ee * sy - ff * sx)) / det;
+#ifdef TRAPO
+		dp = vec3(0.0);
+#endif
+		Torn t = torn(c, p, dp / max(1.0, length(dp) * 0.5), b, b2, m.r, clamp(sqrt(max(ee, gg)) * 0.7, 0.0003, 0.006));
+		c = t.c;
+		wet = t.wet;
+		hole = t.hole;
+		vec3 R1 = cross(vy, NORMAL); vec3 R2 = cross(NORMAL, vx); // relevo da beira e dos vincos
+		float dt = dot(vx, R1);
+		vec3 gr = sign(dt) * (dFdx(t.h) * R1 + dFdy(t.h) * R2);
+		NORMAL = normalize(mix(normalize(max(abs(dt), 1e-9) * NORMAL - gr), NORMAL, hole));
+	}
+	if (splash > 0.0) { // manchas poucas e largas, no peito e nos bracos
+		vec3 sm = texture(brush, p.xy * 0.9 + p.zz * 0.7 + 0.21, 1.5).rgb;
+		float zone = smoothstep(0.75, 1.10, p.y) * smoothstep(-0.10, 0.10, p.z);
+		float q = smoothstep(0.03, 0.13, sm.r * 0.6 + sm.b * 0.4 - 0.80 + splash * 0.42) * zone * 0.85 * (1.0 - hole);
+		c = mix(c, vec3(0.105, 0.010, 0.010), q);
+		wet = max(wet, q);
+	}
+	mt *= 1.0 - hole;
+	r = mix(r, 0.62, hole);
+	sp = mix(sp, 0.35, hole);
+	fz *= 1.0 - hole;
+	ALBEDO = c * mix(0.72, 1.0, COLOR.r);
 	r = mix(r, 0.32, wet * 0.8);
 	ROUGHNESS = clamp(r, 0.12, 1.0);
 	METALLIC = mt * (1.0 - wet);
 	SPECULAR = mix(sp, 0.5, wet);
 #ifndef LITE
-	NORMAL = pleat(NORMAL, TANGENT, BINORMAL, texture(tex_n, uv).rgb, bump * mix(1.15, 0.62, soak.x), f.rg, fold);
+	NORMAL = pleat(NORMAL, TANGENT, BINORMAL, texture(tex_n, uv).rgb, bump * mix(1.15, 0.62, soak.x) * (1.0 - hole * 0.8), f.rg, fold * (1.0 - hole * 0.8));
 #endif
 	float ao = mix(0.30, 1.0, COLOR.r) * mix(1.0, m.b, 0.7) * mix(1.0, smoothstep(-0.9, 0.35, vao), 0.45); // dobra funda escurece, mas nunca vira mancha preta
 	v_fz = fz * (1.0 - wet) * (1.0 - soak.x);
