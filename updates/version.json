@@ -1,9 +1,9 @@
 {
- "build": 23,
- "name": "realista 0.18",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-23.pck",
- "sha256": "84963d390ed4281ee1029ae04e997b954ec47ca1b3705e1be74fc91d7699b25a",
- "size": 104783784,
+ "build": 24,
+ "name": "realista 0.19",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-24.pck",
+ "sha256": "2adb6e587a44958080d5b1170627676259428762ab8db7cc3ba88622d8df43ba",
+ "size": 102390520,
  "min_apk": 14,
- "notes": "Sons de espada, corte e passos refeitos. Ferida mais funda e poça de sangue. Queda do derrotado corrigida. Roupa mais leve no Alto."
+ "notes": "Som refeito: menu, passos e esquivas que seguem o corpo, respiração, lâmina no ar, corte em pano e pele, lâmina presa, lugares e chuva."
 }
