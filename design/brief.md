@@ -33,10 +33,11 @@ No treino há ainda campo de lírios, capim branco e abadia caída.
 
 ## Menu e personalização (realista 0.13)
 
-- **Itens:** Campanha (modo história, ainda vazio), Treino (nível do rival e mapa), Online (depois), Personalização, Configurações (gráfico Baixo, Médio ou Alto). O menu é a própria cena do campo, sem ninguém; o personagem só aparece na Personalização.
+- **Itens (0.20):** Jogar › Online (em desenvolvimento), Solo › Treino › Mapa, Personalização, Nível, Modo e Jogar, Campanha (em desenvolvimento). Configurações › Gráfico (qualidade, mostrar FPS) e Volume (geral, luta, ambiente, vibração). O menu é a própria cena do campo, sem ninguém.
 - **Hora e clima:** sempre sorteados a cada luta. O jogador não escolhe em nenhum modo.
 - **Pessoas:** dezoito, nove homens e nove mulheres, de povos diferentes: Kenji, Tadao, Eirik, Kwame, Rodrigo, Arjun, Bayar, Farid, Manu, Aiko, Mei, Isolda, Zahra, Makena, Citlali, Leila, Astrid e Nandi. Cada uma tem rosto, idade e marca próprios e chega com a sua figura. Qualquer pessoa pode ter qualquer cor de pele (15 tons, do mais claro ao mais escuro). O traje de samurai (armadura) saiu.
-- **Mapas:** onze, de regiões diferentes: Campo, Deserto, Savana, Fiorde, Castelo em ruínas, Mata alta, Cerejeiras, Neve, Espelho d'água, Ponte da garganta e Floresta na chuva. O portal japonês só existe no Espelho d'água.
+- **Mapas:** catorze, de regiões diferentes: Campo, Milharal, Floresta queimada, Porto antigo, Coliseu grego, Deserto, Savana, Fiorde, Castelo em ruínas, Mata alta, Cerejeiras, Neve, Espelho d'água e Ponte da garganta. O portal japonês só existe no Espelho d'água. A Floresta na chuva está guardada, fora do jogo por enquanto.
+- **Modos:** Melhor de três; One Hit (um assalto, qualquer acerto mata); Aleatório (melhor de três, espadas sorteadas a cada assalto); Contínuo (uma luta atrás da outra até cair, com recorde).
 - **Arte das pessoas:** o mesmo realismo do cenário. Pele com poro, mancha e ruga de foto; sobrancelha fio a fio; roupa amassada e gasta, com a poeira do lugar na bota e na barra. A luz do corpo é a mesma do capim ao lado: contra o sol, a frente fica na sombra. Cada pessoa mantém o próprio rosto. O tom continua sério e apagado.
 - **Personalização:** pessoa, cor da pele, cabelo e barba com cor, traje (quimono, cota de malha, gibão, túnica, manto), cabeça, rosto, cores tingidas e gastas, e a espada (lâmina, tamanho, peso, guarda, cabo, acabamento). Só o modelo, o tamanho e o peso da espada mudam a luta.
 

@@ -22,6 +22,8 @@ static func load_all() -> void:
 		"place": str(raw.get("place", "colina")),
 		"music": clampf(float(raw.get("music", 0.7)), 0, 1),
 		"sfx": clampf(float(raw.get("sfx", 0.9)), 0, 1),
+		"luta": clampf(float(raw.get("luta", 1.0)), 0, 1), "amb": clampf(float(raw.get("amb", 1.0)), 0, 1), ## dentro do volume geral
+		"best": raw.get("best") if raw.get("best") is Dictionary else {}, ## modo Continuo: mais vitorias seguidas, por nivel do rival
 		"sharp": clampf(float(raw.get("sharp", 1.0)), 0.55, 1.0),
 		"grass": clampf(float(raw.get("grass", 1.0)), 0.45, 1.0),
 		"light": clampi(int(raw.get("light", 1)), 0, 1),

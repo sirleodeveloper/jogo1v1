@@ -3,6 +3,7 @@ Cada tufo sai duas vezes: so' com a luz do ceu e so' com o sol do jogo (atras, a
 entao sombra de nuvem e contraluz sao de verdade e o celular le duas texturas.
 VERDE=1 no ambiente: o mesmo atlas em verde de verao (mata e cerejeiras), com metade do tamanho; 16-19 viram samambaia e 20-23 folha larga.
 MATO=1: capim comprido em canteiros cheios, espigas, samambaia, folha larga e bambu-anao (mata e chuva; substitui VERDE).
+MILHO=1: milharal: 0-7 pes de milho (1 x 2 m), 8-11 toco de colheita, 12-15 folha caida e capim seco, 16-23 capim curto seco e mato de roca.
 PLUMA=1: susuki de plumas brancas e cheias (campo). FLOR=1: canteiros floridos (cerejeiras). Tipos de ZOOM cabem em meio metro e saem com o dobro do detalhe.
 Atlas 4096x2048: em cima 8 susuki de 512x1024 (1 x 2 m); embaixo 16 plantas baixas de 512x512 (1 x 1 m)."""
 import bpy, sys, os, math, glob, numpy as np
@@ -255,7 +256,47 @@ def fuki(v):
     return [m.make("u%d" % v)]
 
 
+MILHO = bool(os.environ.get("MILHO")); C_MI = [(.135, .165, .046), (.235, .200, .075), (.34, .255, .115), (.40, .31, .15)]  # verde, maduro, palha, palha clara
+
+
+def milho(v):
+    """dois ou tres pes de milho: colmo com nos, folhas alternadas que arqueiam e dobram, espiga na palha e pendao"""
+    g = np.random.default_rng(1700 + v); m = Mesh(); np_ = [3, 2, 3, 2, 3, 3, 2, 2][v]; seco = [.35, .15, .55, .8, .3, .6, .2, .95][v]
+    for p in range(np_):
+        x0 = (p - (np_ - 1) / 2) * .20 + g.normal(0, .03); y0 = g.uniform(-.12, .12); H = g.uniform(1.52, 1.80) * (1 if p != 1 else 1.04); ln = g.normal(0, .035, 2); eixo = lambda z: np.array([x0 + ln[0] * z ** 1.4, y0 + ln[1] * z ** 1.4, z - .02]); S_ = np.linspace(0, H * .88, 30); C = np.array([eixo(z) for z in S_]); no = 1 + .22 * np.exp(-((S_ * 5.2) % 1 - .5) ** 2 / .006); w = (.0150 - .0085 * S_ / H) * no; cc = np.array(C_MI[1]) * (1 - seco) + np.array(C_MI[2]) * seco
+        for sd in ((1, 0, 0), (0, 1, 0), (.7, .7, 0), (.7, -.7, 0)): m.ribbon(C, w, np.array(sd, float), np.tile(cc * g.uniform(.8, 1.05), (30, 1)) * (1 - .25 * (no - 1) / .22)[:, None], 0, .5)
+        a0 = g.normal(0, .45)
+        for i in range(13):
+            z = H * (.07 + .78 * i / 12); a = a0 + (i % 2) * math.pi + g.normal(0, .38); d = np.array([math.cos(a), math.sin(a), 0]); L = H * .40 * math.sin(math.pi * (.24 + .62 * i / 12)) * g.uniform(.85, 1.12); n_ = 26; t = np.linspace(0, 1, n_); velha = i < 4 or g.random() < seco * .6; th = .34 + g.uniform(1.2, 2.2) * t ** 1.7 * (1.35 if velha else 1)
+            if g.random() < .38 or velha: th = th + np.clip((t - g.uniform(.35, .7)) * 7, 0, 1) * g.uniform(.5, 1.3)
+            C = eixo(z) + np.cumsum(np.sin(th)[:, None] * d + np.cos(th)[:, None] * np.array([0, 0, 1.]), 0) * L / n_; C[:, 2] += .008 * np.sin(t * 24 + i) * t; C[:, 0] = np.clip(C[:, 0], -.49, .49); C[:, 2] = np.maximum(C[:, 2], .01); tw = g.normal(0, .35); side = np.cross(d, [0, 0, 1.]) * math.cos(tw) + d * math.sin(tw) + np.array([0, 0, .1])
+            b = np.array(C_MI[2 if velha else (1 if g.random() < seco else 0)]) * g.uniform(.75, 1.25); e = np.array(C_MI[3]) * g.uniform(.7, 1.1); dry = np.clip(t ** 1.6 * g.uniform(.3, 1.3) + g.uniform(-.25, .15), 0, 1)[:, None]; W_ = .047 * np.minimum(1, .42 + t * 4.5) * (1 - t ** 2.3) + .0008
+            m.ribbon(C, W_ * (.62 if velha else 1.), side, b * (1 - dry) + e * dry, 0, .34); m.ribbon(C + np.array([0, -.0015, .001]), W_ * .07 + .0004, side, np.tile(np.array(C_MI[3]) * .9, (n_, 1)), 0, 0)  # nervura clara
+        for i in range(g.integers(1, 3)):  # espiga na palha, com a barba seca
+            z = H * g.uniform(.38, .54); a = a0 + i * math.pi + g.normal(0, .5); d = np.array([math.cos(a) * .42, math.sin(a) * .42, 1.]); d /= np.linalg.norm(d); b0 = eixo(z) + np.array([math.cos(a), math.sin(a), 0]) * .016; t = np.linspace(0, 1, 9); R = .030 * np.array([.45, .8, .98, 1., .97, .88, .70, .45, .12]); cc = np.array(C_MI[2]) * g.uniform(.85, 1.15)
+            for k in range(7): q = k * 6.283 / 7; u = np.cross(d, [.2, .9, .1]); u /= np.linalg.norm(u); w_ = np.cross(d, u); e = u * math.cos(q) + w_ * math.sin(q); m.ribbon(b0 + d * .225 * t[:, None] + e * (R * .85)[:, None], R * .52, np.cross(d, e), np.tile(cc * g.uniform(.8, 1.15), (9, 1)) * np.linspace(.85, 1.15, 9)[:, None], 0, .25)
+            for k in range(26): e = g.normal(0, 1, 3) * .6 + d; e /= np.linalg.norm(e); q = np.linspace(0, 1, 4)[:, None]; m.ribbon(b0 + d * .215 + e * .05 * q - np.array([0, 0, .03]) * q ** 2, [.0007] * 4, np.cross(e, [1, 0, 0]), np.tile((.10, .048, .022), (4, 1)), 1, 0)
+        for i in range(11):  # pendao
+            a = g.uniform(0, 6.28); d = np.array([math.cos(a), math.sin(a), 0]); t = np.linspace(0, 1, 9); th = (0 if i == 0 else g.uniform(.12, .55)) + .5 * t ** 2; C = eixo(H * .87 + .05 * (i == 0)) + np.cumsum(np.sin(th)[:, None] * d + np.cos(th)[:, None] * np.array([0, 0, 1.]), 0) * g.uniform(.17, .24) / 9; m.ribbon(C, np.full(9, .0011), np.cross(d, [0, 0, 1.]), np.tile(C_MI[2], (9, 1)), 1, 0)
+            for k in range(34): f = g.integers(2, 9); q = C[f] + (C[f] - C[f - 1]) * g.random(); e = np.array([g.normal(0, .5), g.normal(0, .5), -.6]); e /= np.linalg.norm(e); m.ribbon([q, q + e * .006, q + e * .012], [.0006, .0018, .0005], np.cross(e, g.normal(size=3)), np.tile(np.array((.33, .235, .095)) * g.uniform(.7, 1.2), (3, 1)), 1, 0)
+    return [m.make("m%d" % v)]
+
+
+def roca(v):
+    """0-3 tocos da colheita, 4-7 folhas e palha caidas. Cela de 1 x 1 m"""
+    g = np.random.default_rng(1800 + v); m = Mesh()
+    if v < 4:
+        for i in range([3, 4, 2, 3][v]):
+            x0, y0 = g.uniform(-.28, .28), g.uniform(-.15, .15); H = g.uniform(.10, .30); t = np.linspace(0, 1, 6)[:, None]; ln = np.array([g.normal(0, .22), g.normal(0, .15), 1.]); C = np.array([x0, y0, -.02]) + ln * H * t
+            for sd in ((1, 0, 0), (0, 1, 0), (.7, .7, 0)): m.ribbon(C, [.014, .013, .0125, .012, .0118, .0115], np.array(sd, float), np.tile(np.array(C_MI[2]) * g.uniform(.7, 1.), (6, 1)), 0, .5)
+            for k in range(3): a = g.uniform(0, 6.28); d = np.array([math.cos(a), math.sin(a), 0]); q = np.linspace(0, 1, 9); th = g.uniform(.3, .8) + 2.3 * q; P_ = C[g.integers(1, 5)] + np.cumsum(np.sin(th)[:, None] * d + np.cos(th)[:, None] * np.array([0, 0, 1.]), 0) * g.uniform(.15, .34) / 9; P_[:, 2] = np.maximum(P_[:, 2], .008); m.ribbon(P_, .014 * (1 - q ** 2) + .001, np.cross(d, [0, 0, 1.]), np.tile(np.array(C_MI[2]) * g.uniform(.6, 1.1), (9, 1)), 0, .3)
+    for i in range(10 if v < 4 else [26, 20, 30, 16][v - 4]):  # palha deitada que ondula
+        a = g.uniform(0, 6.28); d = np.array([math.cos(a), math.sin(a) * .7, 0]); L = g.uniform(.18, .46); t = np.linspace(0, 1, 11); c0 = np.array([g.uniform(-.28, .28), g.uniform(-.2, .2), 0]); C = c0 + np.outer((t - .5) * L, d); C[:, 2] = .012 + g.uniform(.01, .085) * np.abs(np.sin(t * g.uniform(3, 7) + g.uniform(0, 3))); m.ribbon(C, g.uniform(.008, .020) * np.sin(np.pi * np.clip(t * .9 + .08, 0, 1)) ** .6, np.cross(d, [0, 0, 1.]) + np.array([0, 0, g.normal(0, .7)]), np.tile(np.array(C_MI[g.integers(1, 4)]) * g.uniform(.55, 1.15), (11, 1)), 0, .3)
+    return [m.make("r%d" % v)]
+
+
 def susuki(v):
+    if MILHO: return milho(v)
     if MT: return prado(v)
     if PLUMA_: return plumas(v)
     if FLOR: return cosmos(v)
@@ -276,6 +317,7 @@ def susuki(v):
 
 def low(v):
     """0-7 capins baixos (do verde ao seco), 8-11 capim escaneado em touceira, 12-15 arbustos escaneados"""
+    if MILHO and v < 8: return roca(v)
     if FLOR: return bed(v)
     if MT: return chao(v) if v < 8 else feto(v - 8) if v < 12 else [ajisai, fuki, fuki, sasa][v - 12](v - 12 if v == 12 else v)
     if PLUMA_ and v > 13: return higan(v - 14)

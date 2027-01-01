@@ -1,6 +1,7 @@
 """Fundos fotorrealistas: python backdrop.py camada saida.webp [escala] [amostras]
 campo: mata, perto | cerejeiras: sakura_longe, sakura_perto | neve: neve_longe, neve_perto | mata alta: verde_longe, verde_perto | agua: montanha | ponte: ponte_longe, ponte_perto | chuva: chuva_longe, chuva_perto
 deserto_*, savana_*, fiorde_*, castelo_* (longe e perto) | agua_perto: o portal dentro da agua, a unica estrutura japonesa do jogo
+porto_*, coliseu_*, queimada_*, milharal_*: receitas em fundos_020.py
 Mesma camera e mesmo sol do jogo. RGB gravado como sRGB(linear / 4)."""
 import bpy, sys, math, os, glob, numpy as np
 from mathutils import Vector
@@ -597,6 +598,8 @@ elif layer in ("castelo_longe", "castelo_perto"):
         for x in (-16., -9.2, -7.2, 8.6, 12.6, 17.8): stand(sh[int(abs(x)) % len(sh)], g.uniform(1.2, 2.2), x, -10.1 - g.random(), -.15, x)
         hide(sh)
     hide(ol); hide(ci); sc.render.film_transparent = True
+elif layer.split("_")[0] in ("porto", "coliseu", "queimada", "milharal"):
+    exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fundos_020.py")).read(), "fundos_020.py", "exec"))
 else:
     mp = model("tree_small_02", ((.045, .007, .004), (.72, .19, .06)), .006); rk = model("rock_moss_set_01", None, .006); bl = model("namaqualand_boulder_02", None, .006)
     put(mp, 6.6, -9.0, 1.45, .6); put(mp, 9.4, -11.5, 1.25, 2.4); put(mp, -8.6, -10.4, 1.5, 4.0); put(mp, -13.5, -13.0, 1.6, 1.4)

@@ -44,12 +44,12 @@ Cada golpe de katana é uma lista de 9 a 10 momentos com curva entre eles, em ve
 Para olhar: `real/dev_golpes.tscn` (tira de um golpe) e `real/dev_luta.tscn` (luta com a câmera do jogo).
 
 ## Lugares (`real/lugares.gd`)
-Um só `arena.gd` monta os onze: a ficha de cada lugar diz arquivos, cores, folhas, poeira, som e o que o chão devolve de luz. A luz do dia é a mesma em todos.
+Um só `arena.gd` monta todos: a ficha de cada lugar diz arquivos, cores, folhas, poeira, som e o que o chão devolve de luz. A luz do dia é a mesma em todos.
 - **Raios de sol** (`air.gdshader`): saem sempre do sol e só passam onde a máscara `<lugar>_raios.png` mostra céu aberto entre as árvores.
 - **Mata alta**: campina aberta com bambuzal ao fundo. O corpo abre caminho (`flow.gd`), o pé e a queda deitam o capim e a lâmina ceifa (`corte.gd`, mapa de 10 cm: R = altura do corte, G = pisado, que volta devagar).
 - **Cerejeiras**: grama rala, pétalas pintadas no chão, soltas (voam com o passo) e caindo.
 - **Densidade**: milhares de tufos por lugar (`planta.gdshader`, cabeça pesada que atrasa no vento) e, onde a planta fica pequena demais, um tapete de cor (`tapete.py`, `CARPET` em `campo.gdshader`) que continua a flor até o morro. O morro sobe no fundo para o campo aparecer inteiro.
-- **Atlas de plantas**: `tufts.py` com `PLUMA=1` (campo), `FLOR=1` (cerejeiras) ou `MATO=1` (mata, chuva, savana, fiorde e castelo) → `atlas.py` → `recorte.py`.
+- **Atlas de plantas**: `tufts.py` com `PLUMA=1` (campo), `FLOR=1` (cerejeiras) ou `MATO=1` (mata, chuva, savana, fiorde e castelo), `MILHO=1` (milharal) → `atlas.py` → `recorte.py`.
 - **Neve** (`ground.gdshader`, `SNOW`): malha fina que afunda com pé, arrasto e corpo; borda macia, neve soprada rente ao chão.
 - **Ponte da garganta** (`ponte.gd`): tábuas e cordas geradas por código; cada passo e queda solta uma onda (`onda.gdshaderinc`) que corre pela ponte. Embaixo do lutador a tábua não sai do zero.
 - **Floresta na chuva** (`chuva.gdshader`, `WET`): cortinas de chuva que passam com o vento, gota no chão, na planta e no corpo, cortina ao longe dentro do próprio fundo, relâmpago (`bolt`) e trovão; `real_env.w` deixa roupa e pele molhadas.
@@ -156,3 +156,14 @@ No celular de teste (Adreno 642L, Godot 4.7.2, Vulkan) as peças com o material 
 - **Chuva**: três camadas que sobem e descem com `arena.pour`, com pancada depois do trovão. Medido: sobe e desce entre -30 e -24 dB, e chega a -16 dB com o trovão.
 - **Conferir sem ouvir**: `tools/dev/ouve.gd` grava uma luta e conta quantas vezes cada som tocou e com que volume.
 - **Espaço** (`tools/slim.py` `cena`): as cenas `.scn` são recomprimidas sem perda em blocos de 1 MB (o Godot lê qualquer tamanho de bloco); ~3,5 MB a menos.
+
+## Mapas novos, modos e segundo pacote (0.20)
+
+- **Porto antigo, Coliseu grego, Floresta queimada e Milharal**: fundos em `tools/real/fundos_020.py` (roda dentro do `backdrop.py`; modelos e fotos CC0 do Poly Haven: navios, barris, caixas, busto, troncos, toco e pisos). O chão da luta continua até o fundo espelhado na borda (`piso` na ficha, `PISO` em `campo.gdshader`), com o mesmo relevo.
+- **Porto**: o cais acaba em z = -13; dali em diante a água é a da foto. **Milharal**: pés de milho do `tufts.py` com `MILHO=1`, em fileiras; no meio, a faixa colhida. **Queimada**: capim do campo tingido de carvão e cinza caindo. **Coliseu**: a areia para no pódio.
+- **Floresta na chuva**: fora da escolha (`ORDER`) e do pacote (`export_presets.cfg`). Os arquivos continuam no repositório; para voltar, pôr `chuva` em `ORDER` e tirar do `exclude_filter`. Quem a tinha escolhida cai no Campo.
+- **Segundo pacote** (`real/extras.gd`): os quatro lugares não cabem nos 100 MB do arquivo principal. `tools/slim.py` (`EXTRA`) separa, dá nome pelo conteúdo (`extra-<sha>.pck`) e escreve `extras.json` dentro do principal; `atualiza.gd` baixa em pedaços com o jogo aberto, confere e abre na hora. Até lá o quadro do mapa mostra quanto falta. Conteúdo igual = mesmo nome = ninguém baixa de novo. Lugar novo: acrescentar em `EXTRA`.
+- **Fotos dos mapas**: `assets/real/lugar/mapa_<id>.bin` (WebP de 900 x 476, aberto por `foto.gd`).
+- **Modos** (`real/modos.gd`): `need` (assaltos para vencer), `lethal` (até o raspão mata), `mix` (espadas sorteadas a cada assalto, `duel.gd` `_shuffle`), `chain` (emenda a próxima luta; recorde por nível em `Save.data.best`). Teste: `tools/dev/test_modos.gd`.
+- **Queda sem gemido** (`sons_corpo.py`, `morre_`): as gravações de morte tinham voz de até 900 Hz. Agora é só ar saindo do peito, filtrado abaixo de 1500 Hz e sem voz.
+- `mats.gd` procurava `capim.bin` pelo nome de fora do pacote: nos lugares da 0.13 em diante a luz do chão em volta vinha do Campo. Use sempre `Foto.has`.

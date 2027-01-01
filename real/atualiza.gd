@@ -6,6 +6,8 @@ const Boot := "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/"
 const FEED := Boot + "realista/updates/version.json"
 const STATE := "user://update.json"
 const PIECE := 2097152
+const Extras = preload("res://real/extras.gd")
+signal arrived ## chegou um pacote de lugares e ele ja' esta' aberto
 var label: Label:
 	set(v):
 		label = v
@@ -31,7 +33,8 @@ func _ready() -> void:
 	if OS.has_feature("editor") and feed == FEED or DisplayServer.get_name() == "headless" and feed == FEED:
 		return
 	_sweep()
-	_run()
+	await _run()
+	await _places()
 
 
 func _say() -> void:
@@ -98,37 +101,13 @@ func _run() -> void:
 	for f in DirAccess.get_files_at("user://"): # sobra de outra versao
 		if f.begins_with("parte_") and "user://" + f != part:
 			DirAccess.remove_absolute("user://" + f)
-	var fa := FileAccess.open(part, FileAccess.READ_WRITE if FileAccess.file_exists(part) else FileAccess.WRITE)
-	if fa == null:
-		return
-	var have := mini(int(fa.get_length()), size)
-	var tries := 0
-	while have < size:
-		note = "Baixando a versão %s: %d%%" % [v.get("name", ""), have * 100 / size]
-		_say()
-		var to := mini(have + PIECE, size)
-		var r: Array = await _get_piece(v.url, have, to)
-		if r[0] == 206 and r[1].size() == to - have:
-			fa.seek(have)
-			fa.store_buffer(r[1])
-			fa.flush()
-			have = to
-			tries = 0
-		else:
-			tries += 1
-			if tries > 40:
-				return
-			await get_tree().create_timer(minf(3.0 * tries, 30.0)).timeout
-	fa.close()
-	var got := [""]
-	var job := WorkerThreadPool.add_task(func() -> void: got[0] = FileAccess.get_sha256(part))
-	while not WorkerThreadPool.is_task_completed(job):
-		await get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(job)
-	if got[0] != sha:
-		DirAccess.remove_absolute(part)
+	var ok: int = await _fetch(v.url, size, sha, part, func(p: int) -> void:
+		note = "Baixando a versão %s: %d%%" % [v.get("name", ""), p]
+		_say())
+	if ok == 0:
 		note = "O download veio com defeito. Abra o jogo de novo para tentar."
 		_say()
+	if ok < 1:
 		return
 	# o pacote que esta' rodando continua no lugar ate' a proxima abertura
 	if DirAccess.rename_absolute(part, "user://pack_%d.pck" % build) != OK:
@@ -139,3 +118,52 @@ func _run() -> void:
 		f.close()
 		note = "Versão nova pronta: feche e abra o jogo."
 		_say()
+
+
+## Os lugares do segundo pacote: baixam sozinhos e abrem na hora, sem reiniciar.
+func _places() -> void:
+	for x: Dictionary in Extras.list():
+		if Extras.open(x) or feed == FEED and not String(x.url).begins_with(Boot):
+			continue
+		var at: String = Extras.file(x)
+		var part := at.trim_suffix(".pck") + ".tmp"
+		for i in 3: # conteudo com defeito: comeca de novo
+			var ok: int = await _fetch(x.url, int(x.size), String(x.sha256).to_lower(), part, func(p: int) -> void: Extras.pct[x.sha256] = p)
+			if ok == 1 and DirAccess.rename_absolute(part, at) == OK and Extras.open(x):
+				arrived.emit()
+			if ok != 0:
+				break
+
+
+## Baixa em pedacos e confere. 1 = chegou inteiro, 0 = veio com defeito, -1 = desistiu (o pedaco fica para a proxima vez).
+func _fetch(url: String, size: int, sha: String, part: String, say: Callable) -> int:
+	var fa := FileAccess.open(part, FileAccess.READ_WRITE if FileAccess.file_exists(part) else FileAccess.WRITE)
+	if fa == null:
+		return -1
+	var have := mini(int(fa.get_length()), size)
+	var tries := 0
+	while have < size:
+		say.call(have * 100 / size)
+		var to := mini(have + PIECE, size)
+		var r: Array = await _get_piece(url, have, to)
+		if r[0] == 206 and r[1].size() == to - have:
+			fa.seek(have)
+			fa.store_buffer(r[1])
+			fa.flush()
+			have = to
+			tries = 0
+		else:
+			tries += 1
+			if tries > 40:
+				return -1
+			await get_tree().create_timer(minf(3.0 * tries, 30.0)).timeout
+	fa.close()
+	var got := [""]
+	var job := WorkerThreadPool.add_task(func() -> void: got[0] = FileAccess.get_sha256(part))
+	while not WorkerThreadPool.is_task_completed(job):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(job)
+	if got[0] != sha:
+		DirAccess.remove_absolute(part)
+		return 0
+	return 1

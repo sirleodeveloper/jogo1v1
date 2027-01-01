@@ -8,6 +8,7 @@ var names := ["Você", "Rival"]
 var shown := [1.0, 1.0]
 var ghost := [1.0, 1.0]
 var inset := 0.0
+var tag := "" ## modo de luta, embaixo do relogio
 var title: Label
 var note: Label
 var side_note := [null, null]
@@ -96,7 +97,7 @@ func _draw() -> void:
 		var mx := x0 + s * w * Sim.COMBO_STAMINA / Sim.MAX_STAMINA
 		draw_line(Vector2(mx, y - 3), Vector2(mx, y + 10), Color(Kit.CREAM, 0.8), 2.0)
 		# assaltos
-		for k in Sim.WINS_NEEDED:
+		for k in (sim.need if sim.need > 1 else 0):
 			var p := Vector2(x0 + s * (w - 14 - k * 34), 34)
 			draw_circle(p, 7.0, Color(0.04, 0.04, 0.05, 0.6))
 			if k < o.wins:
@@ -124,6 +125,9 @@ func _draw() -> void:
 		var fs := 24 if sim.sudden else 30
 		draw_string_outline(title_font, Vector2(size.x * 0.5 - 100, 96), txt, HORIZONTAL_ALIGNMENT_CENTER, 200, fs, 8, Color(0.04, 0.04, 0.05, 0.6))
 		draw_string(title_font, Vector2(size.x * 0.5 - 100, 96), txt, HORIZONTAL_ALIGNMENT_CENTER, 200, fs, Kit.BLOOD.lightened(0.25) if sim.sudden else Kit.CREAM)
+		if tag != "" and title.modulate.a < 0.05: # o titulo passa por cima deste lugar
+			draw_string_outline(body_font, Vector2(size.x * 0.5 - 150, 122), tag, HORIZONTAL_ALIGNMENT_CENTER, 300, 19, 5, Color(0.04, 0.04, 0.05, 0.7))
+			draw_string(body_font, Vector2(size.x * 0.5 - 150, 122), tag, HORIZONTAL_ALIGNMENT_CENTER, 300, 19, Color(Kit.CREAM, 0.85))
 
 
 func _bar(x: float, y: float, w: float, s: float, v: float, c: Color) -> void:

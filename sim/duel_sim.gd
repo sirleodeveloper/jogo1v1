@@ -40,7 +40,7 @@ const BLEED := 0.045 ## fôlego máximo perdido por quadro com ferida aberta
 const BLEED_MIN := 55.0
 const ROUND_LIMIT := 40 * 60 ## depois disso todo golpe limpo é fatal
 const ROUND_REST := 292 ## quadros da queda ate' o proximo assalto
-const WINS_NEEDED := 2
+const WINS_NEEDED := 2 ## no melhor de tres; cada modo pode mudar (need)
 
 ## wind: quadros ate' o contato. Quem defende precisa ver, entender (uns 15 quadros) e ainda apertar o botao.
 const ATTACKS := {
@@ -123,6 +123,8 @@ var sudden := false
 var last_winner := -1
 var events: Array[Dictionary] = []
 var training := false
+var need := WINS_NEEDED ## assaltos para vencer a luta
+var lethal := false ## modo One Hit: qualquer acerto mata, ate' o de raspao
 
 
 func setup(build_a: Dictionary, build_b: Dictionary) -> void:
@@ -605,7 +607,7 @@ func _land(i: int) -> void:
 			o.dur = o.wind + o.act + o.rec
 			events.append({"type": "block", "who": 1 - i, "attack": o.attack, "power": o.power})
 		return
-	if grazes(o, e) and not sudden and e.grazes < GRAZES:
+	if not lethal and grazes(o, e) and not sudden and e.grazes < GRAZES:
 		events.append({"type": "graze", "who": i, "attack": o.attack})
 		e.hurt_by = o.attack
 		if training:
@@ -633,7 +635,7 @@ func _land(i: int) -> void:
 		why = "guarda errada"
 	elif e.state == St.HURT:
 		sev *= 0.80
-	var fatal: bool = sev >= 1.0 or e.wounds >= 1 or sudden
+	var fatal: bool = sev >= 1.0 or e.wounds >= 1 or sudden or lethal
 	if training:
 		events.append({"type": "hit", "who": i, "attack": o.attack, "sev": sev, "fatal": fatal, "why": why, "limb": "arm"})
 		_enter(e, St.HURT, 34)
@@ -648,7 +650,7 @@ func _land(i: int) -> void:
 		last_winner = i
 		events.append({"type": "hit", "who": i, "attack": o.attack, "sev": sev, "fatal": true, "why": why, "limb": "body"})
 		phase_t = 0
-		if o.wins >= WINS_NEEDED:
+		if o.wins >= need:
 			phase = Ph.MATCH_END
 			events.append({"type": "match_end", "winner": i})
 		else:

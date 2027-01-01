@@ -503,10 +503,13 @@ func _ground_() -> void:
 	while z > -30.0:
 		z -= lerpf(0.35, 1.8, clampf((-3.5 - z) / 20.0, 0, 1))
 		zs.append(z)
-	var cd := _tones("land", {"b_c": load(R + "tex/dry.jpg")})
-	if lift == 0.0:
+	var piso: bool = me.get("piso", false)
+	var cd := _tones("land", {"b_c": d.c_tex if piso else load(R + "tex/dry.jpg")})
+	if piso:
+		cd.n_tex = d.n_tex
+	if lift == 0.0 and not piso:
 		cd.carpet = load(Lugares.path("tapete.png"))
-	_relief(xs, zs, RM.make("campo", cd, ["SNOW"] if lift > 0.0 else ["CARPET"]), true)
+	_relief(xs, zs, RM.make("campo", cd, ["SNOW"] if lift > 0.0 else (["PISO"] if piso else ["CARPET"])), true)
 
 
 func _tones(k: String, d: Dictionary) -> Dictionary:

@@ -18,6 +18,8 @@ const CFG := "user://real.json"
 const Quality = preload("res://real/quality.gd")
 const Clima = preload("res://real/clima.gd")
 const Lugares = preload("res://real/lugares.gd")
+const Modos = preload("res://real/modos.gd")
+const Extras = preload("res://real/extras.gd")
 
 var audio: Node
 const Janela = preload("res://real/janela.gd")
@@ -28,7 +30,7 @@ var duel: Node3D
 var fade := ColorRect.new()
 var fps := Label.new()
 var pausebox: Control
-var cfg := {"level": 2, "auto": true, "res": 1.0, "cap": 1.0, "place": "campo", "bot": 1, "fps": true}
+var cfg := {"level": 2, "auto": true, "res": 1.0, "cap": 1.0, "place": "campo", "bot": 1, "fps": true, "mode": "tres"}
 var me := {} ## a aparencia do jogador
 var foe := {}
 var telas: Telas
@@ -43,6 +45,7 @@ var high := 0 ## segundos seguidos com folga
 var clock := Clock.new()
 var fresh := Atualiza.new() ## baixa a proxima versao com o jogo aberto
 var home := true
+var streak := 0 ## modo Continuo: lutas vencidas em seguida
 var spin := 0.0
 var force := {} ## so' para fotos de trabalho: vale por cima do que esta' guardado
 
@@ -50,6 +53,7 @@ var force := {} ## so' para fotos de trabalho: vale por cima do que esta' guarda
 func _ready() -> void:
 	randomize()
 	Save.load_all()
+	Extras.mount() # antes de tudo: os lugares do segundo pacote
 	if FileAccess.file_exists(CFG):
 		var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(CFG))
 		if v is Dictionary:
@@ -72,8 +76,9 @@ func _ready() -> void:
 	cfg.level = clampi(int(cfg.level), 0, Quality.LEVELS.size() - 1)
 	cfg.bot = clampi(int(cfg.bot), 0, Bot.LEVELS.size() - 1)
 	Clima.hold = int(force.get("hour", -1)) # so' as fotos de trabalho param a hora; no jogo ela e' sorteada
-	if not Lugares.ALL.has(cfg.place):
+	if not cfg.place in Lugares.ORDER and not force.has("place"):
 		cfg.place = "campo"
+	cfg.mode = Modos.of(str(cfg.mode)).id
 	var v0: Variant = Save.data.get("visual")
 	me = Visual.fix(v0) if v0 is Dictionary else Visual.base("tadao" if int(cfg.get("side", 0)) == 1 else "kenji")
 	me.merge(force.get("visual", {}), true)
@@ -158,6 +163,8 @@ func _cut(cb: Callable) -> void:
 func _world(a: Dictionary, b: Dictionary, where: String, training := false) -> void:
 	_clear()
 	duel = Duel.new()
+	if not training:
+		duel.mode = Modos.of(cfg.mode)
 	duel.audio = null
 	win.box.add_child(duel)
 	duel.start(a, b, where, cfg.bot, training, randi())
@@ -187,7 +194,13 @@ func keep() -> void:
 	Save.store()
 
 
-func fight() -> void:
+## on: o modo Continuo emendando na proxima luta.
+func fight(on := false) -> void:
+	if not on:
+		streak = 0
+	if not Extras.ready(cfg.place):
+		cfg.place = "campo"
+		_tune()
 	fps.position = Vector2(34, 112)
 	fps.visible = cfg.fps
 	_cut(func() -> void:
@@ -195,11 +208,18 @@ func fight() -> void:
 		Clima.draw()
 		var lv := int(cfg.bot)
 		foe = force.get("rival", Visual.rival(lv, randi()))
-		_world(Visual.build(me), Visual.build(foe), cfg.place)
+		var mode := Modos.of(cfg.mode)
+		var mix: bool = mode.get("mix", false)
+		_world(Visual.build(Visual.any_sword(me) if mix else me), Visual.build(Visual.any_sword(foe) if mix else foe), cfg.place)
+		if mode.get("chain", false):
+			duel.entry = ["Luta %d" % (streak + 1), str(Visual.who(foe).name)]
+		elif mode.get("lethal", false):
+			duel.entry = ["Um golpe", "qualquer acerto é fatal"]
 		duel.audio = audio
 		var hud := Hud.new()
 		hud.names = ["Você", Visual.who(foe).name]
 		hud.sim = duel.sim
+		hud.tag = ("Contínuo   %d" % streak) if mode.get("chain", false) else ("" if mode.id == "tres" else str(mode.name))
 		var touch := Touch.new()
 		ui.add_child(touch)
 		ui.add_child(hud)
@@ -259,7 +279,22 @@ func _pause() -> void:
 
 func _result(w: int) -> void:
 	duel.touch.visible = false
+	var chain: bool = Modos.of(cfg.mode).get("chain", false)
+	if chain and w == 0:
+		streak += 1
+		fight(true)
+		return
 	var v := _box("Você venceu" if w == 0 else "Você caiu")
+	if chain:
+		var k := str(int(cfg.bot))
+		var best := int(Save.data.best.get(k, 0))
+		if streak > best:
+			Save.data.best[k] = streak
+			Save.store()
+		for t: String in ["%d %s em seguida" % [streak, "vitória" if streak == 1 else "vitórias"], "Novo recorde" if streak > best else "Recorde no %s: %d" % [Bot.LEVELS[cfg.bot].name, best]]:
+			var l := Fino.label(t, 22, Fino.TEXT if t.ends_with("seguida") else Fino.DIM)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			v.add_child(l)
 	v.add_child(_opt("De novo", fight))
 	v.add_child(_opt("Menu", menu))
 

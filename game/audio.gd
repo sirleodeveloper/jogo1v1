@@ -125,6 +125,10 @@ func play(id: String, vol := 1.0, pitch := 1.0, side := 0.0) -> void:
 	p.stream = bank[id]
 	p.bus = &"Lugar" if fam.begins_with("m_") or fam.begins_with("longe") else (&"Esq" if side < -0.25 else (&"Dir" if side > 0.25 else &"Luta"))
 	var loose := fam.get_slice("_", 0) in LOOSE
+	if not fam.begins_with("m_"):
+		vol *= Save.data.amb if fam.begins_with("d_") or fam.begins_with("longe") else Save.data.luta
+		if vol <= 0.002:
+			return
 	p.volume_db = linear_to_db(vol * Save.data.sfx) + (randf_range(-3.0, 1.5) if loose else randf_range(-1.0, 0.5))
 	p.pitch_scale = pitch * (randf_range(0.92, 1.09) if loose else randf_range(0.96, 1.04))
 	p.play()
@@ -191,7 +195,7 @@ func place(list: Array, loose := {}) -> void:
 func refresh() -> void:
 	music.volume_db = linear_to_db(maxf(0.0001, Save.data.music * 0.6))
 	for l: Dictionary in layers:
-		var v: float = l.v * Save.data.sfx * _quiet
+		var v: float = l.v * Save.data.sfx * Save.data.amb * _quiet
 		v *= lerpf(1.0, lerpf(0.35, 1.25, gust), l.rajada)
 		v *= lerpf(1.0, pour if l.chuva > 0.0 else 1.0 - pour, absf(l.chuva))
 		l.p.volume_db = linear_to_db(maxf(0.0001, v))

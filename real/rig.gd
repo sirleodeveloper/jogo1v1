@@ -259,12 +259,7 @@ func dress(v: Dictionary) -> void:
 		o[n].set_shader_parameter("under_c", Color("7d7361") if v.outfit != "cota" else Color("5a5040"))
 		o[n].set_shader_parameter("fray", 0.0 if leather else (0.35 if n == "malha" else 1.0))
 		o[n].set_shader_parameter("raw", 1.5 if leather else (0.25 if n == "malha" else 1.0))
-	if sword:
-		sword.queue_free()
-	build.sword = Visual.sword(v) if build.has("visual") else build.sword
-	sword = _blade(v)
-	add_child(sword)
-	_grasp(Visual.sex(v))
+	rearm(v)
 	cls = "duas" # todas as laminas daqui se seguram com as duas maos
 	two_hands = true
 	if pano and pano.ok:
@@ -277,6 +272,20 @@ func dress(v: Dictionary) -> void:
 			mt.set_shader_parameter("pano_rot", pano.rot_tex)
 			mt.set_shader_parameter("pano_row", float(slot))
 			mt.set_shader_parameter("pano_on", 1.0 if pano_on else 0.0)
+
+
+## So' a espada: lamina nova na mesma mao.
+func rearm(v: Dictionary) -> void:
+	visual = v
+	var far: int = sword.find_children("*", "VisualInstance3D", true, false)[0].layers if sword else 1 # no espelho d'agua ela tambem aparece embaixo
+	if sword:
+		sword.queue_free()
+	build.sword = Visual.sword(v) if build.has("visual") else build.sword
+	sword = _blade(v)
+	add_child(sword)
+	for n: VisualInstance3D in sword.find_children("*", "VisualInstance3D", true, false):
+		n.layers = far
+	_grasp(Visual.sex(v))
 
 
 ## Cores e estampas escolhidas por cima do traje.

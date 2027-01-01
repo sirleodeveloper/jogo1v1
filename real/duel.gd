@@ -7,8 +7,11 @@ const RealFx = preload("res://real/fx.gd")
 const Pano = preload("res://real/pano.gd")
 var pano: Pano
 const Trapos = preload("res://real/trapos.gd")
+const Arsenal = preload("res://sim/arsenal.gd")
 const Presa = preload("res://real/presa.gd")
 var trapos := Trapos.new()
+var mode := {} ## real/modos.gd
+var entry := ["", ""] ## titulo e linha da entrada, quando a luta tem um so' assalto
 var choice := -1 ## testes: 1 a lamina fica, 0 sai
 var dark := 0 ## quadros em que a roupa rasgada e' desenhada com a tela escura, so' para o shader ficar pronto
 var turn_ := randi() % 2 ## as duas formas se revezam, para nenhuma virar regra
@@ -19,6 +22,8 @@ func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training:
 	add_child(arena)
 	arena.build(arena_id)
 	sim.training = training
+	sim.need = int(mode.get("need", 2))
+	sim.lethal = mode.get("lethal", false)
 	sim.setup(a, b)
 	bot = Bot.new()
 	bot.setup(level, 1, sd)
@@ -125,14 +130,29 @@ func _dust(p: Vector3, n: int) -> void:
 		arena.leaves.kick(Vector3(p.x, 0, p.z), 0.8, v * 18.0, 1.3)
 
 
+func _heading(n: int) -> Array:
+	var h: Array = entry if entry[0] != "" else super(n)
+	return [h[0], "%s   ×   %s" % [RealRig.Visual.blade_name(rigs[0].visual), RealRig.Visual.blade_name(rigs[1].visual)]] if mode.get("mix", false) else h
+
+
+## Modo Aleatorio: assalto novo, espadas novas. O corpo e a roupa ficam como estao.
+func _shuffle() -> void:
+	for i in 2:
+		var v: Dictionary = RealRig.Visual.any_sword(rigs[i].visual)
+		rigs[i].rearm(v)
+		sim.f[i].stats = Arsenal.stats(RealRig.Visual.sword(v), "livre")
+
+
 ## A lamina corta o ar: folhas perto se levantam no rumo do golpe.
 func _event(e: Dictionary) -> void:
+	if e.type == "round" and e.n > 1 and mode.get("mix", false):
+		_shuffle()
 	if e.type in ["hit", "graze"]:
 		victim = 1 - e.who
 		how = e.attack
 	super(e)
 	if e.type in ["round_end", "match_end"] and e.winner >= 0: # so' quem ficou de pe' solta o ar
-		later.append([1.5, "alivio_" + rigs[e.winner].sex, 0.5, 1.0, int(e.winner)])
+		later.append([1.5, "alivio_" + rigs[e.winner].sex, 0.38, 0.86, int(e.winner)])
 	if e.type == "round":
 		later.clear()
 		trapos.clear()
@@ -197,13 +217,13 @@ func _pry(i: int, h: Presa) -> void:
 				shake = maxf(shake, 0.30)
 			"puxa":
 				_snd("puxa", 0.75, 1.0, v)
-				_snd("effort", 0.42, 0.94, i)
+				_snd("effort", 0.30, 0.84, i)
 				rigs[v].impact(1.0, Vector3(0, 0.1, 1.0), true) # o corpo vem junto
 				fx.rope(rigs[v].wound_world(), Vector3(-sim.f[v].facing * -0.3, 0.1, 0.6), 12, 1.6, 0.0)
 				shake = maxf(shake, 0.22)
 				_buzz(18, i)
 			"forca":
-				_snd("effort", 0.62, 0.88, i)
+				_snd("effort", 0.44, 0.80, i)
 				_snd("torce", 0.9, 1.0, v)
 				rigs[v].impact(1.3, Vector3(0, 0.1, 1.0), true)
 				_buzz(25, i)
@@ -231,7 +251,7 @@ func _pry(i: int, h: Presa) -> void:
 				shake = maxf(shake, 0.5)
 				_buzz(70, i)
 			"larga":
-				_snd("alivio_" + rigs[i].sex, 0.6, 1.0, i)
+				_snd("alivio_" + rigs[i].sex, 0.42, 0.86, i)
 	h.news.clear()
 
 
@@ -445,6 +465,9 @@ func _snd(id: String, vol := 1.0, pitch := 1.0, who := -1) -> void:
 			who = victim
 	if VOZ.has(id):
 		id = VOZ[id] + "_" + rigs[who].sex
+	if id.begins_with("morre"): # so' ar que sai do peito: fica grave em qualquer pessoa
+		audio.play(id, vol, minf(pitch, 1.0) * randf_range(0.94, 1.0), side_of(who))
+		return
 	if who >= 0 and (id.ends_with("_m") or id.ends_with("_f")): # cada pessoa na sua altura
 		pitch *= rigs[who].voice
 	audio.play(id, vol, pitch, side_of(who))

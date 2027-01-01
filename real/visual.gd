@@ -149,6 +149,25 @@ static func build(v: Dictionary) -> Dictionary:
 	return {"sword": sword(v), "style": "livre", "look": {}, "visual": v}
 
 
+## A mesma pessoa com outra espada, toda sorteada (modo Aleatorio).
+static func any_sword(v: Dictionary) -> Dictionary:
+	var o := v.duplicate()
+	o.model = randi() % SWORDS.size()
+	o.length = randi() % TAKE.length
+	o.weight = randi() % TAKE.weight
+	o.finish = randi() % TAKE.finish
+	o.wrap = randi() % TAKE.wrap
+	o.metal = randi() % TAKE.metal
+	o.tsuba = TSUBA.pick_random()[0]
+	return o
+
+
+## "Nodachi, longa, pesada"
+static func blade_name(v: Dictionary) -> String:
+	var l := [SWORDS[v.model].name, ["muito curta", "curta", "", "longa", "muito longa"][v.length], ["muito leve", "leve", "", "pesada", "muito pesada"][v.weight]]
+	return ", ".join(l.filter(func(t: String) -> bool: return t != ""))
+
+
 ## Rival sorteado: uma das pessoas com a figura dela, variando um pouco por cima para nunca sair uma fantasia.
 static func rival(_level: int, sd: int, quem := "") -> Dictionary:
 	var r := RandomNumberGenerator.new()

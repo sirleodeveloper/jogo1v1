@@ -5,7 +5,7 @@ const Clima = preload("res://real/clima.gd")
 
 const R := "res://assets/real/"
 const L := R + "lugar/"
-const ORDER := ["campo", "deserto", "savana", "fiorde", "castelo", "mata", "sakura", "neve", "agua", "ponte", "chuva"]
+const ORDER := ["campo", "milharal", "queimada", "porto", "coliseu", "deserto", "savana", "fiorde", "castelo", "mata", "sakura", "neve", "agua", "ponte"] ## os que se pode escolher; a floresta na chuva continua em ALL, guardada
 const ALL := {
 	"campo": {"name": "Campo", "dust": "7d5f42", "atlas": "planta", "leaves": 1.0,
 		"plant": [Vector3(0.80, 0.86, 0.74), Vector3(1.12, 1.04, 0.92)],
@@ -35,6 +35,25 @@ const ALL := {
 		"lum": {"earth": Vector3(0.95, 0.94, 0.86), "field": Vector3(0.82, 0.92, 0.70)},
 		"chaff": [Color("b8a868"), Color("7f8048"), 0.017, 0.5],
 		"fall": {"n": 70, "color_a": "a8783c", "color_b": "7a4a22", "size": 0.030, "slim": 0.6, "fall": 0.32, "gale": Vector2(1.6, 0.16), "sway": 0.6, "box": Vector3(18, 5, 8), "mid": Vector3(0, 0, -2.0)}},
+	"porto": {"name": "Porto antigo", "foley": "step_pedra", "dust": "8f867a", "atlas": "verde", "leaves": 0.0, "piso": true,
+		"plant": [Vector3(0.78, 0.66, 0.52), Vector3(1.10, 0.92, 0.72)],
+		"lum": {"earth": Vector3(0.80, 0.86, 0.92), "field": Vector3(0.70, 0.84, 0.94), "air": Vector3(0.90, 0.96, 1.02), "mist": 1.15},
+		"fall": {"n": 40, "petal": 0.0, "color_a": "c4c6c4", "color_b": "9c9c96", "size": 0.011, "slim": 0.8, "fall": 0.14, "gale": Vector2(2.2, 0.20), "sway": 0.6, "alpha": 0.55, "box": Vector3(18, 5, 8), "mid": Vector3(0, 0, -2.0)}},
+	"coliseu": {"name": "Coliseu grego", "foley": "step_areia", "dust": "c2a680", "atlas": "planta", "leaves": 0.0, "piso": true,
+		"plant": [Vector3(0.90, 0.80, 0.60), Vector3(1.20, 1.04, 0.80)],
+		"lum": {"earth": Vector3(1.40, 1.20, 0.95), "field": Vector3(1.20, 1.04, 0.84), "exp": 0.93, "mist": 0.9},
+		"chaff": [Color("c9b48a"), Color("a8875a"), 0.016, 0.45],
+		"fall": {"n": 50, "petal": 0.0, "color_a": "d6bd98", "color_b": "b29a74", "size": 0.010, "slim": 1.0, "fall": 0.10, "gale": Vector2(1.9, 0.10), "sway": 0.3, "alpha": 0.6, "box": Vector3(18, 3, 8), "mid": Vector3(0, -0.4, -1.5)}},
+	"queimada": {"name": "Floresta queimada", "foley": "step_folhas", "dust": "4c4844", "atlas": "planta", "leaves": 0.0, "piso": true,
+		"plant": [Vector3(0.070, 0.072, 0.080), Vector3(0.155, 0.150, 0.155)],
+		"lum": {"earth": Vector3(0.50, 0.48, 0.48), "field": Vector3(0.52, 0.50, 0.50), "air": Vector3(1.0, 0.95, 0.90), "mist": 1.3},
+		"chaff": [Color("2a2725"), Color("6a645e"), 0.016, 0.4],
+		"fall": {"n": 130, "petal": 0.0, "color_a": "a8a4a0", "color_b": "3c3836", "size": 0.020, "slim": 0.7, "fall": 0.20, "gale": Vector2(0.8, 0.14), "sway": 0.7, "alpha": 0.75, "box": Vector3(18, 5, 9), "mid": Vector3(0, 0, -1.5)}},
+	"milharal": {"name": "Milharal", "foley": "step_seca", "dust": "75583c", "atlas": "milho", "leaves": 0.5, "piso": true,
+		"plant": [Vector3(0.95, 0.92, 0.84), Vector3(1.35, 1.26, 1.10)], "leaf": [Vector3(0.20, 0.145, 0.060), Vector3(0.32, 0.240, 0.110)],
+		"lum": {"earth": Vector3(0.95, 0.84, 0.64), "field": Vector3(0.95, 0.90, 0.58)},
+		"chaff": [Color("d2b878"), Color("a07c40"), 0.022, 0.5],
+		"fall": {"n": 70, "color_a": "cdb27a", "color_b": "9c7a44", "size": 0.028, "slim": 0.35, "fall": 0.26, "gale": Vector2(1.7, 0.16), "sway": 0.7, "box": Vector3(18, 5, 8), "mid": Vector3(0, 0, -2.0)}},
 	"mata": {"name": "Mata alta", "foley": "step_folhas", "dust": "5c5438", "atlas": "verde", "leaves": 0.35,
 		"plant": [Vector3(0.62, 0.70, 0.50), Vector3(0.98, 0.98, 0.72)], "blade": [Vector3(0.050, 0.082, 0.024), Vector3(0.150, 0.180, 0.060)],
 		"land": [Vector3(0.085, 0.072, 0.042), Vector3(0.26, 0.40, 0.13)], "leaf": [Vector3(0.10, 0.075, 0.028), Vector3(0.17, 0.150, 0.045)],
@@ -72,6 +91,10 @@ const SONS := { ## camadas de cada lugar: o vento manda no campo aberto e quase 
 	"savana": [[{"id": "amb_prado", "v": 0.46, "rajada": 1.0}, {"id": "amb_vasto", "v": 0.34, "rajada": 0.7}], {"d_folha": [8.0, 0.5], "d_galho": [26.0, 0.3]}, [0.02, 0.2, 0.9]],
 	"fiorde": [[{"id": "amb_frio", "v": 0.46, "rajada": 1.0}, {"id": "amb_onda", "v": 0.52}], {"d_pedra": [24.0, 0.25]}, [0.05, 0.55, 0.6, 310.0, -24.0]],
 	"castelo": [[{"id": "amb_copa", "v": 0.24, "rajada": 0.8}], {"d_pedra": [14.0, 0.45], "d_galho": [22.0, 0.3], "d_folha": [12.0, 0.35]}, [0.16, 0.55, 0.45, 95.0, -20.0]],
+	"porto": [[{"id": "amb_onda", "v": 0.38}, {"id": "amb_margem", "v": 0.16}, {"id": "amb_frio", "v": 0.14, "rajada": 1.0}], {"d_corda": [6.0, 0.55], "d_agua": [9.0, 0.4]}, [0.10, 0.45, 0.5, 180.0, -22.0]],
+	"coliseu": [[{"id": "amb_vasto", "v": 0.40, "rajada": 1.0}], {"d_pedra": [13.0, 0.45]}, [0.17, 0.62, 0.45, 120.0, -18.0]],
+	"queimada": [[{"id": "amb_vasto", "v": 0.34, "rajada": 1.0}, {"id": "amb_frio", "v": 0.16, "rajada": 0.8}], {"d_galho": [6.0, 0.6]}, [0.08, 0.40, 0.7]],
+	"milharal": [[{"id": "amb_prado", "v": 0.58, "rajada": 1.0}, {"id": "amb_copa", "v": 0.14, "rajada": 1.0}], {"d_folha": [4.0, 0.6]}, [0.04, 0.22, 0.85]],
 	"mata": [[{"id": "amb_copa", "v": 0.34, "rajada": 0.8}], {"d_galho": [11.0, 0.5], "d_folha": [9.0, 0.5]}, [0.10, 0.42, 0.75]],
 	"sakura": [[{"id": "amb_copa", "v": 0.30, "rajada": 0.8}, {"id": "amb_prado", "v": 0.16, "rajada": 1.0}], {"d_folha": [9.0, 0.4]}, [0.06, 0.35, 0.75]],
 	"neve": [[{"id": "amb_frio", "v": 0.66, "rajada": 1.0}], {"d_neve": [13.0, 0.5]}, []],
@@ -79,7 +102,7 @@ const SONS := { ## camadas de cada lugar: o vento manda no campo aberto e quase 
 	"ponte": [[{"id": "amb_vale", "v": 0.58}, {"id": "amb_frio", "v": 0.30, "rajada": 1.0}], {"d_corda": [7.0, 0.55]}, [0.10, 0.75, 0.4, 420.0, -18.0]],
 	"chuva": [[{"id": "chuva_mata", "v": 0.42, "chuva": -0.25}, {"id": "chuva_forte", "v": 0.78, "chuva": 1.0}, {"id": "chuva_perto", "v": 0.36, "chuva": -0.8}], {"pingo": [0.35, 0.55]}, [0.07, 0.35, 0.8]],
 	"inicio": [[{"id": "amb_menu", "v": 0.55}], {}, []]}
-const ABERTO := {"campo": 1.0, "deserto": 1.0, "savana": 0.9, "fiorde": 1.0, "neve": 1.0, "ponte": 0.8, "agua": 0.5, "sakura": 0.45, "castelo": 0.3, "mata": 0.25, "chuva": 0.3} ## quanto a rajada se ouve
+const ABERTO := {"campo": 1.0, "deserto": 1.0, "savana": 0.9, "fiorde": 1.0, "neve": 1.0, "ponte": 0.8, "porto": 0.7, "coliseu": 0.5, "queimada": 0.7, "milharal": 0.9, "agua": 0.5, "sakura": 0.45, "castelo": 0.3, "mata": 0.25, "chuva": 0.3} ## quanto a rajada se ouve
 static var id := "campo"
 static var _info := {}
 

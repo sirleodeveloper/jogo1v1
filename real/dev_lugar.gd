@@ -1,6 +1,6 @@
 extends Node
 ## Um lugar visto do menu ou no meio de uma luta (so' para trabalhar).
-## godot --fixed-fps 60 res://real/dev_lugar.tscn -- saida.png lugar hora(0..4) nivel menu|luta quadros=60,200 [cam=x,y,z,ax,ay,az,fov] [semente=7] [golpe = fotos logo depois do primeiro ferimento] [vence = de perto em quem venceu] [fraco = o samurai costuma vencer] [tras = pelas costas] [mede] [semui] [tela=treino|config|visual:corpo]
+## godot --fixed-fps 60 res://real/dev_lugar.tscn -- saida.png lugar hora(0..4) nivel menu|luta quadros=60,200 [cam=x,y,z,ax,ay,az,fov] [semente=7] [golpe = fotos logo depois do primeiro ferimento] [vence = de perto em quem venceu] [fraco = o samurai costuma vencer] [tras = pelas costas] [mede] [semui] [tela=treino|mapa|visual:corpo] [modo=tres|um|sorte|seguido]
 const Bot = preload("res://sim/bot.gd")
 
 
@@ -23,6 +23,9 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	var m: Node = load("res://real/main.tscn").instantiate()
 	m.set("force", {"level": int(a[3]), "place": a[1], "hour": int(a[2]), "auto": false, "res": 1.0})
+	for x in a:
+		if x.begins_with("modo="): # modo=sorte
+			m.force.mode = x.trim_prefix("modo=")
 	add_child(m)
 	while m.duel == null:
 		await get_tree().process_frame

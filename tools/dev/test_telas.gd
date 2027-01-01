@@ -16,6 +16,10 @@ func _buttons(m: Node) -> Array:
 	return m.telas.body.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return not b.is_queued_for_deletion())
 
 
+func _names(m: Node) -> Array:
+	return _buttons(m).map(func(b: Button) -> String: return b.text)
+
+
 func _wait(k: int) -> void:
 	for i in k:
 		await process_frame
@@ -28,17 +32,48 @@ func _initialize() -> void:
 	root.add_child(m)
 	await _wait(90)
 	_check(m.telas != null and m.telas.page == "", "abriu no inicio")
-	_check(_buttons(m).map(func(b: Button) -> String: return b.text) == ["CAMPANHA", "TREINO", "ONLINE", "PERSONALIZAÇÃO", "CONFIGURAÇÕES"], "itens do menu")
-	for p in ["campanha", "online", "treino", "config"]:
+	_check(_names(m) == ["JOGAR", "CONFIGURAÇÕES"], "itens do menu")
+	var tree := {"jogar": ["‹  VOLTAR", "ONLINE", "SOLO", "CAMPANHA"], "solo": ["‹  VOLTAR", "TREINO"], "treino": ["‹  VOLTAR", "Mapa", "Personalização", "Nível", "Modo", "JOGAR"], "config": ["‹  VOLTAR", "GRÁFICO", "VOLUME"], "online": ["‹  VOLTAR"], "campanha": ["‹  VOLTAR"]}
+	for p: String in tree:
+		m.telas.open(p)
+		await _wait(3)
+		_check(_names(m) == tree[p], "botoes de %s: %s" % [p, _names(m)])
+	for p: String in m.telas.UP: # cada palavra leva a' sua tela, e o voltar traz de volta
+		m.telas.open(p)
+		await _wait(2)
+		_check(m.telas.back() and m.telas.page == m.telas.UP[p], "voltou de " + p)
+	_check(not m.telas.UP.values().has("inicio") and not (func() -> bool: m.telas.open(""); return m.telas.back()).call(), "no inicio o voltar sai do jogo")
+	for w: Array in [["", "JOGAR", "jogar"], ["jogar", "SOLO", "solo"], ["solo", "TREINO", "treino"], ["treino", "Mapa", "mapa"], ["treino", "Personalização", "visual"], ["treino", "Nível", "nivel"], ["treino", "Modo", "modo"], ["jogar", "ONLINE", "online"], ["jogar", "CAMPANHA", "campanha"], ["", "CONFIGURAÇÕES", "config"], ["config", "GRÁFICO", "grafico"], ["config", "VOLUME", "volume"]]:
+		m.telas.open(w[0])
+		await _wait(2)
+		for b: Button in _buttons(m):
+			if b.text == w[1]:
+				b.pressed.emit()
+				break
+		_check(m.telas.page == w[2], "%s abre %s" % [w[1], w[2]])
+	for p in ["grafico", "volume"]:
 		m.telas.open(p)
 		await _wait(3)
 		for b: Button in _buttons(m):
-			if is_instance_valid(b) and not b.text in ["LUTAR", "‹  VOLTAR", "Alto", "Baixo", "Médio"]:
+			if is_instance_valid(b) and not b.text in ["‹  VOLTAR", "Alto", "Baixo", "Médio"]:
 				b.pressed.emit()
 				n += 1
 				await _wait(1)
 		_check(m.telas.page == p, "ficou em " + p)
-		_check(m.telas.back() and m.telas.page == "", "voltou de " + p)
+	for i in m.Lugares.ORDER.size():
+		m.telas.open("mapa")
+		await _wait(2)
+		var bs: Array = m.telas.body.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.has_meta("lugar") and not b.is_queued_for_deletion())
+		_check(bs.size() == m.Lugares.ORDER.size(), "um quadro por lugar")
+		bs[i].pressed.emit()
+		_check(m.cfg.place == m.Lugares.ORDER[i] and m.telas.page == "treino", "escolheu " + m.Lugares.ORDER[i])
+	_check(not "chuva" in m.Lugares.ORDER, "sem o mapa da chuva")
+	for k in [["nivel", "bot", [0, 1, 2, 3]], ["modo", "mode", ["tres", "um", "sorte", "seguido"]]]:
+		for i in 4:
+			m.telas.open(k[0])
+			await _wait(2)
+			_buttons(m)[i + 1].pressed.emit()
+			_check(m.cfg[k[1]] == k[2][i] and m.telas.page == "treino", "%s %d" % [k[0], i])
 	for tab in ["corpo", "traje", "cores", "espada"]:
 		m.telas.tab = tab
 		m.telas.open("visual")
@@ -63,13 +98,15 @@ func _initialize() -> void:
 					break
 			await _wait(1)
 			_check(str(Visual.fix(m.me)) == str(m.me), "sorteio")
-	for p in ["", "treino", "config", "campanha"]:
+	for p in ["", "jogar", "solo", "treino", "mapa", "config", "campanha"]:
 		m.telas.open(p)
 		await _wait(3)
 		_check(not m.duel.rigs[0].visible and not m.duel.rigs[1].visible, "menu sem bonecos: " + p)
 	for i in 200:
 		var v := Visual.rival(i % 4, i)
 		_check(str(Visual.fix(v)) == str(v), "rival %d" % i)
+	m.cfg.mode = "tres"
+	m.cfg.place = "campo"
 	for i in 2: # luta, pausa, volta
 		m.fight()
 		await _wait(60)

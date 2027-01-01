@@ -215,6 +215,13 @@ func _buzz(ms: int, who := 0) -> void:
 		Input.vibrate_handheld(ms)
 
 
+## O que se le na entrada de cada assalto: titulo e linha de baixo.
+func _heading(n: int) -> Array:
+	if sim.training:
+		return ["Treino", ""]
+	return ["Último assalto" if sim.need > 1 and sim.f[0].wins == sim.need - 1 and sim.f[1].wins == sim.need - 1 else "Assalto %d" % n, ""]
+
+
 func _say(t: String, sub := "", hold := 0.9) -> void:
 	if hud:
 		hud.say(t, sub, hold)
@@ -228,7 +235,8 @@ func _event(e: Dictionary) -> void:
 				r.reset()
 			for i in 2:
 				last_step[i] = 0
-			_say("Treino" if sim.training else ("Último assalto" if sim.f[0].wins == 1 and sim.f[1].wins == 1 else "Assalto %d" % e.n), "", 0.5)
+			var head := _heading(e.n)
+			_say(head[0], head[1], 0.5 if head[1] == "" else 1.1)
 			_snd("draw", 0.55)
 		"fight":
 			_say("Lutem!", "", 0.35)

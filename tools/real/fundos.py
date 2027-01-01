@@ -19,7 +19,7 @@ def place(id_, far, close, q=90, um=False):  # um: a camada de perto e' uma peca
             near.append({"tex": f"res://assets/real/lugar/{id_}_perto{n}.bin", "rect": r, "tree": [-1, 2], "root": .93, "sol": shade(c.split()[3], r, 22.1 if um else K)}); files.append([f, *r])
     raios(id_, band, files); O[id_] = {"tex": f"res://assets/real/lugar/{id_}_longe.bin", "band": band, "near": near}; print(id_, band, [n["rect"] for n in near])
 for id_, f, c in (("campo", "mata", "perto"), ("sakura", "sakura_longe", "sakura_perto"), ("neve", "neve_longe", "neve_perto"), ("mata", "verde_longe", "verde_perto"), ("agua", "montanha", "agua_perto"), ("ponte", "ponte_longe", "ponte_perto"), ("chuva", "chuva_longe", "chuva_perto"),
-        *((i, i + "_longe", i + "_perto") for i in ("deserto", "savana", "fiorde", "castelo"))):
+        *((i, i + "_longe", i + "_perto") for i in ("deserto", "savana", "fiorde", "castelo", "porto", "coliseu", "queimada", "milharal"))):
     if SO and id_ not in SO: continue
     if os.path.exists(f"{I}/{f}.webp") and os.path.exists(f"{I}/{c}.webp"): place(id_, f, c, um=id_ == "agua")
     else: print("falta", id_)

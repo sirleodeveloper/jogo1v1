@@ -1,9 +1,13 @@
 """Tira do pacote o que o APK instalado ja' tem igual: python slim.py build/pack.pck
 A lista do APK (caminho, tamanho, md5) mora em tools/apk_base.json. Saiu APK novo: refazer: python slim.py --base app.apk
+Lugares de EXTRA saem para build/extra.pck (o GitHub nao aceita arquivo de mais de 100 MB) e o pacote principal leva extras.json, que diz onde baixar (real/extras.gd).
 O pacote abre por cima do APK (load_resource_pack), entao o que falta nele vem de la'."""
 import glob, hashlib, json, os, struct, sys, zipfile
 # imagens grandes vao comprimidas, sem perda (real/foto.gd abre): atlas de planta, chao, tecido e couro
-FOLHAS = ("verde", "flor", "planta", "dobra"); FINS = ("_chao_n", "_chao_c", "_chao_s", "_m", "_n"); TRAMA = ("linen", "wool", "leather", "hessian", "malha"); NUM = (".pano.bin", "_terreno.bin", "_capim.bin", "_folhas.bin", "_oculta.bin", "/fundos.json", "/maos.json", "/sons.bin") # Foto.bytes abre
+FOLHAS = ("verde", "milho", "flor", "planta", "dobra"); FINS = ("_chao_n", "_chao_c", "_chao_s", "_m", "_n"); TRAMA = ("linen", "wool", "leather", "hessian", "malha"); NUM = (".pano.bin", "_terreno.bin", "_capim.bin", "_folhas.bin", "_oculta.bin", "/fundos.json", "/maos.json", "/sons.bin") # Foto.bytes abre
+EXTRA = ("porto", "coliseu", "queimada", "milharal"); ATLAS = ("milho",); ONDE = "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/"
+def fora(k):  # vai no segundo pacote? (os numeros dos fundos, a foto do mapa e os sons ficam no principal)
+    f = k.split("/")[-1]; return ("real/lugar/" in k or "/imported/" in k) and (f.split("_")[0] in EXTRA or f.split(".")[0].removesuffix("_l") in ATLAS)
 def cena(d):
     """.scn do Godot vem em blocos de 4 KB, cada um comprimido sozinho; aqui o mesmo conteudo vai em blocos de 1 MB (o motor le qualquer tamanho)"""
     import zstandard as z
@@ -34,8 +38,13 @@ for _ in range(n):
         if len(z) < len(body) * .97: name = ("res://" if name.startswith(b"res://") else "").encode() + k.encode() + b".br"; name += b"\0" * (-len(name) % 4); body = struct.pack("<I", len(body)) + z; md = hashlib.md5(body).digest()
     elif k.endswith(".scn") and body[:4] == b"RSCC": body = cena(body); md = hashlib.md5(body).digest()
     keep.append((name, body, md, fl))
-o = bytearray(d[:start]); tab = bytearray(struct.pack("<I", len(keep)))
-for name, body, md, fl in keep:
-    o += b"\0" * (-(len(o) - start) % 32); tab += struct.pack("<I", len(name)) + name + struct.pack("<QQ", len(o) - start, len(body)) + md + struct.pack("<I", fl); o += body
-o += b"\0" * (-len(o) % 32); o[32:40] = struct.pack("<Q", len(o)); o += tab
-open(p, "wb").write(o); print("pacote: %d de %d arquivos, %.1f MiB (saiu %.1f)" % (len(keep), n, len(o) / 2**20, cut / 2**20))
+def grava(p, keep):
+    o = bytearray(d[:start]); tab = bytearray(struct.pack("<I", len(keep)))
+    for name, body, md, fl in keep:
+        o += b"\0" * (-(len(o) - start) % 32); tab += struct.pack("<I", len(name)) + name + struct.pack("<QQ", len(o) - start, len(body)) + md + struct.pack("<I", fl); o += body
+    o += b"\0" * (-len(o) % 32); o[32:40] = struct.pack("<Q", len(o)); o += tab; open(p, "wb").write(o); print("%s: %d de %d arquivos, %.1f MiB" % (p, len(keep), n, len(o) / 2**20)); return bytes(o)
+pre = b"res://" if keep[0][0].startswith(b"res://") else b""; sai = [fora(k[0].rstrip(b"\0").decode()) for k in keep]; E = [k for k, s in zip(keep, sai) if s]; keep = [k for k, s in zip(keep, sai) if not s]
+if E:
+    x = grava(os.path.join(os.path.dirname(p), "extra.pck"), sorted(E)); sha = hashlib.sha256(x).hexdigest(); body = json.dumps([{"url": ONDE + "extra-%s.pck" % sha[:16], "sha256": sha, "size": len(x), "places": EXTRA}]).encode()
+    name = pre + b"extras.json"; name += b"\0" * (-len(name) % 4); keep.append((name, body, hashlib.md5(body).digest(), 0))
+grava(p, keep); print("saiu %.1f MiB que o APK ja' tem" % (cut / 2**20))

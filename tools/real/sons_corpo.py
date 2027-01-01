@@ -136,8 +136,12 @@ if want("voz"):
     voz("esforco_f", [("fa_effort_0.wav", 0.92), ("fa_effort_1.wav", 0.80), ("wf_female_jump_2.ogg", 0.80), ("wf_female_jump_1.ogg", 0.78), ("wf_female_dash_1.ogg", 0.90), ("wf_female_wj_2.ogg", 0.95)], -20, 0.34, lo=160, ar=af)
     voz("dor_m", [(o % "hurt_0", 1.0), (o % "hurt_1", 1.0), (o % "hurt_2", 1.0), (o % "hurt_3", 1.0), ("rp_death_voice_1.wav", 1.0), ("mb_hurt_5.wav", 0.80), ("md_heavy_0.wav", 0.66)], -16, 0.6, ar=am)
     voz("dor_f", [("fa_hurt_0.wav", 0.95), ("fa_hurt_1.wav", 0.78), ("fa_heavy_0.wav", 0.92), ("fa_heavy_1.wav", 0.80), ("wf_female_pain100.ogg", 0.86), ("wf_female_pain50.ogg", 0.92), ("wf_female_dash_2.ogg", 0.84)], -16, 0.6, lo=160, ar=af)
-    voz("morre_m", [(o % "death_0", 1.0), (o % "death_1", 1.0), (o % "death_2", 1.0), ("wf_padpork_death.ogg", 1.0), ("md_severe_1.wav", 0.62)], -15, 1.3, fo=0.35, ar=am)
-    voz("morre_f", [("fa_death_0.wav", 0.84), ("fa_heavy_2.wav", 0.86), ("wf_female_death.ogg", 0.84), ("fa_severe_0.wav", 0.78)], -15, 1.3, lo=160, fo=0.35, ar=af)
+    # queda: ninguem geme. O ar e' posto para fora do peito num sopro curto, grave e abafado (0.20: as gravacoes de morte iam a 900 Hz)
+    for s, a, p0 in (("m", "ar_m_%d.wav", 0.60), ("f", "ar_f_%d.wav", 0.66)):
+        for i in range(4):
+            L = [(at(["ss_r_sigh.wav", "ss_r_puff_b.wav"], i), 0.0, 0, dict(pitch=p0 * j(0.95, 1.05), lo=90, hi=1500, dur=0.50, fi=0.006, fo=0.34)), (a % at((0, 3, 2, 1), i), 0.02, -5, dict(pitch=p0 * 0.95, lo=90, hi=1300, dur=0.46, fi=0.02, fo=0.32)),
+                 (KI + "impactSoft_medium_00%d.ogg" % i, 0.0, -9, dict(pitch=0.9, lo=60, hi=420, dur=0.16, fo=0.1)), (at(f("cloth_drop", 3), i), 0.03, -14, dict(pitch=0.8, lo=150, hi=2200, dur=0.3, fo=0.2))]
+            save("morre_%s_%d" % (s, i), mix(L, 0.04), -21, 1.1, q=2)
     for s, a, g in (("m", "ar_m_%d.wav", ["ss_r7_breath_a.wav", "ss_r7_breath_b.wav"]), ("f", "ar_f_%d.wav", ["ar_f_1.wav", "ar_f_3.wav"])):
         p0 = 1.0 if s == "m" else 1.0
         for i in range(4): # raspao: so' o ar que entra pelos dentes

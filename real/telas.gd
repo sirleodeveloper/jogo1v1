@@ -1,5 +1,6 @@
 extends Control
-## As telas do menu, por cima da mesma cena viva: inicio, treino, personalizacao, configuracoes e os dois espacos reservados.
+## As telas do menu, por cima da mesma cena viva.
+## Inicio > Jogar > (Online, Solo > Treino > mapa, personalizacao, nivel, modo, jogar, Campanha) e Inicio > Configuracoes > (Grafico, Volume).
 
 const F = preload("res://ui/fino.gd")
 const Save = preload("res://game/save.gd")
@@ -9,9 +10,15 @@ const Arsenal = preload("res://sim/arsenal.gd")
 const Lugares = preload("res://real/lugares.gd")
 const Quality = preload("res://real/quality.gd")
 const Bot = preload("res://sim/bot.gd")
+const Foto = preload("res://real/foto.gd")
+const Modos = preload("res://real/modos.gd")
+const Extras = preload("res://real/extras.gd")
 const LEFT := 78.0
 const SWORD := ["model", "length", "weight", "tsuba", "metal", "wrap", "finish"]
-const ITEMS := [["campanha", "CAMPANHA"], ["treino", "TREINO"], ["online", "ONLINE"], ["visual", "PERSONALIZAÇÃO"], ["config", "CONFIGURAÇÕES"]]
+const SOON := "em desenvolvimento"
+## de onde cada tela saiu: e' para la' que o VOLTAR leva
+const UP := {"jogar": "", "config": "", "online": "jogar", "solo": "jogar", "campanha": "jogar", "treino": "solo",
+	"mapa": "treino", "visual": "treino", "nivel": "treino", "modo": "treino", "grafico": "config", "volume": "config"}
 ## camera: posicao, para onde olha, abertura
 const WIDE := [Vector3(0.6, 1.40, 8.0), Vector3(0.6, 1.60, 0.0), 32.0]
 var main: Node
@@ -54,15 +61,22 @@ func open(p := "") -> void:
 	_blade_off()
 	body.modulate.a = 0.0
 	create_tween().tween_property(body, "modulate:a", 1.0, 0.25)
-	(shade.material as ShaderMaterial).set_shader_parameter("k", 1.0 if p in ["", "visual"] else 1.35)
-	(shade.material as ShaderMaterial).set_shader_parameter("wide", {"": 0.62, "visual": 0.66, "treino": 1.6}.get(p, 0.9))
+	(shade.material as ShaderMaterial).set_shader_parameter("k", 1.0 if p in ["", "jogar", "solo", "visual"] else 1.35)
+	(shade.material as ShaderMaterial).set_shader_parameter("wide", {"": 0.62, "jogar": 0.66, "solo": 0.62, "visual": 0.66, "treino": 1.5, "mapa": 1.7}.get(p, 0.9))
 	match p:
 		"": _home()
+		"jogar": _list("JOGAR", [["online", "ONLINE", SOON], ["solo", "SOLO", ""], ["campanha", "CAMPANHA", SOON]], 1)
+		"solo": _list("SOLO", [["treino", "TREINO", ""]])
 		"treino": _train()
+		"mapa": _maps()
+		"nivel": _levels()
+		"modo": _modes()
 		"visual": _look()
-		"config": _config()
-		"campanha": _soon("CAMPANHA", "O modo história está sendo escrito.")
+		"config": _list("CONFIGURAÇÕES", [["grafico", "GRÁFICO", ""], ["volume", "VOLUME", ""]])
+		"grafico": _graphics()
+		"volume": _volume()
 		"online": _soon("ONLINE", "Duelos contra outros jogadores.")
+		"campanha": _soon("CAMPANHA", "O modo história está sendo escrito.")
 
 
 ## Botao voltar do celular. Falso = ja' esta' no inicio.
@@ -70,7 +84,7 @@ func back() -> bool:
 	if page == "":
 		return false
 	main.audio.play("m_volta", 0.7)
-	open("")
+	open(UP[page])
 	return true
 
 
@@ -88,14 +102,7 @@ func _home() -> void:
 	v.position = Vector2(LEFT, 332)
 	v.add_theme_constant_override("separation", 0)
 	body.add_child(v)
-	for i in ITEMS.size():
-		var b := F.word(ITEMS[i][1], _tap(open.bind(ITEMS[i][0]), "m_abre"), 30, 61)
-		v.add_child(b)
-		if i == 0:
-			F.mark(b, true, true)
-			b.add_theme_color_override("font_color", Color.WHITE)
-		else: # o traco passa para quem o dedo toca
-			b.button_down.connect(func() -> void: F.mark(v.get_child(0), false))
+	_words(v, [["jogar", "JOGAR", ""], ["config", "CONFIGURAÇÕES", ""]])
 	var ver := F.label(main.fresh.title(), 15, Color(F.DIM, 0.8))
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -106,8 +113,36 @@ func _home() -> void:
 	body.add_child(ver)
 
 
+## Palavras uma embaixo da outra, cada uma leva a uma tela. A riscada e' a mais provavel; a nota diz o que ainda nao abre.
+func _words(v: VBoxContainer, list: Array, first := 0) -> void:
+	var main_one: Button
+	for i in list.size():
+		var b := F.word(list[i][1], _tap(open.bind(list[i][0]), "m_abre"), 30, 61, F.DIM if list[i][2] != "" else F.TEXT)
+		v.add_child(b)
+		if list[i][2] != "":
+			var l := F.label(list[i][2], 16, Color(F.DIM, 0.85))
+			l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+			l.grow_horizontal = Control.GROW_DIRECTION_END
+			l.offset_left = 18
+			l.offset_top = -9
+			b.add_child(l)
+		if i == first:
+			main_one = b
+			F.mark(b, true, true)
+			b.add_theme_color_override("font_color", Color.WHITE)
+		else: # o traco passa para quem o dedo toca
+			b.button_down.connect(func() -> void: F.mark(main_one, false) if is_instance_valid(main_one) else null)
+
+
+func _list(title: String, list: Array, first := 0) -> void:
+	var v := _head(title)
+	v.position.y = 168
+	v.add_theme_constant_override("separation", 2)
+	_words(v, list, first)
+
+
 func _head(title: String) -> VBoxContainer:
-	var b := F.word("‹  VOLTAR", _tap(func() -> void: open(""), "m_volta"), 20, 54, F.TEXT)
+	var b := F.word("‹  VOLTAR", _tap(func() -> void: open(UP[page]), "m_volta"), 20, 54, F.TEXT)
 	b.position = Vector2(LEFT, 22)
 	body.add_child(b)
 	var l := F.label(title, 34, Color("e3e4e5"), true, 3)
@@ -130,62 +165,52 @@ func _head(title: String) -> VBoxContainer:
 
 func _soon(title: String, txt: String) -> void:
 	var v := _head(title)
-	v.add_child(F.label("EM BREVE", 26, Color("e3e4e5"), false, 4))
+	v.add_child(F.label("EM DESENVOLVIMENTO", 26, Color("e3e4e5"), false, 4))
 	v.add_child(F.label(txt, 20, F.DIM))
 
 
+## Linha larga: o que se escolhe a' esquerda, o que esta' escolhido a' direita.
+func _row(name: String, value: String, to: String) -> Button:
+	var b := F.word(name, _tap(open.bind(to), "m_abre"), 23, 58)
+	b.custom_minimum_size.x = 500
+	var l := F.label(value + "   ›", 19, F.DIM)
+	l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	l.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	l.offset_top = -12
+	l.offset_right = -6
+	l.offset_left = -6
+	b.add_child(l)
+	var line := ColorRect.new()
+	line.color = Color(1, 1, 1, 0.10)
+	line.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	line.offset_top = -1
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(line)
+	return b
+
+
+## O treino: quatro escolhas, o lugar escolhido em foto grande e JOGAR.
 func _train() -> void:
 	var v := _head("TREINO")
-	v.add_theme_constant_override("separation", 8)
-	v.add_child(F.label("Rival", 17, F.DIM))
-	var lv := []
-	for i in Bot.LEVELS.size():
-		lv.append([i, Bot.LEVELS[i].name])
-	v.add_child(F.words(lv, func() -> int: return main.cfg.bot, func(k: int) -> void:
-		main.audio.play("m_toque", 0.7)
-		main.cfg.bot = k
-		main._store(), 23, 34, 50))
-	(v.get_child(-1) as Control).custom_minimum_size.x = 900
-	v.add_child(F.label("Mapa", 17, F.DIM))
-	var g := GridContainer.new()
-	g.columns = 6 # cabem todos sem rolar
-	g.add_theme_constant_override("h_separation", 14)
-	g.add_theme_constant_override("v_separation", 10)
-	v.add_child(g)
-	var cards := {}
-	var paint := func() -> void:
-		for k: String in cards:
-			var on: bool = k == main.cfg.place
-			cards[k][0].modulate = Color.WHITE if on else Color(0.58, 0.61, 0.65)
-			F.mark(cards[k][1], on)
-			cards[k][1].add_theme_color_override("font_color", Color.WHITE if on else F.DIM)
-	for k: String in Lugares.ORDER:
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(182, 132)
-		for s in ["normal", "hover", "pressed", "focus"]:
-			b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
-		var im := TextureRect.new()
-		var f := "res://assets/ui/mapa_%s.webp" % k
-		if ResourceLoader.exists(f):
-			im.texture = load(f)
-		im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		im.size = Vector2(182, 96)
-		im.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(im)
-		var l := F.label(Lugares.ALL[k].name, 16, F.DIM)
-		l.position = Vector2(2, 100)
-		b.add_child(l)
-		b.pressed.connect(_tap(func() -> void:
-			main.cfg.place = k
-			main._tune()
-			main._store()
-			paint.call()))
-		cards[k] = [im, l]
-		g.add_child(b)
-	paint.call()
-	var go := F.word("LUTAR", _tap(func() -> void:
+	v.add_theme_constant_override("separation", 2)
+	var c: Dictionary = main.cfg
+	var mode := Modos.of(c.mode)
+	v.add_child(_row("Mapa", Lugares.ALL[c.place].name, "mapa"))
+	v.add_child(_row("Personalização", Visual.who(main.me).name, "visual"))
+	v.add_child(_row("Nível", Bot.LEVELS[c.bot].name, "nivel"))
+	v.add_child(_row("Modo", mode.name, "modo"))
+	var txt := F.label(mode.desc + _record(mode), 17, F.DIM)
+	txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	txt.custom_minimum_size = Vector2(500, 60)
+	v.add_child(txt)
+	var im := _photo(c.place, Vector2(560, 296))
+	im.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	im.offset_left = -644
+	im.offset_right = -84
+	im.offset_top = 146
+	im.offset_bottom = 442
+	body.add_child(im)
+	var go := F.word("JOGAR", _tap(func() -> void:
 		main._tune()
 		main.pending = true
 		main.fight(), "m_luta"), 36, 70, Color.WHITE)
@@ -198,6 +223,101 @@ func _train() -> void:
 	go.offset_top = -44
 	body.add_child(go)
 	F.mark(go, true, true)
+
+
+func _record(mode: Dictionary) -> String:
+	var k := int(Save.data.best.get(str(int(main.cfg.bot)), 0))
+	return "\nSeu recorde neste nível: %d" % k if mode.get("chain", false) and k > 0 else ""
+
+
+func _photo(k: String, s: Vector2) -> TextureRect:
+	var im := TextureRect.new()
+	im.texture = Foto.tex("res://assets/real/lugar/mapa_%s.bin" % k)
+	im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	im.size = s
+	im.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return im
+
+
+## Escolheu: guarda e volta para o treino.
+func _done(k: String, x: Variant) -> void:
+	main.cfg[k] = x
+	main._tune()
+	main._store()
+	open("treino")
+
+
+func _maps() -> void:
+	var v := _head("MAPA")
+	var g := GridContainer.new()
+	g.columns = 6 if size.x < 1480.0 else 7 # cabem todos sem rolar
+	g.add_theme_constant_override("h_separation", 14)
+	g.add_theme_constant_override("v_separation", 8)
+	v.add_child(g)
+	for k: String in Lugares.ORDER:
+		var on: bool = k == main.cfg.place
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(182, 132)
+		for s in ["normal", "hover", "pressed", "focus"]:
+			b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
+		var im := _photo(k, Vector2(182, 96))
+		b.add_child(im)
+		var l := F.label(Lugares.ALL[k].name, 16, F.DIM)
+		l.position = Vector2(2, 100)
+		b.add_child(l)
+		b.set_meta("lugar", k)
+		F.mark(l, on)
+		l.add_theme_color_override("font_color", Color.WHITE if on else F.DIM)
+		var w := F.label("", 15, F.TEXT)
+		w.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		w.offset_top = 36
+		b.add_child(w)
+		b.pressed.connect(func() -> void:
+			if not Extras.ready(k): # ainda baixando
+				main.audio.play("m_volta", 0.5)
+				return
+			main.audio.play("m_toque", 0.7)
+			_done("place", k))
+		var show := func() -> void: # enquanto o pacote nao chega a foto fica apagada, com o quanto falta
+			var txt := Extras.wait(k)
+			w.text = txt
+			im.modulate = Color.WHITE if on else (Color(0.72, 0.74, 0.77) if txt == "" else Color(0.26, 0.27, 0.29))
+		show.call()
+		if not Extras.ready(k):
+			var tm := Timer.new()
+			tm.wait_time = 0.5
+			tm.autostart = true
+			tm.timeout.connect(show)
+			b.add_child(tm)
+		g.add_child(b)
+
+
+func _choose(title: String, list: Array, cur: Variant, key: String) -> void:
+	var v := _head(title)
+	v.position.y = 160
+	v.add_theme_constant_override("separation", 0)
+	for x: Array in list:
+		var b := F.word(x[1], _tap(_done.bind(key, x[0])), 27, 54, Color.WHITE if x[0] == cur else F.DIM)
+		v.add_child(b)
+		F.mark(b, x[0] == cur, true)
+		var l := F.label(x[2], 18, F.DIM)
+		l.custom_minimum_size.y = 42
+		v.add_child(l)
+
+
+func _levels() -> void:
+	var txt := ["Ataca pouco e avisa antes. Bom para aprender.", "Defende e responde. Já pune quem se abre.", "Lê o seu golpe, finta e emenda.", "Quase não erra. Uma abertura basta."]
+	var l := []
+	for i in Bot.LEVELS.size():
+		l.append([i, Bot.LEVELS[i].name, txt[mini(i, 3)]])
+	_choose("NÍVEL", l, int(main.cfg.bot), "bot")
+
+
+func _modes() -> void:
+	_choose("MODO", Modos.ALL.map(func(m: Dictionary) -> Array: return [m.id, m.name, m.desc]), main.cfg.mode, "mode")
 
 
 # ---------------------------------------------------------------- personalizacao
@@ -368,9 +488,13 @@ func _stats() -> void:
 	l.add_child(bg)
 	bg.position = Vector2(-18, -10)
 	bars.add_child(l)
-	bars.sort_children.connect(func() -> void:
-		if is_instance_valid(bg):
-			bg.size = bars.size + Vector2(36, 20), CONNECT_DEFERRED)
+	if not bars.has_meta("fundo"): # uma ligacao so', que acha o fundo de agora
+		var w := bars
+		bars.sort_children.connect(func() -> void:
+			var f: Variant = w.get_meta("fundo")
+			if is_instance_valid(f):
+				f.size = w.size + Vector2(36, 20), CONNECT_DEFERRED)
+	bars.set_meta("fundo", bg)
 	for b: Array in Arsenal.bars(Arsenal.stats(Visual.sword(m), "livre")):
 		bars.add_child(F.gauge(b[0], b[1], 500))
 
@@ -403,11 +527,11 @@ func _place_blade() -> void:
 
 
 # ---------------------------------------------------------------- configuracoes
-func _config() -> void:
-	var v := _head("CONFIGURAÇÕES")
+func _graphics() -> void:
+	var v := _head("GRÁFICO")
 	v.add_theme_constant_override("separation", 10)
 	var c: Dictionary = main.cfg
-	v.add_child(F.label("Gráficos", 19, F.DIM))
+	v.add_child(F.label("Qualidade", 19, F.DIM))
 	var q := F.words(_num(Quality.LEVELS.map(func(x: Dictionary) -> String: return x.name)), func() -> int: return c.level, func(k: int) -> void:
 		if k == c.level:
 			return
@@ -419,24 +543,32 @@ func _config() -> void:
 		main._beat()
 		main._store()
 		main.pending = true # troca com a tela escura
-		main.menu("config"), 25, 40, 54)
+		main.menu("grafico"), 25, 40, 54)
 	q.custom_minimum_size.x = 480
 	v.add_child(q)
-	var yes := [[true, "Ligado"], [false, "Desligado"]]
-	v.add_child(F.slide("Som", Save.data.sfx, func(x: float) -> void:
-		Save.data.sfx = x
-		Save.store()
-		main.audio.refresh()))
-	v.add_child(F.step("Vibração", yes, func() -> bool: return Save.data.vibrate, func(x: bool) -> void:
-		Save.data.vibrate = x
-		Save.store()))
-	v.add_child(F.step("Mostrar FPS", yes, func() -> bool: return c.fps, func(x: bool) -> void:
+	v.add_child(F.step("Mostrar FPS", [[true, "Ligado"], [false, "Desligado"]], func() -> bool: return c.fps, func(x: bool) -> void:
 		c.fps = x
 		main._store()))
-	var ver := F.label("Versão %s" % main.fresh.title(), 16, F.DIM)
-	v.add_child(ver)
+	v.add_child(F.label("Versão %s" % main.fresh.title(), 16, F.DIM))
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
 		v.add_child(F.label("Este celular não tem Vulkan: a imagem sai simplificada.", 16, F.DIM))
+
+
+func _volume() -> void:
+	var v := _head("VOLUME")
+	v.add_theme_constant_override("separation", 10)
+	for x: Array in [["Geral", "sfx"], ["Luta", "luta"], ["Ambiente", "amb"]]:
+		var k: String = x[1]
+		var s := F.slide(x[0], Save.data[k], func(n: float) -> void:
+			Save.data[k] = n
+			Save.store()
+			main.audio.refresh())
+		v.add_child(s)
+		if k != "amb": # ao soltar, ouve-se como ficou
+			(s.get_child(1) as HSlider).drag_ended.connect(func(_c: bool) -> void: main.audio.play("clang" if k == "luta" else "m_toque", 0.7))
+	v.add_child(F.step("Vibração", [[true, "Ligado"], [false, "Desligado"]], func() -> bool: return Save.data.vibrate, func(x: bool) -> void:
+		Save.data.vibrate = x
+		Save.store()))
 
 
 # ---------------------------------------------------------------- a cena atras
