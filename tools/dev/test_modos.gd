@@ -71,10 +71,10 @@ func _initialize() -> void:
 			var o := await _fight(m, 2, 1, 11)
 			print(id, " assaltos ", o.rounds, " golpes ", o.hits, " fatais ", o.fatal, " raspoes ", o.grazes, " quadros ", o.frames)
 			_check(m.pausebox != null, id + ": chegou ao fim")
-			_check(o.rounds == 1 if id == "um" else o.rounds in [2, 3], id + ": assaltos")
+			_check(o.rounds in [2, 3], id + ": assaltos")
 			_check(o.fatal == o.rounds, id + ": uma morte por assalto")
 			if id == "um":
-				_check(o.hits == 1 and o.grazes == 0, "um: o primeiro acerto acabou com a luta")
+				_check(o.hits == o.rounds and o.grazes == 0, "um: o primeiro acerto acabou com cada assalto")
 			if id == "sorte":
 				_check(o.swords[0] != o.swords[1], "sorte: espadas novas no segundo assalto")
 				_check(str(Visual.sword(m.me)) == str(Visual.sword(Visual.fix(m.Save.data.get("visual")))) if m.Save.data.get("visual") else true, "sorte: a espada do jogador continua guardada")

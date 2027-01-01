@@ -9,7 +9,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d6d9980e`
+- Built from commit: `1fe3e63d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -52,11 +52,11 @@
 - sst
 - animate
 - Imagem realista: o que cada técnica pedida virou
-- build
+- dress.py
 - backdrop.py
 - Jogo realista (ramo `realista`)
+- build
 - view/arena.gd
-- dress.py
 - clima.gd
 - pano.gd
 - atualiza.gd
@@ -250,21 +250,21 @@ Nodes (25): after(), empty(), freed(), _after_hit(), animate(), _blocking(), _ca
 Cohesion: 0.06
 Nodes (22): Atos do corpo, raspão e golpe final (0.16), Atualização direta, Bordas e nitidez (`real/janela.gd`), Contato dos pés (`tools/dev/test_feet.gd`, 3 lutas), Corpos, mangas, desempenho e som do lugar (0.15), Cotovelos e antebraços (0.15.2), Golpes (`real/golpes.gd`), Imagem realista: o que cada técnica pedida virou (+14 more)
 
-### Community 38 - "build"
-Cohesion: 0.14
-Nodes (18): _air(), _beds(), _blades(), build(), _dust_(), _field(), _sky(), _suns() (+10 more)
+### Community 38 - "dress.py"
+Cohesion: 0.11
+Nodes (18): mhclo(), join(), resample(), ribbon(), spline(), belt(), body_only(), bone() (+10 more)
 
 ### Community 39 - "backdrop.py"
 Cohesion: 0.14
 Nodes (12): clara(), fn(), haze(), model(), noise(), pedras(), pico(), put() (+4 more)
 
-### Community 41 - "view/arena.gd"
+### Community 41 - "build"
+Cohesion: 0.14
+Nodes (18): _air(), _beds(), _blades(), build(), _dust_(), _field(), _sky(), _suns() (+10 more)
+
+### Community 42 - "view/arena.gd"
 Cohesion: 0.13
 Nodes (12): build(), _dots(), _embers(), _fall(), info(), _lake(), light(), _lin() (+4 more)
-
-### Community 42 - "dress.py"
-Cohesion: 0.11
-Nodes (18): mhclo(), join(), resample(), ribbon(), spline(), belt(), body_only(), bone() (+10 more)
 
 ### Community 43 - "clima.gd"
 Cohesion: 0.16
@@ -452,14 +452,14 @@ Nodes (3): _process(), contact(), part()
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `obj()` connect `obj` to `fundos_020.py`, `cloth.py`, `backdrop.py`, `caixas`, `numpy`, `plain`, `acacia`?**
-  _High betweenness centrality (0.019) - this node is a cross-community bridge._
+- **Why does `build()` connect `build` to `lugar.py`, `numpy`?**
+  _High betweenness centrality (0.013) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `build()` (e.g. with `.mesh()` and `.save()`) actually correct?**
   _`build()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **Should `game/main.gd` be split into smaller, more focused modules?**
   _Cohesion score 0.06788766788766788 - nodes in this community are weakly interconnected._
-- **Why does `build()` connect `build` to `lugar.py`, `numpy`?**
-  _High betweenness centrality (0.017) - this node is a cross-community bridge._
+- **Why does `obj()` connect `obj` to `fundos_020.py`, `cloth.py`, `backdrop.py`, `caixas`, `numpy`, `plain`, `acacia`?**
+  _High betweenness centrality (0.012) - this node is a cross-community bridge._
 - **Should `telas.gd` be split into smaller, more focused modules?**
   _Cohesion score 0.12943262411347517 - nodes in this community are weakly interconnected._
 - **Why does `Imagem realista: o que cada técnica pedida virou` connect `Imagem realista: o que cada técnica pedida virou` to `maos.py`?**

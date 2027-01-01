@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "version.json": {
-    "mtime": 1798812431.5375159,
-    "seen": 1798846136.978262,
-    "ast_hash": "ae51b4e25b49177d2ba877d2fafff66d",
+    "mtime": 1798846482.3206418,
+    "seen": 1798847835.4553487,
+    "ast_hash": "9223bb781b69d93e60c3870a4f16a0f9",
     "semantic_hash": ""
   },
   "README.md": {
@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "design/brief.md": {
-    "mtime": 1798845486.400643,
-    "seen": 1798846136.9782894,
-    "ast_hash": "e34f7c767d3f05040e2ca2f8f07c726d",
+    "mtime": 1798847826.0799406,
+    "seen": 1798847835.4553578,
+    "ast_hash": "f022d5c55f12d34bcbd3e24ad71c563d",
     "semantic_hash": ""
   },
   ".claude/settings.json": {
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "updates/version.json": {
-    "mtime": 1798812638.8674035,
-    "seen": 1798846136.9782608,
-    "ast_hash": "442c1d33f5f2d0d39bf59611970b3e20",
+    "mtime": 1798846814.7393427,
+    "seen": 1798847835.455346,
+    "ast_hash": "a37cee61827397c257b71587e3edba77",
     "semantic_hash": ""
   },
   "tools/dev/shots.sh": {
