@@ -144,3 +144,15 @@ No celular de teste (Adreno 642L, Godot 4.7.2, Vulkan) as peças com o material 
 - **Queda de lado** (`view/poses.gd`): deita sobre o lado direito. Para deitar de lado usar z perto de 1,5 no quadril; x perto de 1,5 entorta o tronco (trava dos ângulos).
 - **Sons** (`tools/real/sons_luta.py`): cada golpe é uma soma de camadas curtas (peso grave, corte, molhado). Vento da lâmina de 0,16 a 0,40 s e ~10 dB mais baixo; passos ~10 dB mais baixos, 8 gravações por piso, com volume e tom sorteados e uma camada de roupa.
 - `dev_final.gd` precisa gravar as marcas do chão e do mato por conta própria (o lugar não anda sozinho ali); sem isso a foto sai sem sangue no chão.
+
+## Som do corpo e do lugar (0.19)
+
+- **Banco** (`game/audio.gd`): 500 e poucos sons curtos num bloco só, `assets/real/sons.bin`; para trocar um, mexer em `assets/sons` e rodar `tools/real/junta_sons.py`. Canais: Luta (compressor, eco do lugar), Lugar, Esquerda e Direita; um limite no fim impede estouro.
+- **Passo** (`real/duel.gd` `_step`): o som sai do rumo e da pressa do corpo. Avançar `corre_`, recuar `recua_`, esquivar `salta_` e depois `pousa_`, devagar `step_`; cansaço e perna ferida arrastam. No mínimo 0,17 s entre passos do mesmo lutador.
+- **Corte** (`_under`, `_cut_snd`): o som depende da peça que a lâmina achou. Pano no raspão `cpano`; pano e carne `cambos`; só pele `cpele` (sem roupa ali, ou roupa já aberta); fatal `cfundo`; estocada `fura` e, 0,13 s depois, `vara` (a ponta sai atrás). Couro rasga surdo; só ferro e malha tinem.
+- **Lâmina presa**: `osso` (trava), `puxa`, `torce`, `arranca`; `jorro` segue os jatos de sangue.
+- **Fôlego** (`_breathe`): só se ouve abaixo de ~60 % do fôlego ou ferido, nunca no meio do golpe. Raspão não grita. Vozes próprias de homem e mulher.
+- **Lugares** (`real/lugares.gd` `SONS`, `ABERTO`): camadas de durações diferentes, sons soltos sorteados e eco por lugar. Vento forte só no aberto.
+- **Chuva**: três camadas que sobem e descem com `arena.pour`, com pancada depois do trovão. Medido: sobe e desce entre -30 e -24 dB, e chega a -16 dB com o trovão.
+- **Conferir sem ouvir**: `tools/dev/ouve.gd` grava uma luta e conta quantas vezes cada som tocou e com que volume.
+- **Espaço** (`tools/slim.py` `cena`): as cenas `.scn` são recomprimidas sem perda em blocos de 1 MB (o Godot lê qualquer tamanho de bloco); ~3,5 MB a menos.

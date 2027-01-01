@@ -37,7 +37,9 @@ var lift := 0.0 ## altura da neve
 var lake: ShaderMaterial
 var bridge: Ponte
 var sound := Callable() ## quem toca o som (duel.gd)
-var air_force := 0.0 ## quanto se ouve do vento agora
+var gust := 0.0 ## 0 calmaria, 1 rajada: quem ouve e' game/audio.gd
+var pour := 0.4 ## 0 garoa, 1 pancada
+var _surge := 0.0 ## a pancada que vem depois do trovao
 var foley := "step" ## som da pisada daqui
 var lush := false ## tem planta por dentro da luta
 var rain: ShaderMaterial
@@ -791,8 +793,8 @@ func _legs(i: int, r: Node3D, h: Vector3, vel: Vector3, d: float) -> void:
 		brush_(Vector3(h.x, 0, h.z), 1 + int(fresh * 0.35), Vector3(vel.x, 0, vel.z) * 0.35, 0.22)
 	_shed[i] = maxf(0.0, _shed[i] - d)
 	if go > 1.4 and _shed[i] <= 0.0 and sound.is_valid() and not foley in ["step_areia", "step_pedra"]: # so' onde ha' mato
-		_shed[i] = randf_range(0.28, 0.45)
-		sound.call("mato", clampf(0.10 + go * 0.05, 0.1, 0.32))
+		_shed[i] = randf_range(0.35, 0.70)
+		sound.call("mato", clampf(0.05 + go * 0.035, 0.05, 0.20))
 
 
 ## O que a planta daqui solta quando alguem esbarra: petala, semente, pluma, ou agua.
@@ -915,14 +917,17 @@ func _weather(d: float) -> void:
 	if fx:
 		fx.gust = g
 		fx.dim = clampf(float(now.exp) * (0.55 if float(now.cover) > 0.5 else 0.9), 0.4, 1.0)
-	# de dia aberto o vento e' brando; nublado e na chuva ele pesa. Cada lugar tem o seu (lugares.gd)
-	air_force = float(me.get("blow", 0.0)) * lerpf(0.10, 0.55, smoothstep(0.35, 1.02, g)) * (1.0 + 0.45 * float(now.get("cover", 0.0)))
+	gust = smoothstep(0.35, 1.02, g)
 	_puff -= d
 	if g > 0.86 and _puff <= 0.0 and sound.is_valid():
 		_puff = randf_range(9.0, 16.0)
-		sound.call("rajada", 0.34 if not me.has("wet") else 0.22)
+		sound.call("rajada", 0.36 * float(Lugares.ABERTO.get(Lugares.id, 0.0)))
 	if not me.has("wet"):
 		return
+	# a chuva nunca cai igual: aperta e afrouxa em ondas lentas, com o vento, e desaba depois do trovao
+	_surge = maxf(0.0, _surge - d / 11.0)
+	var w := 0.38 + 0.24 * sin(wind * 0.36 + 0.6) + 0.18 * sin(wind * 0.131 + 2.1) + 0.16 * (gust - 0.5) + 0.07 * sin(wind * 0.53)
+	pour = lerpf(pour, clampf(w + 0.60 * sin(minf(1.0, (1.0 - _surge) * 3.0) * PI * 0.5) * _surge, 0.04, 1.0), 1.0 - exp(-0.8 * d))
 	bolt = maxf(0.0, bolt - d * 2.6)
 	if bolt > 0.35 and bolt < 0.45 and randf() < 0.25:
 		bolt = 0.8
@@ -934,7 +939,10 @@ func _weather(d: float) -> void:
 	if _roll > 0.0:
 		_roll -= d
 		if _roll <= 0.0 and sound.is_valid():
-			sound.call("trovao", randf_range(0.45, 0.75))
+			if randf() < 0.45: # as vezes estala perto; quase sempre rola longe
+				sound.call("trovao", randf_range(0.45, 0.75))
+			sound.call("longe", randf_range(0.5, 0.9))
+			_surge = 1.0
 
 
 func _process(d: float) -> void:

@@ -155,10 +155,14 @@ func _sync(dt: float, frac: float) -> void:
 		if r.stepped:
 			arena.step(r.foot[r.stepped - 1], r.rotation.y)
 		if r.stepped and sim.phase == Sim.Ph.FIGHT:
-			_snd("step", 0.32 * (0.75 + 0.25 * o.stats.mass))
+			_step(i)
 		var on: bool = o.state == Sim.St.ATTACK and o.t >= o.wind * 0.55 and o.t < o.wind + o.act + o.rec * 0.4
 		trails[i].push(r.base_world, r.tip_world, on, dt)
 	arena.contact(rigs)
+
+
+func _step(i: int) -> void:
+	_snd("step", 0.32 * (0.75 + 0.25 * sim.f[i].stats.mass))
 
 
 func _camera(delta: float) -> void:
@@ -198,7 +202,12 @@ func _camera(delta: float) -> void:
 
 func _snd(id: String, vol := 1.0, pitch := 1.0, who := -1) -> void:
 	if audio:
-		audio.play(id, vol, pitch * (rigs[who].voice if who >= 0 else 1.0))
+		audio.play(id, vol, pitch * (rigs[who].voice if who >= 0 else 1.0), side_of(who))
+
+
+## De que lado da tela vem o som: -1 esquerda, 1 direita.
+func side_of(who: int) -> float:
+	return clampf((rigs[who].position.x - cam_x) / 1.6, -1.0, 1.0) if who >= 0 else 0.0
 
 
 func _buzz(ms: int, who := 0) -> void:
@@ -231,11 +240,9 @@ func _event(e: Dictionary) -> void:
 			pass
 		"whoosh":
 			var m: float = sim.f[e.who].stats.time
-			_snd("whoosh_%d" % (0 if m < 0.92 else (1 if m < 1.15 else 2)), 0.9, 0.93 if e.attack == "over" else (1.12 if e.attack == "thrust" else 1.0))
-			if e.attack == "over" or m > 1.15:
-				_snd("effort", 0.30, 1.0, e.who)
+			_air(e, 0 if m < 0.92 else (1 if m < 1.15 else 2))
 		"dodge":
-			_snd("dodge", 0.7)
+			_slip(e)
 			_dust(rigs[e.who].global_position, 5)
 		"feint":
 			_snd("dodge", 0.35, 1.4)
@@ -342,6 +349,16 @@ func _event(e: Dictionary) -> void:
 			if e.type == "match_end":
 				end_t = 6.3
 				get_tree().create_timer(2.95).timeout.connect(func() -> void: _snd("win" if me else "lose"))
+
+
+func _air(e: Dictionary, w: int) -> void:
+	_snd("whoosh_%d" % w, 0.9, 0.93 if e.attack == "over" else (1.12 if e.attack == "thrust" else 1.0))
+	if e.attack == "over" or w == 2:
+		_snd("effort", 0.30, 1.0, e.who)
+
+
+func _slip(_e: Dictionary) -> void:
+	_snd("dodge", 0.7)
 
 
 ## Joelho, corpo e espada soam quando encostam no chão, junto com a animação.

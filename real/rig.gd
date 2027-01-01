@@ -27,6 +27,7 @@ var yaw_ok := false
 const Pano = preload("res://real/pano.gd")
 const Placas = preload("res://real/placas.gd")
 var placas: Placas
+var sex := "m"
 var armoured := false ## o golpe bate em laminas de couro laqueado, nao em pano
 var pano_on := false
 var pano_mats: Array[ShaderMaterial] = []
@@ -128,7 +129,8 @@ func setup(b: Dictionary) -> void:
 	_info[kind] = m
 	corpo = molde(b)
 	m.extra = corpo.hang(m.extra)
-	voice = 1.16 if sx == "f" else 0.98
+	sex = sx
+	voice = 0.94 + 0.12 * float(hash(str(b.get("quem", "")) + str(b.get("corpo", ""))) % 100) / 100.0 # cada pessoa na sua altura, sem virar outra
 	k_size = m.height / 1.745
 	for n in m.bones:
 		rest[n] = Vector3(m.bones[n][0], m.bones[n][1], m.bones[n][2])
@@ -599,7 +601,7 @@ func _arm(s: String, g: Vector3, axis: Vector3, free: float, edge := Vector3.ZER
 
 static func maos() -> Dictionary:
 	if _maos.is_empty():
-		_maos = JSON.parse_string(FileAccess.get_file_as_string("res://assets/real/maos.json"))
+		_maos = JSON.parse_string(preload("res://real/foto.gd").bytes("res://assets/real/maos.json").get_string_from_utf8())
 	return _maos
 
 

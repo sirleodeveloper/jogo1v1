@@ -56,4 +56,4 @@ Aumenta a versão, empacota o jogo, envia o pacote para o ramo `downloads` e mud
 APK novo só é preciso ao mudar `boot.gd`, permissões, ícone ou a versão do Godot. Ele tem de ser assinado com a mesma chave (`KEYSTORE` e `KEYSTORE_PASS` em `tools/export.sh apk`). A chave não fica no repositório.
 
 ## Créditos
-Arte, música e código produzidos com apoio de IA. Corpos derivados dos dados CC0 do MakeHuman. Sons gravados: OpenGameArt, Kenney e Freesound (CC0), mais um tambor de whatsanickname4u (CC BY 3.0); lista em `assets/audio/CREDITOS.md`. Fontes Shippori Mincho e Alegreya Sans (OFL, licenças em `assets/fonts`).
+Arte, música e código produzidos com apoio de IA. Corpos derivados dos dados CC0 do MakeHuman. Sons gravados: coleções CC0 (Nox Sound Design, BigSoundBank, Kenney, Ben Burnes e outras), mais um tambor de whatsanickname4u (CC BY 3.0); lista em `assets/audio/CREDITOS.md`. Fontes Shippori Mincho e Alegreya Sans (OFL, licenças em `assets/fonts`).

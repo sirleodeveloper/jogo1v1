@@ -174,8 +174,8 @@ func menu(page := "") -> void:
 		for r in duel.rigs:
 			r.calm = true
 		audio.set_music("")
-		audio.set_ambience("amb_capim", 0.6)
-		audio.blow(0.0)
+		audio.place(Lugares.sound()[0], Lugares.sound()[1])
+		audio.room(Lugares.sound()[2])
 		telas = Telas.new()
 		telas.main = self
 		ui.add_child(telas)
@@ -212,8 +212,8 @@ func fight() -> void:
 		b.position += Vector2(-32, 8)
 		b.custom_minimum_size.y = 44
 		ui.add_child(b)
-		audio.set_ambience(Lugares.now().amb, 0.6)
-		audio.refresh())
+		audio.place(Lugares.sound()[0], Lugares.sound()[1])
+		audio.room(Lugares.sound()[2]))
 
 
 func _box(title: String) -> VBoxContainer:
@@ -238,7 +238,7 @@ func _box(title: String) -> VBoxContainer:
 
 func _opt(txt: String, cb: Callable) -> Button:
 	var b := Fino.word(txt.to_upper(), func() -> void:
-		audio.play("ui_tap", 0.6)
+		audio.play("m_toque", 0.7)
 		cb.call(), 28, 66)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -277,7 +277,8 @@ func _process(d: float) -> void:
 	if home and duel and is_instance_valid(telas):
 		telas.scene(d)
 	elif duel and is_instance_valid(duel) and duel.arena:
-		audio.blow(duel.arena.air_force)
+		audio.gust = duel.arena.gust
+		audio.pour = duel.arena.pour
 	_govern(d)
 
 

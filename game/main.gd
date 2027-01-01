@@ -158,7 +158,7 @@ func _clear_world() -> void:
 
 
 func _tap() -> void:
-	audio.play("ui_tap", 0.6)
+	audio.play("m_toque", 0.6)
 
 
 func _btn(txt: String, cb: Callable, big := false, w := 0) -> Button:

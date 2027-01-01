@@ -39,9 +39,9 @@ func _ready() -> void:
 	add_child(body)
 
 
-func _tap(cb: Callable) -> Callable:
+func _tap(cb: Callable, snd := "m_toque") -> Callable:
 	return func() -> void:
-		main.audio.play("ui_tap", 0.6)
+		main.audio.play(snd, 0.7)
 		cb.call()
 
 
@@ -69,6 +69,7 @@ func open(p := "") -> void:
 func back() -> bool:
 	if page == "":
 		return false
+	main.audio.play("m_volta", 0.7)
 	open("")
 	return true
 
@@ -88,7 +89,7 @@ func _home() -> void:
 	v.add_theme_constant_override("separation", 0)
 	body.add_child(v)
 	for i in ITEMS.size():
-		var b := F.word(ITEMS[i][1], _tap(open.bind(ITEMS[i][0])), 30, 61)
+		var b := F.word(ITEMS[i][1], _tap(open.bind(ITEMS[i][0]), "m_abre"), 30, 61)
 		v.add_child(b)
 		if i == 0:
 			F.mark(b, true, true)
@@ -106,7 +107,7 @@ func _home() -> void:
 
 
 func _head(title: String) -> VBoxContainer:
-	var b := F.word("‹  VOLTAR", _tap(func() -> void: open("")), 20, 54, F.TEXT)
+	var b := F.word("‹  VOLTAR", _tap(func() -> void: open(""), "m_volta"), 20, 54, F.TEXT)
 	b.position = Vector2(LEFT, 22)
 	body.add_child(b)
 	var l := F.label(title, 34, Color("e3e4e5"), true, 3)
@@ -141,7 +142,7 @@ func _train() -> void:
 	for i in Bot.LEVELS.size():
 		lv.append([i, Bot.LEVELS[i].name])
 	v.add_child(F.words(lv, func() -> int: return main.cfg.bot, func(k: int) -> void:
-		main.audio.play("ui_tap", 0.6)
+		main.audio.play("m_toque", 0.7)
 		main.cfg.bot = k
 		main._store(), 23, 34, 50))
 	(v.get_child(-1) as Control).custom_minimum_size.x = 900
@@ -187,7 +188,7 @@ func _train() -> void:
 	var go := F.word("LUTAR", _tap(func() -> void:
 		main._tune()
 		main.pending = true
-		main.fight()), 36, 70, Color.WHITE)
+		main.fight(), "m_luta"), 36, 70, Color.WHITE)
 	go.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	go.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	go.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -201,7 +202,7 @@ func _train() -> void:
 
 # ---------------------------------------------------------------- personalizacao
 func _set_(k: String, x: Variant, whole := false) -> void:
-	main.audio.play("ui_tap", 0.5)
+	main.audio.play("m_aco" if k in SWORD else ("m_pano" if tab in ["traje", "cores"] else "m_toque"), 0.7) # a escolha soa como o que se pega na mao
 	main.me[k] = x
 	if k == "quem": # chega com a figura dela; a espada continua a sua
 		var n := Visual.base(x)
@@ -240,7 +241,7 @@ func _num(l: Array) -> Array:
 func _look() -> void:
 	var v := _head("PERSONALIZAÇÃO")
 	v.add_child(F.words([["corpo", "PESSOA"], ["traje", "TRAJE"], ["cores", "CORES"], ["espada", "ESPADA"]], func() -> String: return tab, func(k: String) -> void:
-		main.audio.play("ui_tap", 0.6)
+		main.audio.play("m_toque", 0.7)
 		tab = k
 		_fill()
 		_dress(), 20, 30, 50))
@@ -410,7 +411,7 @@ func _config() -> void:
 	var q := F.words(_num(Quality.LEVELS.map(func(x: Dictionary) -> String: return x.name)), func() -> int: return c.level, func(k: int) -> void:
 		if k == c.level:
 			return
-		main.audio.play("ui_tap", 0.6)
+		main.audio.play("m_toque", 0.7)
 		c.level = k
 		c.auto = false
 		c.calm = false
