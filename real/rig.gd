@@ -465,12 +465,19 @@ func _arm(s: String, g: Vector3, axis: Vector3, free: float, edge := Vector3.ZER
 		var k: float = smoothstep(0.5, 1.0, float(pose.two))
 		var most: float = ((rest.LoArmL - rest.UpArmL).length() + (rest.HandL - rest.LoArmL).length()) * REACH
 		pos.ClavL = _child("ClavL")
-		for it in 2:
+		for it in 3:
 			var to: Vector3 = bones.Chest.transposed() * (g + off - pos.ClavL - bones.Chest * (rest.UpArmL - rest.ClavL))
 			bones.ClavL = bones.Chest * Basis(Vector3.BACK, clampf(to.y * 0.7, -0.05, 0.42)) * Basis(Vector3.UP, -clampf(to.z * 0.35 - 0.05, -0.15, 0.30))
 			var d: Vector3 = g + off - _child("UpArmL")
 			g -= d.normalized() * maxf(0.0, d.length() - most) * k
 			g += _clear(g + off, 0.19) * k
+			pos.UpArmL = _child("UpArmL")
+			var l1: float = (rest.LoArmL - rest.UpArmL).length()
+			var l2: float = (rest.HandL - rest.LoArmL).length() + 0.05
+			var el: Vector3 = _ik(pos.UpArmL, g + off, l1, l2, _swivel("L", g + off, l1, l2, 0))[2]
+			for q: float in [0.25, 0.5]: # o antebraco de tras tambem contorna a roupa
+				var into := _inside((g + off).lerp(el, q), 0.045)
+				g += (into + bones.Chest * Vector3(0.3, 0.0, 0.9) * into.length()) * k * 0.8
 	elif s == "L" and free <= 0.0:
 		g = pos.hold + axis * float(sword.get_meta("off_hand")) + edge * float(sword.get_meta("off_x"))
 		axis = (axis + edge * float(sword.get_meta("off_tilt"))).normalized()
@@ -478,6 +485,13 @@ func _arm(s: String, g: Vector3, axis: Vector3, free: float, edge := Vector3.ZER
 	if free > 0.0 or not dead.is_empty():
 		e.novo = true
 		e.want = 1.0 - smoothstep(0.0, 0.25, free) if s == "L" else float(sword_drop < 0.0)
+		if dead.is_empty():
+			# indo e vindo do cabo, a mao contorna o corpo pelo lado e pela frente, nunca pelas costas
+			var away: Vector3 = bones.Chest * Vector3(0.80 if s == "L" else -0.80, 0.0, 0.60)
+			g += away * _inside(g, 0.075).length() * 1.2
+			var el: Vector3 = pos.get("LoArm" + s, g)
+			for q: float in [0.25, 0.5]:
+				g += away * _inside(g.lerp(el, q), 0.05).length() / (1.0 - q)
 		super(s, g, axis, free, edge)
 		return
 	e.want = 1.0
@@ -552,6 +566,72 @@ func _seat(s: String) -> void:
 	grip[s].pos = rest["Hand" + s] + (c[k[0]] as Vector3).lerp(c[k[1]], k[4]).lerp((c[k[2]] as Vector3).lerp(c[k[3]], k[4]), k[5])
 
 
+## Cotovelo de gente: braco caido, aponta para tras; braco a' frente, para baixo; braco erguido, para a frente. Nunca ao contrario.
+func _pole(s: String, g: Vector3) -> Vector3:
+	if not dead.is_empty():
+		return super(s, g)
+	return _swivel(s, g, (rest["LoArm" + s] - rest["UpArm" + s]).length(), (rest["Hand" + s] - rest["LoArm" + s]).length() + 0.05, 1)
+
+
+## Em volta da linha ombro-mao, o cotovelo abre para fora so' o quanto o tronco pede. Anda a partir do quadro anterior.
+func _swivel(s: String, w: Vector3, l1: float, l2: float, turns: int) -> Vector3:
+	var e: Dictionary = dedo[s]
+	var k := 1.0 if s == "L" else -1.0
+	var a: Vector3 = pos["UpArm" + s]
+	var u := (w - a).normalized()
+	var c: Vector3 = (bones.Chest as Basis).transposed() * u
+	var back: Vector3 = bones.Chest * Vector3(k * 0.35, -c.z - 0.25, c.y - 0.15)
+	back = (back - u * back.dot(u)).normalized()
+	var out := u.cross(back)
+	out *= signf(out.dot(bones.Chest * Vector3(k, 0, 0)) + 0.0001)
+	var d := clampf((w - a).length(), absf(l1 - l2) + 0.01, (l1 + l2) * 0.998)
+	var x := (l1 * l1 + d * d - l2 * l2) / (2.0 * d)
+	var mid := a + u * x
+	var r := sqrt(maxf(0.0, l1 * l1 - x * x))
+	var fi: float = e.get("gira", 0.2)
+	for t in turns:
+		var best := fi
+		var least := 99.0
+		for f: float in [fi, maxf(fi - 0.16, 0.0), minf(fi + 0.16, 1.15)]:
+			var el := mid + (back * cos(f) + out * sin(f)) * r
+			var n := f * f * 0.02
+			for q: float in [0.0, 0.3, 0.6]:
+				n += _inside(el.lerp(w, q), 0.050).length() * 8.0
+			if n < least - 0.0005:
+				least = n
+				best = f
+		fi = lerpf(fi, best, 0.7)
+	e.gira = fi
+	return back * cos(fi) + out * sin(fi)
+
+
+## Tronco vestido: um oval por altura, na medida do corpo escolhido. Devolve o quanto sair (zero = ja' esta' fora).
+func _inside(p: Vector3, margin: float) -> Vector3:
+	var a: Vector3 = pos.Hips
+	var d: Vector3 = pos.Neck - a
+	var h := (p - a).dot(d) / d.length_squared()
+	if h > 1.15 or h < -0.9:
+		return Vector3.ZERO
+	var u := clampf(h / 0.8, 0.0, 1.0)
+	var b: Basis = bones.Chest if h > 0.55 else (bones.Spine if h > 0.15 else bones.Hips)
+	var fat: Basis = corpo.lin.Chest if h > 0.55 else corpo.lin.Spine
+	var v := b.transposed() * (p - a - d * clampf(h, 0.0, 1.0))
+	v.y = 0.0
+	v.z -= lerpf(0.085, 0.025, u) * fat.z.z
+	var q := Vector2(v.x / (lerpf(0.165, 0.140, u) * fat.x.x + margin), v.z / (lerpf(0.145, 0.115, u) * fat.z.z + margin))
+	var l := q.length()
+	if l >= 1.0:
+		return Vector3.ZERO
+	if l < 0.15:
+		v.z += 0.05
+		l = 0.3
+	return b * v * (1.0 / l - 1.0) * smoothstep(1.15, 0.95, h)
+
+
+func _clear(g: Vector3, radius: float) -> Vector3:
+	return _inside(g, (radius - 0.155) * k_size)
+
+
 ## Limites de um punho humano, em radianos: para o mindinho, para o polegar, para a palma ou para as costas.
 const ULNAR := 0.52
 const RADIAL := 0.33
@@ -602,8 +682,6 @@ func _grip_arm(s: String, g: Vector3, axis: Vector3, edge: Vector3) -> void:
 	var r1: Vector3 = rest[lo] - rest[up]
 	var r2: Vector3 = rest[hd] - rest[lo]
 	var rn := r1.cross(r2).normalized()
-	var pole: Vector3 = bones.Chest * (Vector3(k * 0.25, -0.3, -1.0) if calm else Vector3(k * 0.50, -1.0, -0.22))
-	pole = (pole.normalized() - edge * 0.55).normalized()
 	edge = (edge - axis * edge.dot(axis)).normalized()
 	var cabo := Basis(axis, edge, axis.cross(edge))
 	if not e.has("y"):
@@ -616,15 +694,14 @@ func _grip_arm(s: String, g: Vector3, axis: Vector3, edge: Vector3) -> void:
 		e.tomba = 0.25
 		e.giro = PALM[s]
 	var rel: Vector3 = grip[s].pos - rest[hd]
-	var elbow: Vector3 = pos.get(lo, Vector3.ZERO) # do quadro anterior
+	var elbow := Vector3.ZERO
 	var fore := Vector3.ZERO
 	var nn := Vector3.ZERO
 	var h := Basis.IDENTITY
 	for it in (14 if first else 3):
 		h = _hold(e, k, e.tomba, e.giro, cabo)
 		var w := g - h * rel
-		if it == 0 and not first or it == 1: # antebraco dentro do tronco: abre o cotovelo
-			pole += _clear((elbow + w) * 0.5, 0.17) * 6.0
+		var pole := _swivel(s, w, r1.length(), r2.length(), 6 if first and it == 0 else (1 if it == 0 else 0))
 		var ik: Array = _ik(pos[up], w, r1.length(), r2.length(), pole)
 		elbow = ik[2]
 		fore = ik[1]
@@ -669,8 +746,8 @@ func _grip_arm(s: String, g: Vector3, axis: Vector3, edge: Vector3) -> void:
 	pos["UpTw" + s] = pos[up]
 	if s == "R":
 		pos["hold"] = pos[hd] + bones[hd] * rel
-	else: # o que faltou para a mao de tras chegar ao cabo, a espada anda no quadro seguinte
-		pull = (Vector3.ZERO if first else pull * 0.96) + (bones.Chest as Basis).transposed() * (pos[hd] + h * rel - g) * 0.4
+	else: # o que faltou para a mao de tras chegar ao cabo, ou o quanto o punho entrou na roupa, a espada anda no quadro seguinte
+		pull = (Vector3.ZERO if first else pull * 0.96) + (bones.Chest as Basis).transposed() * ((pos[hd] + h * rel - g) * 0.4 + (_inside(pos[hd], 0.045) + _inside(pos[hd].lerp(elbow, 0.3), 0.045)) * 0.3)
 	_seat(s)
 
 

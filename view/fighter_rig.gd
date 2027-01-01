@@ -625,7 +625,7 @@ func _hurt_body(o: Sim.Fighter, p: Dictionary, delta: float) -> void:
 		p.ch += Vector3(0.17 + 0.10 * step, 0, -s * 0.07)
 		if p.two < 0.5 or easy:
 			p.two = lerpf(p.two, 0.0, k * (0.0 if two_hands and o.state == Sim.St.BLOCK else 1.0))
-			p.o = (p.o as Vector3).lerp(Vector3(s * 0.12 + 0.05, 0.84, 0.22), k * 0.9)
+			p.o = (p.o as Vector3).lerp(Vector3(s * 0.05 + 0.05, 0.84, 0.31), k * 0.9)
 
 
 static func _side(o: Sim.Fighter) -> String:
@@ -953,6 +953,12 @@ func _clear(g: Vector3, radius: float) -> Vector3:
 	return n.normalized() * maxf(0.0, radius * k_size - l) * smoothstep(1.35, 1.0, (g - a).dot(d) / d.length_squared())
 
 
+## Para onde o cotovelo aponta.
+func _pole(s: String, _g: Vector3) -> Vector3:
+	var side := 1.0 if s == "L" else -1.0
+	return bones.Chest * (Vector3(side * 0.25, -0.3, -1.0) if calm else Vector3(side * 0.50, -1.0, -0.22))
+
+
 ## g: centro da pegada | axis: direção do cabo | free: 1 = mão vazia, que só acompanha o antebraço
 ## edge: para onde aponta o fio; numa pegada real os dedos ficam do lado do fio e o pulso do lado das costas
 func _arm(s: String, g: Vector3, axis: Vector3, free: float, edge := Vector3.ZERO) -> void:
@@ -970,12 +976,10 @@ func _arm(s: String, g: Vector3, axis: Vector3, free: float, edge := Vector3.ZER
 	var hd := "Hand" + s
 	var gr: Dictionary = grip[s]
 	var rel: Vector3 = gr.pos - rest[hd]
-	var pole: Vector3 = bones.Chest * Vector3(side * 0.50, -1.0, -0.22)
-	if calm:
-		pole = bones.Chest * Vector3(side * 0.25, -0.3, -1.0)
+	pos[up] = _child(up)
+	var pole: Vector3 = _pole(s, g)
 	if not dead.is_empty(): # deitado, o cotovelo fica de lado e para cima, nunca dentro do chão
 		pole = pole.lerp(bones.Chest * Vector3(side, 0, 0) * Vector3(1, 0, 1) + Vector3(0, 0.12, 0), clampf(1.6 - pos.Chest.y * 1.6, 0.0, 1.0))
-	pos[up] = _child(up)
 	if s == "R" or free > 0.0: # a mão nunca fica colada no ombro com o braço todo dobrado
 		var away: Vector3 = g - pos[up]
 		var least := 0.36 * k_size if s == "R" else 0.40 * k_size * free

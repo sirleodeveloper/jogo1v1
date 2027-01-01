@@ -23,11 +23,17 @@ func _ready() -> void:
 	ar.build("capim")
 	var k := {"blade": "katana", "length": 2, "weight": 2, "guard": 0, "hilt": 2, "pommel": 0, "metal": 1, "fitting": 0, "wrap": 0, "engrave": 0, "ink": 0, "scab": 2, "weave": 0, "drawing": ""}
 	var b: Dictionary = Rig.Visual.build(Rig.Visual.base({"ronin": "kenji", "samurai": "tadao"}.get(kind, kind)))
+	for x in a.slice(5): # traje=cota capuz=capuz lado=1
+		if x.begins_with("v:"):
+			var vv: Dictionary = b.get("visual", {})
+			for q in x.substr(2).split(","):
+				vv[q.get_slice("=", 0)] = q.get_slice("=", 1)
+			b = Rig.Visual.build(Rig.Visual.fix(Rig.Visual.base(kind).merged(vv, true)))
 	b.sword = k
 	var sim := Sim.new()
 	sim.setup(b, b.duplicate())
 	sim.phase = Sim.Ph.FIGHT
-	var i := 1 if kind == "samurai" else 0
+	var i := 1 if kind == "samurai" or a.has("vira") else 0
 	var o = sim.f[i]
 	o.x = -0.9 if i == 0 else 0.9
 	sim.f[1 - i].x = -o.x + (0.6 if i == 0 else -0.6)
@@ -49,7 +55,11 @@ func _ready() -> void:
 	var n := 0
 	for t in range(-50, 130):
 		if t == 0:
-			sim._start_attack(i, a[2])
+			if Sim.St.has(a[2]):
+				sim.f[i].state = Sim.St[a[2]]
+				sim.f[i].t = 0
+			else:
+				sim._start_attack(i, a[2])
 		sim.step(0, 0)
 		sim.f[1 - i].state = Sim.St.IDLE
 		if o.state == Sim.St.ATTACK:

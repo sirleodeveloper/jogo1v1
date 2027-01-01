@@ -1,0 +1,404 @@
+{
+  "tools/build_audio.py": {
+    "mtime": 1798645001.2038643,
+    "seen": 1798645894.4076207,
+    "ast_hash": "da7adc4ef2b23211c9a6907445d2d70e",
+    "semantic_hash": ""
+  },
+  "tools/build_character.py": {
+    "mtime": 1798651368.528696,
+    "seen": 1798651920.0597851,
+    "ast_hash": "8911b42cb477fee7b86472f7009707f8",
+    "semantic_hash": ""
+  },
+  "tools/build_textures.py": {
+    "mtime": 1798645330.3583975,
+    "seen": 1798645894.4076288,
+    "ast_hash": "7eca1487d24aff47dfda354c27b633e4",
+    "semantic_hash": ""
+  },
+  "tools/dev/sheet.py": {
+    "mtime": 1798633168.8160942,
+    "seen": 1798633447.75224,
+    "ast_hash": "ed02541720ba6d699153418c209692a9",
+    "semantic_hash": ""
+  },
+  "tools/dev/snap.sh": {
+    "mtime": 1798644684.7637188,
+    "seen": 1798645894.4076333,
+    "ast_hash": "5abab007b7ecf0da8c29c7e1bf24932e",
+    "semantic_hash": ""
+  },
+  "tools/dev/t.sh": {
+    "mtime": 1798641159.9026766,
+    "seen": 1798641786.9622333,
+    "ast_hash": "730cf46309ffffdab07d191c3807fc27",
+    "semantic_hash": ""
+  },
+  "tools/export.sh": {
+    "mtime": 1798744305.6918137,
+    "seen": 1798744458.77954,
+    "ast_hash": "077d754c163f63a8325140bfce085446",
+    "semantic_hash": ""
+  },
+  "tools/release.sh": {
+    "mtime": 1798729287.9075475,
+    "seen": 1798729289.3393703,
+    "ast_hash": "74e7d834eb1e7802a780af2e345e664a",
+    "semantic_hash": ""
+  },
+  "version.json": {
+    "mtime": 1798755598.6157148,
+    "seen": 1798763160.7056751,
+    "ast_hash": "2a0f16e4bd263b00dfb8b7864765782d",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1798739595.2071586,
+    "seen": 1798744458.7796006,
+    "ast_hash": "0d651530ceaa3bd0bd5717f1d2c3fe74",
+    "semantic_hash": ""
+  },
+  "design/brief.md": {
+    "mtime": 1798749510.4836476,
+    "seen": 1798750187.1423707,
+    "ast_hash": "7254216682823489ffbfdbef70eadfad",
+    "semantic_hash": ""
+  },
+  ".claude/settings.json": {
+    "mtime": 1798633447.928603,
+    "seen": 1798633488.3243258,
+    "ast_hash": "8eafe95f2f857d090df6c04324b234d1",
+    "semantic_hash": ""
+  },
+  "tools/mapa.py": {
+    "mtime": 1798633579.6745007,
+    "seen": 1798633580.3728788,
+    "ast_hash": "4658fa52b70592f8e9c7fec5245d7e51",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1798688699.5592601,
+    "seen": 1798709031.7834122,
+    "ast_hash": "14a399e8304e3aa9a0c7a431c357c045",
+    "semantic_hash": ""
+  },
+  "updates/version.json": {
+    "mtime": 1798755790.8591104,
+    "seen": 1798763160.7056725,
+    "ast_hash": "971d06fe1bdc26c3b57ffa23d4ec1536",
+    "semantic_hash": ""
+  },
+  "tools/dev/shots.sh": {
+    "mtime": 1798657752.3428357,
+    "seen": 1798659461.1917083,
+    "ast_hash": "44055d5594c1452426aca9587f411e71",
+    "semantic_hash": ""
+  },
+  "tools/build_scene.py": {
+    "mtime": 1798659708.093605,
+    "seen": 1798660030.0817986,
+    "ast_hash": "d8f3955b892bfe1b5026f6a853bad613",
+    "semantic_hash": ""
+  },
+  "tools/pack_scenes.py": {
+    "mtime": 1798658467.8762786,
+    "seen": 1798659461.1917188,
+    "ast_hash": "6ee12d75c5ebabc7888cc2da7e918afb",
+    "semantic_hash": ""
+  },
+  "tools/scenes.py": {
+    "mtime": 1798659838.9169436,
+    "seen": 1798660030.0818164,
+    "ast_hash": "4dba17e56536cf976dd82f1d217b496a",
+    "semantic_hash": ""
+  },
+  "tools/dev/vistas.sh": {
+    "mtime": 1798658621.5632362,
+    "seen": 1798659461.1917129,
+    "ast_hash": "6482820cc9e546c27f483fc3cbdf814d",
+    "semantic_hash": ""
+  },
+  "tools/engine/template.sh": {
+    "mtime": 1798654397.5133111,
+    "seen": 1798659461.1917143,
+    "ast_hash": "1f19abf0a543846d28dfe7fa7d451b91",
+    "semantic_hash": ""
+  },
+  "tools/engine/LEIA.md": {
+    "mtime": 1798655518.799212,
+    "seen": 1798659461.191729,
+    "ast_hash": "9cfc9c963aec34480ed395faddb51cb5",
+    "semantic_hash": ""
+  },
+  "tools/real/atlas.py": {
+    "mtime": 1798738956.5603907,
+    "seen": 1798744458.7795448,
+    "ast_hash": "42e27ca4b87cf06ebda3c47946521218",
+    "semantic_hash": ""
+  },
+  "tools/real/backdrop.py": {
+    "mtime": 1798740410.621818,
+    "seen": 1798744458.7795463,
+    "ast_hash": "e67d44d640cc7d16d4493c433aa511b3",
+    "semantic_hash": ""
+  },
+  "tools/real/body.py": {
+    "mtime": 1798731981.560194,
+    "seen": 1798735049.7367208,
+    "ast_hash": "7225faca13fac4270ff7e2f08744841b",
+    "semantic_hash": ""
+  },
+  "tools/real/bvh.py": {
+    "mtime": 1798664039.1170766,
+    "seen": 1798685855.9980197,
+    "ast_hash": "00980447f05cb23e2ebc79cc89ed1901",
+    "semantic_hash": ""
+  },
+  "tools/real/ceu.py": {
+    "mtime": 1798684853.042776,
+    "seen": 1798685855.9980206,
+    "ast_hash": "95c7e63c1e12b2e6a3b0790e6c11eab6",
+    "semantic_hash": ""
+  },
+  "tools/real/cloth.py": {
+    "mtime": 1798661909.7270105,
+    "seen": 1798685855.9980216,
+    "ast_hash": "b4e3b896c896c504a310c052143213a8",
+    "semantic_hash": ""
+  },
+  "tools/real/dress.py": {
+    "mtime": 1798734504.5793087,
+    "seen": 1798735049.7367313,
+    "ast_hash": "43e66d15559e3aaf934a8917ca049671",
+    "semantic_hash": ""
+  },
+  "tools/real/field.py": {
+    "mtime": 1798721579.1129026,
+    "seen": 1798722995.1053042,
+    "ast_hash": "acfdecfb7383a346db477872b24e118e",
+    "semantic_hash": ""
+  },
+  "tools/real/imports.py": {
+    "mtime": 1798669935.4129968,
+    "seen": 1798685855.9980257,
+    "ast_hash": "79751f3675e3f958dc5f4c29c2d5233b",
+    "semantic_hash": ""
+  },
+  "tools/real/look.py": {
+    "mtime": 1798661909.732919,
+    "seen": 1798685855.998027,
+    "ast_hash": "fe3fbd8af631486649a4685584443c02",
+    "semantic_hash": ""
+  },
+  "tools/real/mocap.py": {
+    "mtime": 1798664045.4547038,
+    "seen": 1798685855.9980278,
+    "ast_hash": "0d44b6a02012621d534122071b791b82",
+    "semantic_hash": ""
+  },
+  "tools/real/oculta.py": {
+    "mtime": 1798738474.1511714,
+    "seen": 1798744458.7795737,
+    "ast_hash": "f00c2113510562d7d17cbdae9d09abff",
+    "semantic_hash": ""
+  },
+  "tools/real/recorte.py": {
+    "mtime": 1798753789.7665017,
+    "seen": 1798753792.1992946,
+    "ast_hash": "59e0eb54166a768847716fb1627db691",
+    "semantic_hash": ""
+  },
+  "tools/real/sim.py": {
+    "mtime": 1798732826.7596962,
+    "seen": 1798735049.7367544,
+    "ast_hash": "27dfc06d35aa9b94c6c5d6758b5ffc87",
+    "semantic_hash": ""
+  },
+  "tools/real/tex.py": {
+    "mtime": 1798726134.813546,
+    "seen": 1798727318.42853,
+    "ast_hash": "22cd9cb739ec88bf021bef2fb5a64520",
+    "semantic_hash": ""
+  },
+  "tools/real/tufts.py": {
+    "mtime": 1798738956.5527852,
+    "seen": 1798744458.7795906,
+    "ast_hash": "15bb6e480ae6c6c396381dd0271258df",
+    "semantic_hash": ""
+  },
+  "CREDITOS.md": {
+    "mtime": 1798749510.4839764,
+    "seen": 1798750187.1423655,
+    "ast_hash": "14e80cc669b7ec54932c2d1fb8805dfb",
+    "semantic_hash": ""
+  },
+  "design/render.md": {
+    "mtime": 1798763155.3352401,
+    "seen": 1798763160.7056856,
+    "ast_hash": "15d8844efa7d1e36bf8def626234154a",
+    "semantic_hash": ""
+  },
+  "tools/real/gaiola.py": {
+    "mtime": 1798734878.4390705,
+    "seen": 1798735049.7367382,
+    "ast_hash": "67a09bf7a67d7cb1688b8b30aa847b5c",
+    "semantic_hash": ""
+  },
+  "tools/real/fundos.py": {
+    "mtime": 1798739406.5351555,
+    "seen": 1798744458.7795608,
+    "ast_hash": "145cb30f5fcd01590b5bc93b620de961",
+    "semantic_hash": ""
+  },
+  "tools/real/importar.py": {
+    "mtime": 1798706817.0196455,
+    "seen": 1798709031.7833784,
+    "ast_hash": "9acc943728c438f77ea8e47884a010bf",
+    "semantic_hash": ""
+  },
+  "tools/real/lugar.py": {
+    "mtime": 1798738888.773751,
+    "seen": 1798744458.7795684,
+    "ast_hash": "87508103612bc816fb5c8e40b2f8960f",
+    "semantic_hash": ""
+  },
+  "tools/real/raios.py": {
+    "mtime": 1798706802.1430798,
+    "seen": 1798709031.7833898,
+    "ast_hash": "99d69abbf8623e59afe9d86459c84acc",
+    "semantic_hash": ""
+  },
+  "tools/real/sons.py": {
+    "mtime": 1798713126.8862562,
+    "seen": 1798714781.6209228,
+    "ast_hash": "739230fadeaaeb306390a5fce4d869a9",
+    "semantic_hash": ""
+  },
+  "tools/real/tabua.py": {
+    "mtime": 1798713126.8783138,
+    "seen": 1798714781.6209247,
+    "ast_hash": "d96739362bbd0492d967ff188f5bc952",
+    "semantic_hash": ""
+  },
+  "tools/real/tapete.py": {
+    "mtime": 1798712281.5317755,
+    "seen": 1798714781.6209257,
+    "ast_hash": "eea1d9ffe6706b470e3b3f5b6614b18a",
+    "semantic_hash": ""
+  },
+  "tools/apk_base.json": {
+    "mtime": 1798729287.896544,
+    "seen": 1798729289.3393035,
+    "ast_hash": "3629f6fe2f3e5049ecec9603607c69a4",
+    "semantic_hash": ""
+  },
+  "tools/slim.py": {
+    "mtime": 1798753514.1069589,
+    "seen": 1798753773.1430159,
+    "ast_hash": "5e8f049fd6ce10af1643d9c9c2552110",
+    "semantic_hash": ""
+  },
+  "tools/real/sons_chao.py": {
+    "mtime": 1798738549.2912018,
+    "seen": 1798744458.7795815,
+    "ast_hash": "7c1ff79bfdad9c9a6f78f949d7ca5a82",
+    "semantic_hash": ""
+  },
+  "tools/real/espadas.py": {
+    "mtime": 1798725830.9417846,
+    "seen": 1798727318.428502,
+    "ast_hash": "b34c3551c79c1cef32bf6c4e299c467c",
+    "semantic_hash": ""
+  },
+  "tools/real/logo.py": {
+    "mtime": 1798725366.2404602,
+    "seen": 1798727318.4285104,
+    "ast_hash": "268378755011ffce68b71ab70206c7bf",
+    "semantic_hash": ""
+  },
+  "tools/real/sons_corte.py": {
+    "mtime": 1798725025.8588026,
+    "seen": 1798727318.4285264,
+    "ast_hash": "765aaaa6ab2222fb06a514a0d7f35860",
+    "semantic_hash": ""
+  },
+  "tools/real/cabeca.py": {
+    "mtime": 1798733233.9394414,
+    "seen": 1798735049.7367256,
+    "ast_hash": "20241ff78f82e87df015e2134dead027",
+    "semantic_hash": ""
+  },
+  "tools/real/exporta.py": {
+    "mtime": 1798754937.3507688,
+    "seen": 1798755538.8605568,
+    "ast_hash": "04611c635775b862c20cbee2ceb3066c",
+    "semantic_hash": ""
+  },
+  "tools/real/malha.py": {
+    "mtime": 1798733279.961472,
+    "seen": 1798735049.7367458,
+    "ast_hash": "1eeffcd0430ea438ed38e900781aba19",
+    "semantic_hash": ""
+  },
+  "tools/real/mechas.py": {
+    "mtime": 1798737292.4285038,
+    "seen": 1798744458.779571,
+    "ast_hash": "4bb640506de55de7598c39362afce626",
+    "semantic_hash": ""
+  },
+  "tools/real/pessoas.py": {
+    "mtime": 1798749041.2170951,
+    "seen": 1798750187.1423044,
+    "ast_hash": "a68a814e493854e793e31a9d0121099f",
+    "semantic_hash": ""
+  },
+  "tools/real/traje_japao.py": {
+    "mtime": 1798734745.902096,
+    "seen": 1798735049.736765,
+    "ast_hash": "b45bb874dc3d454c7bcd25d29c712b11",
+    "semantic_hash": ""
+  },
+  "tools/real/traje_mundo.py": {
+    "mtime": 1798734504.5801885,
+    "seen": 1798735049.736766,
+    "ast_hash": "63dec00f58104c2c39ea1251361e85cd",
+    "semantic_hash": ""
+  },
+  "tools/real/amassado.py": {
+    "mtime": 1798747964.730089,
+    "seen": 1798750187.1422741,
+    "ast_hash": "daa315cf3541b293802b6e1d99ffd36c",
+    "semantic_hash": ""
+  },
+  "tools/real/tecidos.py": {
+    "mtime": 1798747977.4254396,
+    "seen": 1798750187.1423163,
+    "ast_hash": "a7f319559a5df4a1ba0b8714a0d3a116",
+    "semantic_hash": ""
+  },
+  "tools/real/mangas.py": {
+    "mtime": 1798753149.9058528,
+    "seen": 1798753266.7007632,
+    "ast_hash": "70ebefc782f9777c45a9a61ce0964bf4",
+    "semantic_hash": ""
+  },
+  "tools/real/sons_passos.py": {
+    "mtime": 1798752939.3802743,
+    "seen": 1798753266.7007787,
+    "ast_hash": "8be64cc4302604a4a9b1ed36f4336ba6",
+    "semantic_hash": ""
+  },
+  "tools/real/quadrinhos.py": {
+    "mtime": 1798753789.7756808,
+    "seen": 1798753792.199289,
+    "ast_hash": "c199887b22524f60b3868af2330df407",
+    "semantic_hash": ""
+  },
+  "tools/real/maos.py": {
+    "mtime": 1798755206.2769113,
+    "seen": 1798755538.860572,
+    "ast_hash": "ec7ba073bc4e0d5ba458d806890bdd1e",
+    "semantic_hash": ""
+  }
+}

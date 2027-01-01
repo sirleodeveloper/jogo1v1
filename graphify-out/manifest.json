@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "version.json": {
-    "mtime": 1798753798.632873,
-    "seen": 1798755538.8606045,
-    "ast_hash": "c65da97c5b3e5f4e41bfa47aaef7af07",
+    "mtime": 1798755598.6157148,
+    "seen": 1798763160.7056751,
+    "ast_hash": "2a0f16e4bd263b00dfb8b7864765782d",
     "semantic_hash": ""
   },
   "README.md": {
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "updates/version.json": {
-    "mtime": 1798753998.580558,
-    "seen": 1798755538.8606029,
-    "ast_hash": "f5e57961155b3ddfca1e6503e2c7deb6",
+    "mtime": 1798755790.8591104,
+    "seen": 1798763160.7056725,
+    "ast_hash": "971d06fe1bdc26c3b57ffa23d4ec1536",
     "semantic_hash": ""
   },
   "tools/dev/shots.sh": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "design/render.md": {
-    "mtime": 1798755584.295098,
-    "seen": 1798755585.429219,
-    "ast_hash": "034c0ae375e354c5869afb020beae890",
+    "mtime": 1798763155.3352401,
+    "seen": 1798763160.7056856,
+    "ast_hash": "15d8844efa7d1e36bf8def626234154a",
     "semantic_hash": ""
   },
   "tools/real/gaiola.py": {

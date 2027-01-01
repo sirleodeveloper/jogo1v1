@@ -109,3 +109,9 @@ No celular de teste (Adreno 642L, Godot 4.7.2, Vulkan) as peças com o material 
 - `real/rig.gd`: `_grip_arm` escolhe, a partir do quadro anterior, o tombo e o giro que menos forçam o punho (`_strain`: mindinho, polegar, palma e torção do antebraço). `_fingers` mistura as poses vizinhas; mão sem espada usa `solta`. `pull` aproxima a espada quando a mão de trás não alcança.
 - A mão de trás fica no fim do cabo (`OFF`), a da frente encosta na guarda sem atravessar. O cabo do estoque é afinado em `pecas.gd` e em `maos.py`: mudar nos dois. Espada nova: entrar em `OFF` e `GUARDA`.
 - Conferir: `tools/dev/t.sh tools/dev/maos.gd` (graus de dobra por golpe) e `dev_visual.tscn ... luta ... maos [de_cima|de_tras]` (foto de perto).
+
+## Cotovelos e antebraços (0.15.2)
+
+- `real/rig.gd` `_pole`/`_swivel`: a direção do cotovelo sai da posição da mão. Braço caído, cotovelo para trás; braço à frente, para baixo; braço erguido, para a frente. Em volta da linha ombro-mão ele só abre para fora (até ~66°), o quanto o tronco pedir. Nunca para o lado avesso.
+- `_inside`: o tronco vestido é um oval por altura, na medida do corpo escolhido. Com duas mãos, quem cede é a espada: ela vai para a frente até o antebraço esquerdo ficar fora da roupa. A mão livre contorna o corpo pelo lado e pela frente.
+- Teste: `tools/dev/t.sh tools/dev/bracos.gd [parte total]` (`0 4` … `3 4` = as 18 pessoas, misturando corpos, alturas, trajes e espadas). AVESSO tem que ser zero. Restam toques de manga (DENTRO) de 1 a 4 quadros no fim do golpe baixo, pior caso 7 cm no Tadao; na defesa, uns 3 cm. Total de referência: 38.
