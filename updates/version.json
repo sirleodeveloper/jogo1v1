@@ -1,9 +1,9 @@
 {
- "build": 22,
- "name": "realista 0.17",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-22.pck",
- "sha256": "7756cfcc631059f8eed23884a43ae706510022a9cdd2d65ea79f6e15a6ce49c2",
- "size": 104270524,
+ "build": 23,
+ "name": "realista 0.18",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-23.pck",
+ "sha256": "84963d390ed4281ee1029ae04e997b954ec47ca1b3705e1be74fc91d7699b25a",
+ "size": 104783784,
  "min_apk": 14,
- "notes": "Roupa que rasga de verdade: pedaços caem no chão e o corte fica aberto. Golpe final com peso: a espada prende no corpo, custa a sair ou fica fincada. Tecido repuxado em volta da lâmina. Sangue mais fino e escuro. Sons novos."
+ "notes": "Sons de espada, corte e passos refeitos. Ferida mais funda e poça de sangue. Queda do derrotado corrigida. Roupa mais leve no Alto."
 }
