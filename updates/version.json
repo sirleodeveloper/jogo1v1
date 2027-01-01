@@ -1,9 +1,9 @@
 {
- "build": 19,
- "name": "realista 0.15.1",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-19.pck",
- "sha256": "bbd1a333899683ef783821d10cf3da5c4d8cd3adf6102cab6289fe491af8f770",
- "size": 104024628,
+ "build": 20,
+ "name": "realista 0.15.2",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-20.pck",
+ "sha256": "2388ce6ca985c88661969cd5c6a719670fa10a1f142ea112b2597545f69d19d8",
+ "size": 104051556,
  "min_apk": 14,
- "notes": "Mãos refeitas: dedos com ossos, pegada calculada para cada espada, mão de trás no fim do cabo e a da frente junto da guarda. Punhos retos na guarda e dobra natural nos golpes. Mão vazia solta."
+ "notes": "Braços de todos os personagens: o cotovelo não dobra mais ao contrário e a mão esquerda não atravessa mais o corpo."
 }
