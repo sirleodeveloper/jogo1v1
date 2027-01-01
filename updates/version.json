@@ -1,9 +1,9 @@
 {
- "build": 20,
- "name": "realista 0.15.2",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-20.pck",
- "sha256": "2388ce6ca985c88661969cd5c6a719670fa10a1f142ea112b2597545f69d19d8",
- "size": 104051556,
+ "build": 21,
+ "name": "realista 0.16",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-21.pck",
+ "sha256": "274d53140c978c0a0aa07e6391c71961ae57d9815514edd393eb2bab358bcf5d",
+ "size": 104104052,
  "min_apk": 14,
- "notes": "Braços de todos os personagens: o cotovelo não dobra mais ao contrário e a mão esquerda não atravessa mais o corpo."
+ "notes": "Golpes com tempo de reagir, nova defesa, esquiva e guarda mais soltas, golpe de raspão que deixa mais lento, golpe final com mais impacto e derrota mais dramática"
 }
