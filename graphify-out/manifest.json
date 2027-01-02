@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "version.json": {
-    "mtime": 1798855416.574363,
-    "seen": 1798894868.098015,
-    "ast_hash": "8955eb483b5bd204ef2e9a6da737f0ec",
+    "mtime": 1798895563.392569,
+    "seen": 1798898541.0502703,
+    "ast_hash": "7d303ebd322a8caf0952895b8c50090c",
     "semantic_hash": ""
   },
   "README.md": {
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "updates/version.json": {
-    "mtime": 1798855693.6326993,
-    "seen": 1798894868.0980022,
-    "ast_hash": "6403d78693b25cd30d10c544c00106ba",
+    "mtime": 1798895912.0258255,
+    "seen": 1798898541.050269,
+    "ast_hash": "6f037b0a18b7a6ca6a024f1a5d599be0",
     "semantic_hash": ""
   },
   "tools/dev/shots.sh": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "design/render.md": {
-    "mtime": 1798894242.6750646,
-    "seen": 1798894868.0980225,
-    "ast_hash": "a19cfa0756f2cd393308705eb41d0fef",
+    "mtime": 1798898488.1373904,
+    "seen": 1798898541.0502775,
+    "ast_hash": "e32b0ddd9041b52cd25b09cd7961b2ff",
     "semantic_hash": ""
   },
   "tools/real/gaiola.py": {
@@ -312,9 +312,9 @@
     "semantic_hash": ""
   },
   "tools/real/logo.py": {
-    "mtime": 1798893310.884188,
-    "seen": 1798894868.0979598,
-    "ast_hash": "322e28e0b472044112ec524d0c1e1403",
+    "mtime": 1798897967.4679492,
+    "seen": 1798898541.05022,
+    "ast_hash": "ddfc0fdd361308350a0ecf7c22c32694",
     "semantic_hash": ""
   },
   "tools/real/cabeca.py": {
@@ -459,6 +459,18 @@
     "mtime": 1798893334.1885302,
     "seen": 1798894868.0979395,
     "ast_hash": "a68dbb8db1431e64f86bab775f94ac64",
+    "semantic_hash": ""
+  },
+  "tools/real/moldura.py": {
+    "mtime": 1798897841.7491996,
+    "seen": 1798898541.050231,
+    "ast_hash": "8afef0edf6d66aff4a3711196ebb25f9",
+    "semantic_hash": ""
+  },
+  "tools/real/simbolos.py": {
+    "mtime": 1798897880.5919037,
+    "seen": 1798898541.0502434,
+    "ast_hash": "d5e2076900ced85ee5c76d209bb5f079",
     "semantic_hash": ""
   }
 }

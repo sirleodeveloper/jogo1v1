@@ -65,6 +65,8 @@ func _jobs(g: String) -> Array:
 		"guarda":
 			for t: Array in Visual.TSUBA:
 				o.append(["tsuba_" + t[0], {"tsuba": t[0], "metal": 1 if t[0] != "" else 0}, "guarda", 0.0])
+		"abertura": # a espada que corta a cortina: --resolution 2000x360
+			o.append(["lamina", {"model": 0, "tsuba": "flor", "metal": 1, "finish": 0}, "deitada", 0.0])
 		"metal":
 			for i in Visual.METAL.size():
 				o.append(["metal_%d" % i, {"tsuba": "flor", "metal": i}, "guarda", 0.0])
@@ -130,9 +132,13 @@ func _ready() -> void:
 				if j[2] == "guarda":
 					y = Vector3(0.18, 0.80, -0.57).normalized()
 				blade.basis = Basis(y, 0.55 if j[2] != "guarda" else 0.2) * Basis(y.cross(Vector3.BACK).normalized(), y, y.cross(Vector3.BACK).normalized().cross(y))
+				if j[2] == "deitada":
+					y = Vector3.LEFT
+					blade.basis = Basis(y, 0.16) * Basis(Vector3.UP, y, Vector3.UP.cross(y))
 				var mid := Vector3(0, 1.35, 0.9)
 				match j[2]:
 					"ajusta": blade.position = mid - y * (l - 0.29) * 0.5; cam.fov = rad_to_deg(2.0 * atan((l + 0.29) * 0.56 / 2.6))
+					"deitada": blade.position = mid - y * (l - 0.29) * 0.5; cam.fov = rad_to_deg(2.0 * atan((l + 0.29) * 0.5 * 1.04 / 2.6 * 360.0 / 2000.0))
 					"igual": blade.position = mid - y * 0.44; cam.fov = rad_to_deg(2.0 * atan(0.80 / 2.6))
 					"lamina": blade.position = mid - y * 0.22; cam.fov = 8.5
 					"guarda": blade.position = mid - y * 0.02; cam.fov = 6.6

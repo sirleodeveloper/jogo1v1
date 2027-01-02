@@ -33,7 +33,7 @@ func _ready() -> void:
 
 ## Uma folha: onde nasce (sob a copa), quanto vive, tamanho e giro.
 func _leaf(age := 0.0) -> Dictionary:
-	return {"x": randf_range(0.42, 1.02), "y": randf_range(0.05, 0.45), "age": age, "life": randf_range(9.0, 15.0), "s": randf_range(5.0, 10.0), "r": randf() * TAU, "w": randf_range(0.7, 1.8), "c": Color("5b6a3a").lerp(Color("7d7440"), randf()).darkened(randf_range(0.1, 0.5))}
+	return {"x": randf_range(0.52, 1.02), "y": randf_range(0.12, 0.48), "age": age, "life": randf_range(9.0, 15.0), "s": randf_range(4.0, 8.0), "r": randf() * TAU, "w": randf_range(0.7, 1.8), "c": Color("5b6a3a").lerp(Color("7d7440"), randf()).darkened(randf_range(0.1, 0.5))}
 
 
 func _process(d: float) -> void:

@@ -20,6 +20,7 @@ const Clima = preload("res://real/clima.gd")
 const Lugares = preload("res://real/lugares.gd")
 const Modos = preload("res://real/modos.gd")
 const Extras = preload("res://real/extras.gd")
+const Abertura = preload("res://real/abertura.gd")
 
 var audio: Node
 const Janela = preload("res://real/janela.gd")
@@ -115,10 +116,25 @@ func _ready() -> void:
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	apply()
 	get_tree().root.size_changed.connect(apply) # celular que dobra, tela dividida, janela no computador
-	menu()
+	if force.is_empty():
+		_opening(top)
+	else:
+		menu()
 	var f := FileAccess.open("user://update_ok", FileAccess.WRITE) # a abertura deu certo
 	if f:
 		f.store_string("ok")
+
+
+## O nome do jogo, o corte da espada e o menu por tras (real/abertura.gd).
+func _opening(top: CanvasLayer) -> void:
+	var a := Abertura.new()
+	a.audio = audio
+	top.add_child(a)
+	await a.shown
+	menu()
+	while telas == null or telas.warm > 0 or fade.color.a > 0.01: # o 3D do menu se prepara escondido
+		await get_tree().process_frame
+	a.go = true
 
 
 ## Nitidez deste lugar neste nivel; lugar novo comeca num ponto seguro.

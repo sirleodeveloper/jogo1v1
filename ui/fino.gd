@@ -182,9 +182,27 @@ static func _fall() -> GradientTexture2D: ## escurece a base do cartao, para ler
 	return _f.fall
 
 
+## Moldura de ferro velho (on = dourada, a do escolhido): cantos de 48 pontos inteiros, o resto estica.
+static func frame(on := false) -> Control:
+	var tx: Texture2D = load("res://assets/ui/moldura%s.png" % ("_on" if on else ""))
+	var e := Control.new()
+	e.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	e.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	e.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	e.draw.connect(func() -> void:
+		var xs := [[0.0, 96.0, 0.0, 48.0], [96.0, 64.0, 48.0, e.size.x - 96.0], [160.0, 96.0, e.size.x - 48.0, 48.0]]
+		var ys := [[0.0, 96.0, 0.0, 48.0], [96.0, 64.0, 48.0, e.size.y - 96.0], [160.0, 96.0, e.size.y - 48.0, 48.0]]
+		for a: Array in xs:
+			for b: Array in ys:
+				if a[0] != 96.0 or b[0] != 96.0:
+					e.draw_texture_rect_region(tx, Rect2(a[2], b[2], a[3], b[3]), Rect2(a[0], b[0], a[1], b[1])))
+	return e
+
+
 ## Cartao em pe': foto (ou cor) inteira, nome embaixo e, se houver, uma linha que explica. So' o desenho: quem recebe o toque e' o dono.
+## sign: a foto e' um simbolo, no meio do espaco acima do nome
 ## meta "marca_" = moldura de escolhido; meta "foto" = a imagem
-static func plate(t: String, de := "", foto := "", size := 27, cor := "") -> Control:
+static func plate(t: String, de := "", foto := "", size := 27, cor := "", sign := false) -> Control:
 	var c := Control.new()
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.clip_contents = true
@@ -199,6 +217,8 @@ static func plate(t: String, de := "", foto := "", size := 27, cor := "") -> Con
 	im.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	c.add_child(im)
 	c.set_meta("foto", im)
+	if sign:
+		im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	var fall := TextureRect.new()
 	fall.texture = _fall()
 	fall.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -206,19 +226,43 @@ static func plate(t: String, de := "", foto := "", size := 27, cor := "") -> Con
 	for x: Control in [bg, im, fall]:
 		x.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		x.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if sign:
+		im.offset_left = 44
+		im.offset_right = -44
+		im.offset_top = 34
+		im.anchor_bottom = 0.64
+		im.offset_bottom = 0
+		fall.visible = false
+		var ln := ColorRect.new() # fio de ouro entre o simbolo e o nome
+		ln.color = Color(0.60, 0.50, 0.35, 0.55)
+		ln.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ln.anchor_left = 0.34
+		ln.anchor_right = 0.66
+		ln.anchor_top = 0.70
+		ln.anchor_bottom = 0.70
+		ln.offset_bottom = 1.5
+		c.add_child(ln)
+		bg.color = Color(0.040, 0.047, 0.056, 0.90)
 	fall.anchor_top = 0.42 if de != "" else (0.72 if cor != "" else 0.60)
 	fall.offset_top = 0
 	var v := VBoxContainer.new()
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	v.offset_left = 10
-	v.offset_right = -10
-	v.offset_bottom = -16
-	v.offset_top = -16
+	v.offset_left = 16
+	v.offset_right = -16
+	v.offset_bottom = -26
+	v.offset_top = -26
+	if sign: # o nome logo abaixo do fio
+		v.grow_vertical = Control.GROW_DIRECTION_END
+		v.offset_left = 8 if de == "" else 18
+		v.offset_right = -v.offset_left
+		v.anchor_top = 0.735
+		v.offset_top = 0
+		v.offset_bottom = -14
 	v.add_theme_constant_override("separation", 4)
 	c.add_child(v)
-	for p: Array in [[t, size, Color("eceae5")], [de, maxi(22, size - 5), Color("b4b8bd")]]:
+	for p: Array in [[t, size, Color("eceae5")], [de, maxi(22, size - (10 if sign else 5)), Color("b4b8bd")]]:
 		if p[0] == "":
 			continue
 		var l := label(p[0], p[1], p[2])
@@ -226,37 +270,23 @@ static func plate(t: String, de := "", foto := "", size := 27, cor := "") -> Con
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.add_theme_constant_override("line_spacing", -2)
 		v.add_child(l)
-	for p: Array in [[Color(1, 1, 1, 0.16), 1], [Color(0.90, 0.86, 0.79, 0.85), 2]]:
-		var e := Panel.new()
-		e.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		e.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		var s := StyleBoxFlat.new()
-		s.draw_center = false
-		s.border_color = p[0]
-		s.set_border_width_all(p[1])
-		e.add_theme_stylebox_override("panel", s)
-		c.add_child(e)
-		if p[1] == 2:
-			var r := ColorRect.new()
-			r.color = RED
-			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			r.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-			r.offset_top = -6
-			e.add_child(r)
-			e.modulate.a = 0.0
-			c.set_meta("marca_", e)
+	c.add_child(frame())
+	var on := frame(true)
+	on.modulate.a = 0.0
+	c.add_child(on)
+	c.set_meta("marca_", on)
 	return c
 
 
 ## O mesmo cartao, mas um botao: as telas que so' tem duas ou tres saidas.
-static func card(t: String, de: String, foto: String, cb: Callable, s: Vector2, size := 27, off := false) -> Button:
+static func card(t: String, de: String, foto: String, cb: Callable, s: Vector2, size := 27, off := false, sign := false) -> Button:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = s
 	b.set_meta("nome", t)
 	for k in ["normal", "hover", "pressed", "disabled", "focus"]:
 		b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
-	var c := plate(t, de, foto, size)
+	var c := plate(t, de, foto, size, "", sign)
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	b.add_child(c)
 	if off:

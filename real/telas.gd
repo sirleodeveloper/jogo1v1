@@ -18,6 +18,7 @@ const LEFT := 78.0
 const SWORD := ["model", "length", "weight", "tsuba", "metal", "wrap", "finish"]
 const SOON := "Em desenvolvimento"
 const CARD := "res://assets/real/cartao/%s.bin"
+const SIGN := "res://assets/real/menu/s_%s.bin"
 const TABS := [["corpo", "APARÊNCIA"], ["traje", "TRAJE"], ["espada", "ESPADA"]]
 const HINTS := ["Ataca pouco e avisa antes.", "Defende, responde e pune quem se abre.", "Lê o seu golpe, finta e emenda.", "Quase não erra. Uma abertura basta."]
 ## de onde cada tela saiu: e' para la' que o VOLTAR leva
@@ -73,13 +74,13 @@ func open(p := "") -> void:
 	body.modulate.a = 0.0
 	create_tween().tween_property(body, "modulate:a", 1.0, 0.25)
 	back_.soft_to = {"": 0.0, "jogar": 0.35, "config": 0.35}.get(p, 1.0)
-	back_.side = 0.85 if p == "" else 0.5
+	back_.side = 0.0 if p == "" else 0.5
 	match p:
 		"": _home()
-		"jogar": _cards("JOGAR", [["campanha", "CAMPANHA", SOON, CARD % "mapa_castelo"], ["treino", "TREINO", "Duelo contra o computador", CARD % "modo_tres"], ["online", "ONLINE", SOON, CARD % "modo_seguido"]])
+		"jogar": _cards("JOGAR", [["campanha", "CAMPANHA", SOON], ["treino", "TREINO", "Contra o computador"], ["online", "ONLINE", SOON]])
 		"treino": _train()
 		"visual": _look()
-		"config": _cards("CONFIGURAÇÕES", [["grafico", "GRÁFICO", "Qualidade e FPS", CARD % "mapa_sakura"], ["volume", "VOLUME", "Sons e vibração", CARD % "mapa_agua"]])
+		"config": _cards("CONFIGURAÇÕES", [["grafico", "GRÁFICO", "Qualidade e FPS"], ["volume", "VOLUME", "Sons e vibração"]])
 		"grafico": _graphics()
 		"volume": _volume()
 		"online": _soon("ONLINE", "Duelos contra outros jogadores.")
@@ -103,17 +104,7 @@ func back() -> bool:
 
 
 func _home() -> void:
-	var logo := TextureRect.new()
-	logo.texture = load("res://assets/ui/logo.png")
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-	logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	logo.position = Vector2(LEFT - 4, 40)
-	logo.size = Vector2(379, 240)
-	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.add_child(logo)
-	var wide := clampf((size.x * 0.64 - 40.0) / 3.0, 250.0, 300.0)
-	_row([["jogar", "JOGAR", "", CARD % "modo_um"], ["visual", "PERSONALIZAÇÃO", "", CARD % ("quem_" + main.me.quem)], ["config", "CONFIGURAÇÕES", "", CARD % "tsuba_mokko"]], 306.0, Vector2(wide, 356), 30 if wide > 285.0 else 25)
+	_row([["jogar", "JOGAR", ""], ["visual", "PERSONALIZAÇÃO", ""], ["config", "CONFIGURAÇÕES", ""]], Vector2(296, 416), 27, 0.0)
 	var ver := F.label(main.fresh.title(), 20, Color(F.TEXT, 0.7))
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -124,19 +115,23 @@ func _home() -> void:
 	body.add_child(ver)
 
 
-## Cartoes lado a lado, sem rolar: [tela, nome, linha, foto]
-func _row(list: Array, y: float, s: Vector2, txt: int) -> void:
+## Cartoes lado a lado no meio da tela, sem rolar: [tela, nome, linha]. y = quanto desce do meio
+func _row(list: Array, s: Vector2, txt: int, y: float) -> void:
 	var h := HBoxContainer.new()
-	h.position = Vector2(LEFT, y)
-	h.add_theme_constant_override("separation", 20)
+	h.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	h.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	h.grow_vertical = Control.GROW_DIRECTION_BOTH
+	h.offset_top = y
+	h.offset_bottom = y
+	h.add_theme_constant_override("separation", 30)
 	body.add_child(h)
 	for x: Array in list:
-		h.add_child(F.card(x[1], x[2], x[3], _tap(open.bind(x[0]), "m_abre"), s, txt, x[2] == SOON))
+		h.add_child(F.card(x[1], x[2], SIGN % x[0], _tap(open.bind(x[0]), "m_abre"), s, txt, x[2] == SOON, true))
 
 
 func _cards(title: String, list: Array) -> void:
 	_head(title)
-	_row(list, 140.0, Vector2(330, 478), 36)
+	_row(list, Vector2(320, 470), 36, 34.0)
 
 
 func _head(title: String) -> void:
@@ -533,6 +528,7 @@ func _graphics() -> void:
 		c.fps = x
 		main._store()))
 	v.add_child(F.label("Versão %s" % main.fresh.title(), 24, F.DIM))
+	v.add_child(F.label("Símbolos do menu: game-icons.net, CC BY 3.0, modificados", 24, F.DIM))
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
 		v.add_child(F.label("Este celular não tem Vulkan: a imagem sai simplificada.", 24, F.DIM))
 

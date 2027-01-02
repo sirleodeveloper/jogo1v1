@@ -29,7 +29,7 @@ void fragment() {
 	u += s;
 	vec3 c = textureLod(TEXTURE, u, soft * 3.2).rgb;
 	// nevoa baixa, mais densa no horizonte
-	float band = smoothstep(0.585, 0.655, u.y) * smoothstep(0.80, 0.665, u.y) * step(m.b, 0.9);
+	float band = smoothstep(0.565, 0.622, u.y) * smoothstep(0.735, 0.632, u.y) * step(m.b, 0.9);
 	float fog = n2(vec2(u.x * 4.0 - t * 0.035, u.y * 9.0)) * 0.6 + n2(vec2(u.x * 11.0 - t * 0.06, u.y * 21.0)) * 0.4;
 	c = mix(c, vec3(0.37, 0.41, 0.45), band * smoothstep(0.35, 0.85, fog) * 0.16);
 	float dark = smoothstep(0.62, 0.0, UV.x) * side * mix(0.65, 1.0, smoothstep(0.0, 0.7, UV.y));

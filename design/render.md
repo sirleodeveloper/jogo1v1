@@ -183,9 +183,12 @@ Limites do renderizador `mobile`: nao ha SDFGI, VoxelGI, SSAO/SSIL, SSR nem nevo
 - **Bigode** (0.21.1): `correntes.bigode` penteia as 14 mechas sobre o labio de cada pessoa, com os mesmos pontos de antes. Nenhum ponto passa de poucos milimetros da pele; a parte de cima da boca leva o bigode junto nas expressoes.
 
 ## Menu em cartões (0.22)
-- **Quadro do início** (`real/fundo.gd`, `shaders/menu.gdshader`): a arte enviada pelo dono do jogo, sem os textos (LaMa, Apache 2.0), com a paisagem estendida à esquerda até 20:9 e ampliada para 2400 x 1080 (Real-ESRGAN, BSD). `assets/real/menu/vento.png` diz onde o vento mexe: R = folhagem, G = capim, B = fitas das espadas. Folhas e névoa são desenhadas na hora.
+- **Quadro do início** (`real/fundo.gd`, `shaders/menu.gdshader`): a arte enviada pelo dono do jogo, sem os textos (LaMa, Apache 2.0), com a paisagem estendida em volta (o quadro mostra mais longe desde a 0.23) até 20:9 e ampliada para 2400 x 1080 (Real-ESRGAN, BSD). `assets/real/menu/vento.png` diz onde o vento mexe: R = folhagem, G = capim, B = fitas das espadas. Folhas e névoa são desenhadas na hora.
 - O quadro cobre o 3D: fora da personalização a janela 3D não desenha (`UPDATE_DISABLED`), e o celular descansa.
-- **Letreiro** (`assets/ui/logo.png`): Bebas Neue (OFL), gasta por `tools/real/logo.py`.
+- **Abertura (0.23)** (`real/abertura.gd`, teste `tools/dev/test_abertura.gd`, fotos `real/dev_abertura.tscn`): o nome sobre o preto, a katana corta, as duas metades abrem como cortina. O menu é montado enquanto o nome está parado na tela, então o tranco não aparece. Um toque adianta. Só na entrada; quem passa `force` (testes e fotos) pula.
+- **Letreiro** (`assets/real/menu/nome.bin`): Bebas Neue (OFL), gasta por `tools/real/logo.py`. Só aparece na abertura.
+- **Símbolos** (`assets/real/menu/s_*.bin`): `tools/real/simbolos.py`; origem e licença em `assets/real/menu/CREDITOS.md`.
+- **Moldura** (`F.frame` em `ui/fino.gd`, `tools/real/moldura.py`): ferro velho em todo cartão; a dourada, de cravos vermelhos, é a do escolhido.
 - **Carrossel** (`ui/rolo.gd`): cartões em pé; o do meio é o escolhido. Arrastar, tocar num do lado ou soltar com impulso. `settle()` leva o rolo ao destino antes de trocar de tela ou jogar.
 - **Cartões parados** (`F.card` em `ui/fino.gd`): Jogar, Personalização, Configurações e as telas que só têm saídas.
 - **Fotos dos cartões**: `real/dev_cartoes.gd` fotografa cada opção em estúdio, `tools/real/cartoes.py` põe o fundo e grava em `assets/real/cartao/`. Opção nova na personalização precisa da sua foto (`test_telas.gd` cobra).
