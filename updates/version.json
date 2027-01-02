@@ -1,9 +1,9 @@
 {
- "build": 29,
- "name": "realista 0.22",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-29.pck",
- "sha256": "c2d38e267d5d69441ac21f8bf2f8eaf1861ace74b01876ea0fdda4efd324b963",
- "size": 104745656,
+ "build": 30,
+ "name": "realista 0.23",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-30.pck",
+ "sha256": "b5e923c65e97ddacf4a3363b66e7585e9e5fa632fca01fab5a0567f959eaf5ee",
+ "size": 104740596,
  "min_apk": 14,
- "notes": "Menu novo com cartões. Modos, mapas e personalização em carrossel. Textos maiores em todo o jogo."
+ "notes": "Abertura nova com o corte da espada. Símbolos e molduras nos cartões. Menu no centro, com a paisagem mais distante."
 }
