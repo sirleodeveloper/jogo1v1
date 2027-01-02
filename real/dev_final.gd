@@ -34,6 +34,8 @@ func _ready() -> void:
 	d.start(one if hit == 0 else two, two if hit == 0 else one, place, 0, false, 3)
 	d.process_mode = Node.PROCESS_MODE_DISABLED
 	d.demo = null
+	if a.has("semgi"): # compara com a luz fixa de antes
+		d.pano.sonda = null
 	d.player_input = func() -> int: return 0
 	d.bot = null
 	var s: Sim = d.sim
@@ -136,6 +138,11 @@ func _ready() -> void:
 			im.resize(W, H)
 			sheet.blit_rect(im, Rect2i(0, 0, W, H), Vector2i(n % 4 * W, n / 4 * H))
 			n += 1
+			if a.has("sonda") and d.pano.sonda: # o que as sondas dizem, para conferir
+				var g := RenderingServer.get_rendering_device().texture_get_data(d.pano.sonda._r.out, 0)
+				var q := Image.create_from_data(32, 67, false, Image.FORMAT_RGBAH, g)
+				for row in [8, 14, 32 + 6, 62, 66]:
+					print("sonda ", d.pano.sonda.live, " ", d.arena.probed, " ", row, " ", range(0, 32, 4).map(func(x: int) -> Color: return q.get_pixel(x, row)))
 			print("t ", t - at, " queda ", s.f[v].t, " dist ", snappedf(s.distance(), 0.01))
 			if n == ts.size():
 				break

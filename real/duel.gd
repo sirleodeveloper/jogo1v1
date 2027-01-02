@@ -5,6 +5,7 @@ const RealRig = preload("res://real/rig.gd")
 const RealArena = preload("res://real/arena.gd")
 const RealFx = preload("res://real/fx.gd")
 const Pano = preload("res://real/pano.gd")
+const Sonda = preload("res://real/sonda.gd")
 var pano: Pano
 const Trapos = preload("res://real/trapos.gd")
 const Arsenal = preload("res://sim/arsenal.gd")
@@ -69,6 +70,8 @@ func start(a: Dictionary, b: Dictionary, arena_id: String, level: int, training:
 func _cast(a: Dictionary, b: Dictionary) -> void:
 	if Pano.can():
 		pano = Pano.new()
+		if not preload("res://real/quality.gd").now().lite:
+			pano.sonda = Sonda.new()
 		add_child(pano)
 		pano.setup([RealRig.Visual.kind(a), RealRig.Visual.kind(b)], [RealRig.molde(a), RealRig.molde(b)])
 	for d in [a, b]:
@@ -87,6 +90,7 @@ func recast(a: Dictionary, b: Dictionary) -> void:
 		r.queue_free()
 	rigs.clear()
 	if pano:
+		arena.probe(null)
 		remove_child(pano)
 		pano.queue_free()
 		pano = null
@@ -101,8 +105,10 @@ func _sync(dt: float, frac: float) -> void:
 		if dark == 0:
 			for r in rigs:
 				r.tearing()
-	for r in rigs:
-		r.gap = sim.distance()
+	for i in rigs.size():
+		rigs[i].gap = sim.distance()
+		rigs[i].foe = rigs[1 - i] if rigs.size() > 1 else null
+		rigs[i].air = arena.breeze_at(rigs[i].global_position)
 	super(dt, frac)
 	for i in 2:
 		if rigs[i].presa:
@@ -114,7 +120,11 @@ func _sync(dt: float, frac: float) -> void:
 	if dt > 0.0:
 		_breathe(dt)
 	if pano:
+		pano.mid = (rigs[0].global_position + rigs[1].global_position) * 0.5
+		pano.sun = arena.sun.global_transform.basis.z
 		pano.run()
+		if pano.sonda and pano.sonda.live and not arena.probed:
+			arena.probe(pano.sonda.tex)
 
 
 ## Poeira tambem marca: joelho e corpo afundam a terra; a esquiva levanta folhas.
@@ -151,6 +161,18 @@ func _event(e: Dictionary) -> void:
 		victim = 1 - e.who
 		how = e.attack
 	super(e)
+	match e.type:
+		"hit", "graze":
+			if sim.training: # no treino ninguem se fere, mas sente
+				rigs[1 - e.who].feel(e, sim.f[1 - e.who])
+			rigs[1 - e.who].struck(e, rigs[e.who])
+		"guard_break":
+			rigs[e.who].rosto.startle(1.0)
+		"parry":
+			rigs[1 - e.who].rosto.startle(0.65)
+		"clash":
+			for r in rigs:
+				r.rosto.flinch(0.8)
 	if e.type in ["round_end", "match_end"] and e.winner >= 0: # so' quem ficou de pe' solta o ar
 		later.append([1.5, "alivio_" + rigs[e.winner].sex, 0.38, 0.86, int(e.winner)])
 	if e.type == "round":

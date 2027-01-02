@@ -167,3 +167,17 @@ No celular de teste (Adreno 642L, Godot 4.7.2, Vulkan) as peças com o material 
 - **Modos** (`real/modos.gd`): `need` (assaltos para vencer), `lethal` (até o raspão mata), `mix` (espadas sorteadas a cada assalto, `duel.gd` `_shuffle`), `chain` (emenda a próxima luta; recorde por nível em `Save.data.best`). Teste: `tools/dev/test_modos.gd`.
 - **Queda sem gemido** (`sons_corpo.py`, `morre_`): as gravações de morte tinham voz de até 900 Hz. Agora é só ar saindo do peito, filtrado abaixo de 1500 Hz e sem voz.
 - `mats.gd` procurava `capim.bin` pelo nome de fora do pacote: nos lugares da 0.13 em diante a luz do chão em volta vinha do Campo. Use sempre `Foto.has`.
+
+## 0.21: luz ao vivo, rosto, cabelo, pano e reacao ao golpe
+
+Limites do renderizador `mobile`: nao ha SDFGI, VoxelGI, SSAO/SSIL, SSR nem nevoa volumetrica. O que segue faz o papel deles sem trocar de renderizador nem de APK.
+
+- **Luz indireta** (`real/sonda.gd`, `shaders/sonda.glsl`, `shaders/sonda.gdshaderinc`): grade de 32 x 6 x 5 sondas que anda com a luta. Passo 0 calcula o sol em cada palmo do chao (copa + sombra dos corpos); passo 1 guarda em cada sonda quanto cada lutador tapa e de que lado (harmonicos de 1a ordem) e a claridade do chao em volta. Sem sorteio, entao nao cintila. Os corpos leem no vertice; o chao, no fragmento. So' Medio e Alto; usa o buffer de capsulas do pano e a mesma trava de seguranca dele. Sem ela `gi_on` = 0 e vale a conta antiga.
+- **Sombra das copas**: curva mais larga em `leaves_lod`; no corpo, media entre a imagem nitida e uma borrada.
+- **Rosto** (`real/rosto.gd`): 14 formas FACS por pessoa em `rostos.bin`, olhos e queixo com osso. Humor por estado da luta; piscada com relogio proprio; olhar em saltos, preso ao rival.
+- **Cabelo** (`real/fios.gd`): correntes de ossos com peso, vento e colisao. Parado fica como foi esculpido. Com a cabeca tombada a raiz perde forca e o cabelo escorre.
+- **Reacao** (`real/reacao.gd`): rosto, ombro, tronco, braco, perna e costas. Tranco (molas) + protecao (pose) somados 'a animacao, na forca e no rumo do golpe. No meio de ataque ou defesa cai para 25% para a lamina nao sair do lugar. A luta (`sim/`) nao muda.
+- **Pano**: `TECIDO` em `pano.gd` da' ar, dobra, atrito e corte por material; o vento e' o do lugar (`arena.breeze_at`), o mesmo do capim.
+- **Refazer os dados**: `tools/real/vida.py` (usa `rostos.py` e `correntes.py`) le' o `pessoas.bin` e grava `pessoas.bin`, `pessoas.json` e `rostos.bin`. As expressoes saem das unidades de expressao do MakeHuman (CC0).
+- **Teste**: `godot --headless -s tools/dev/test_vida.gd` (FALHAS: 0). Comparar luz: `real/dev_final.tscn ... semgi`.
+

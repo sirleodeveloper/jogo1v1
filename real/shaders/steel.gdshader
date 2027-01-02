@@ -14,7 +14,7 @@ uniform int finish = 0; // 0 polida, 1 tempera ondulada, 2 sulco, 3 escurecida, 
 varying vec3 lp;
 void vertex() {
 	lp = VERTEX;
-	v_leaf = body_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	v_leaf = body_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz));
 }
 void fragment() {
 	vec3 m = texture(tex_m, UV).rgb;

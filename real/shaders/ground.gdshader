@@ -3,6 +3,9 @@ render_mode ambient_light_disabled, fog_disabled;
 // Clareira: chao unico, sem repeticao. O sol que passa entre as pedrinhas e o capim ja' vem calculado; a sombra dos lutadores e' ao vivo.
 #include "res://real/shaders/luz.gdshaderinc"
 #include "res://real/shaders/vento.gdshaderinc"
+#ifndef LITE
+#include "res://real/shaders/sonda.gdshaderinc"
+#endif
 uniform sampler2D c_tex : source_color, repeat_disable, filter_linear_mipmap_anisotropic; // cor, rugosidade
 uniform sampler2D n_tex : repeat_disable, filter_linear_mipmap_anisotropic; // RG relevo, B sol, A oclusao
 uniform sampler2D s_tex : repeat_disable, filter_linear_mipmap; // sombra das pontas do capim, que balanca; a da base ja' vem em n_tex
@@ -122,12 +125,23 @@ void fragment() {
 	// contato: a sola e o corpo tapam o ceu de perto
 	float o = 1.0;
 	float k = 1.0;
+	float glow = 0.0; // o sol que bateu em volta e volta para ca'
+	float soft_ao = 0.0;
+#ifndef LITE
+	if (gi_on > 0.5 && near > 0.5) {
+		vec2 g0 = probe(wp, n, 0.0);
+		vec2 g1 = probe(wp, n, 30.0);
+		soft_ao = 1.0;
+		o *= (1.0 - 0.95 * g0.x) * (1.0 - 0.95 * g1.x);
+		glow = (g0.y - 0.35) * smoothstep(0.0, 0.1, inn.x * min(min(mu.x, 1.0 - mu.x), min(mu.y, 1.0 - mu.y)));
+	}
+#endif
 	if (near > 0.5) {
 		for (int i = 0; i < 2; i++) {
 			vec2 b = wp.xz - hips[i].xy;
 			float bb = dot(b, b);
 			if (bb > 2.6) continue; // longe dos dois: nada a escurecer
-			o *= 1.0 - 0.42 * exp(-bb * mix(5.0, 3.0, clamp(hips[i].z, 0.0, 1.0)));
+			o *= 1.0 - mix(0.42, 0.12, soft_ao) * exp(-bb * mix(5.0, 3.0, clamp(hips[i].z, 0.0, 1.0)));
 			for (int j = i * 2; j < i * 2 + 2; j++) {
 				vec2 d = wp.xz - feet[j].xy;
 				vec2 q = vec2(d.x * feet[j].z - d.y * feet[j].w, d.x * feet[j].w + d.y * feet[j].z) * vec2(1.9, 1.0) - vec2(0.0, 0.058); // o meio da sola fica a frente do tornozelo
@@ -140,8 +154,8 @@ void fragment() {
 	float sky_in = 1.0;
 #ifdef SNOW
 	sky_in = mix(1.0, 0.62, smoothstep(0.1, 0.8, t.r));
-	vec2 gi = floor(wp.xz * 210.0); // graos de gelo que faiscam so' contra o sol
-	float gr = fract(sin(dot(gi, vec2(12.9898, 78.233))) * 43758.5453 + dot(CAMERA_POSITION_WORLD.xy, vec2(1.7, 2.3)));
+	vec2 grao = floor(wp.xz * 210.0); // graos de gelo que faiscam so' contra o sol
+	float gr = fract(sin(dot(grao, vec2(12.9898, 78.233))) * 43758.5453 + dot(CAMERA_POSITION_WORLD.xy, vec2(1.7, 2.3)));
 	c *= 1.0 + 0.9 * step(0.9965, gr) * sol;
 #endif
 #ifdef WET
@@ -171,7 +185,7 @@ void fragment() {
 #endif
 	float sun = sol * k * mix(1.0, v_field, smoothstep(-1.6, -3.0, wp.z)) * leaves_at(copa, v_copa);
 	ALBEDO = c * (1.0 - v_air.a);
-	EMISSION = c * bounce(n, 0.7) * n4.a * o * vec3(0.80, 0.86, 0.96) * sky_in * (1.0 - v_air.a) + v_air.rgb * v_air.a;
+	EMISSION = c * bounce(n, 0.7) * n4.a * o * vec3(0.80, 0.86, 0.96) * sky_in * (1.0 - v_air.a) + c * SUN_C * max(glow, 0.0) * 0.10 * o * (1.0 - v_air.a) + v_air.rgb * v_air.a;
 #ifdef WET
 	EMISSION += shine * (1.0 - v_air.a);
 #endif

@@ -64,10 +64,11 @@ vec2 leaf_uv(vec3 w) {
 	vec2 u = g / 13.0 + vec2(0.57, 0.60);
 	return u + vec2(sin(real_wind * 0.55 + u.y * 11.0), cos(real_wind * 0.43 + u.x * 9.0)) * 0.0045 + vec2(sin(real_wind * 1.7 + u.x * 31.0), cos(real_wind * 1.3 + u.y * 27.0)) * 0.0011;
 }
-float leaves_at(sampler2D t, vec2 u) {
-	vec3 c = textureLod(t, u, 0.0).rgb;
-	return mix(0.14, 1.0, smoothstep(0.18, 0.88, mix(c.r, c.g, 0.35)));
+float leaves_lod(sampler2D t, vec2 u, float l) {
+	vec3 c = textureLod(t, u, l).rgb;
+	return mix(0.16, 1.0, smoothstep(0.10, 0.96, mix(c.r, c.g, 0.35))); // penumbra larga: o disco do sol visto pelas folhas
 }
+float leaves_at(sampler2D t, vec2 u) { return leaves_lod(t, u, 0.0); }
 float leaves(sampler2D t, vec3 w) { return leaves_at(t, leaf_uv(w)); }
 // nuvens que atravessam o campo, longe da luta
 float cloud(sampler2D b, vec2 xz) {

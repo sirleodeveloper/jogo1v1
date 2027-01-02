@@ -35,9 +35,19 @@ var pano: Pano ## pano simulado; nulo = molas nos ossos
 var slot := 0
 var up_of := {} ## osso solto -> pai
 var restart := true
+var restart_hair := true
 const Golpes = preload("res://real/golpes.gd")
 const Atos = preload("res://real/atos.gd")
 const Presa = preload("res://real/presa.gd")
+const Rosto = preload("res://real/rosto.gd")
+const Fios = preload("res://real/fios.gd")
+const Reacao = preload("res://real/reacao.gd")
+var reacao := Reacao.new()
+var zone := "" ## onde o ultimo golpe pegou, para a reacao do corpo
+var rosto: Rosto
+var cabelo: Fios
+var air := Vector3(1.5, 0.0, 0.35) ## vento do lugar agora (duel.gd)
+var foe: Node3D ## o rival, para onde os olhos vao
 var presa: Presa ## a minha lamina esta' (ou ficou) no corpo do outro
 var stuck: Presa ## a lamina do outro esta' no meu
 var _few := {}
@@ -147,6 +157,8 @@ func setup(b: Dictionary) -> void:
 	for n in rest:
 		ids[n] = skel.find_bone(n)
 	_hands(sx)
+	for n in ["OlhoL", "OlhoR", "Queixo"]:
+		skel.set_bone_parent(skel.add_bone(n), ids.Head)
 	corpo.bones(skel)
 	parts.clear()
 	# elmos, chapeus e mascaras moram num arquivo a' parte e entram no mesmo esqueleto
@@ -218,6 +230,7 @@ func dress(v: Dictionary) -> void:
 			(parts.pele as Node).queue_free()
 		face_of = v.quem
 		parts["pele"] = Pecas.pessoa(face_of, skel)
+		_face()
 	var on := {v.head: true, v.face: true}
 	on.erase("")
 	var tint := Color(Visual.HAIR_C[v.hair_c])
@@ -238,14 +251,17 @@ func dress(v: Dictionary) -> void:
 		if not mi.material_override in skins:
 			skins.append(mi.material_override)
 	var book := Visual.pessoas()
+	cabelo = Fios.new()
+	cabelo.hold = {"capuz": 4.0, "turbante": 1.8, "nasal": 1.5}.get(v.head, 1.0)
 	for e: Array in [book.cabelo[Visual.sex(v)].get(v.hair, []), [] if v.face == "pano" else book.barba.get(v.quem, {}).get(v.beard, [])]:
 		if e.is_empty():
 			continue
-		var h := Pecas.hair(e, skel, v.head, parts, _info[Visual.sex(v)])
+		var h := Pecas.hair(e, skel, v.head, parts, _info[Visual.sex(v)], _strands(e, e == book.barba.get(v.quem, {}).get(v.beard, [])))
 		h.material_override = RM.make("mechas", {"color_a": tint})
 		h.material_override.render_priority = -60
 		h.name = "fio_%d" % fios.size()
 		fios.append(h)
+		cabelo.mats.append(h.material_override)
 	for n: String in parts:
 		corpo.fit(parts[n], skel, HOOD if n == "kosode_capuz" else Transform3D.IDENTITY)
 	for h in fios:
@@ -272,6 +288,55 @@ func dress(v: Dictionary) -> void:
 			mt.set_shader_parameter("pano_rot", pano.rot_tex)
 			mt.set_shader_parameter("pano_row", float(slot))
 			mt.set_shader_parameter("pano_on", 1.0 if pano_on else 0.0)
+
+
+## Olhos e queixo desta pessoa.
+func _face() -> void:
+	var p := Visual.pessoas()
+	var q: Array = p.queixo[face_of]
+	corpo.hang([["OlhoL", "Head", p.olhos[face_of][0]], ["OlhoR", "Head", p.olhos[face_of][1]], ["Queixo", "Head", [0.0, q[0], q[1]]]])
+	_rest(["OlhoL", "OlhoR", "Queixo"])
+	rosto = Rosto.new(parts.pele, skel, slot)
+	rosto.jaw = skel.find_bone("Queixo")
+	rosto.jaw_a = q[2]
+	for i in 2:
+		rosto.eye[i] = skel.find_bone("Olho" + ["L", "R"][i])
+		rosto.eye_at[i] = corpo.loose["Olho" + ["L", "R"][i]] - corpo.joint.Head
+
+
+## Ossos presos 'a cabeca: nascem uma vez e mudam de lugar conforme a pessoa e o penteado.
+func _rest(names: Array) -> void:
+	for n: String in names:
+		var b := skel.find_bone(n)
+		if b < 0:
+			b = skel.add_bone(n)
+			skel.set_bone_parent(b, skel.find_bone("Head"))
+		var t := Transform3D(Basis.IDENTITY, corpo.loose[n] - corpo.joint.Head)
+		skel.set_bone_rest(b, t)
+		skel.set_bone_pose_position(b, t.origin)
+		skel.set_bone_pose_rotation(b, Quaternion.IDENTITY)
+
+
+## Correntes de um cabelo ou de uma barba. Devolve os ossos da peca, na ordem em que o arquivo os chama.
+func _strands(e: Array, beard: bool) -> Array:
+	var out := ["Head", "Neck", "Chest"]
+	if beard:
+		out.append("Queixo")
+	var chains: Array = e[6] if e.size() > 6 else []
+	var pre := "Bar" if beard else "Fio"
+	var n := 0
+	for c: Array in chains:
+		var names := []
+		var hung := []
+		for i in c.size() - 1:
+			names.append(pre + str(n))
+			hung.append([pre + str(n), "Head", [c[i][0], c[i][1], c[i][2]]])
+			n += 1
+		corpo.hang(hung)
+		_rest(names)
+		out.append_array(names)
+		cabelo.add(c, "barba" if beard else ("leque" if chains.size() > 2 and c.size() < 5 and chains[0].size() < 5 else ("fina" if c.size() == 3 else "cauda")), names.map(func(x: String) -> int: return skel.find_bone(x)), corpo)
+	return out
 
 
 ## So' a espada: lamina nova na mesma mao.
@@ -470,10 +535,13 @@ var lag := [Vector3.ZERO, Vector3.ZERO] ## a ponta da lamina chega depois da mao
 var loose := [Vector3.ZERO, Vector3.ZERO] ## os ombros chegam depois do quadril
 var mood := [{}, 0.0, 0] ## diferenca atual, tempo que falta, qual
 var tense := 1.0
+var flick := Vector3.ZERO ## tranco na cabeca
+var busy := 0.0
 
 
 ## Segurou o golpe: cotovelos dobram, joelhos cedem, e o corpo empurra de volta.
 func hold_hit(k: float) -> void:
+	rosto.flinch(clampf(k, 0.0, 1.5) * 0.7)
 	brace[1].x += 5.2 * (clampf(k, 0.4, 1.8) if k > 0.0 else k) # negativo: aparou, a lamina vai ao encontro
 
 
@@ -515,6 +583,14 @@ func _free(o: Sim.Fighter, p: Dictionary, delta: float) -> void:
 	p.h += Vector3(0, -0.10, -0.45) * z
 	p.hip += Vector3(0, -0.28, -0.20) * maxf(0.0, z)
 	p.ch += Vector3(0.35, 0, 0) * z
+	var acting: bool = o.state == Sim.St.ATTACK or (o.state == Sim.St.BLOCK and incoming != "")
+	flick = reacao.apply(p, delta, move_toward(busy, 1.0 if acting else 0.0, delta * 9.0))
+	busy = move_toward(busy, 1.0 if acting else 0.0, delta * 9.0)
+	# ferido no tronco ou no rosto, sem golpe para dar: a mao da frente larga o cabo um instante e vai ao lugar
+	var reach := reacao.tight * (1.0 - busy) * (1.0 if o.state == Sim.St.HURT and reacao.zone in ["tronco", "ombro"] and not calm else 0.0)
+	if reach > 0.01:
+		p.o = (p.o as Vector3).lerp(Vector3(-reacao.side * -0.06, 1.10 if reacao.zone == "tronco" else 1.34, 0.19), reach)
+		p.two = lerpf(p.two, 0.0, reach)
 	# cortado: encolhe na hora e depois luta um pouco caido para o lado do corte
 	if o.grazes > 0:
 		var side := -1.0 if _side(o) == "R" else 1.0
@@ -557,13 +633,17 @@ func _life(o: Sim.Fighter, p: Dictionary, r: Dictionary, tired: float, delta: fl
 
 ## A cabeca procura o rival com o movimento gravado.
 func _solve(p: Dictionary, live: bool, delta: float) -> void:
+	if not live: # o golpe que mata tambem joga a cabeca; depois o pescoco solta
+		flick = reacao.apply({"hip": Vector3.ZERO, "hr": Vector3.ZERO, "ch": Vector3.ZERO, "h": Vector3.ZERO, "o": Vector3.ZERO, "b": Vector3.UP}, delta, 1.0)
+		p.head = (p.get("head", Vector3.ZERO) as Vector3) + flick
 	super(p, live, delta)
 	for s in ["L", "R"]:
 		if ids.has("Slv" + s):
 			_sleeve(s, delta)
 	_fingers(delta)
 	if live and ids.has("Head"):
-		skel.set_bone_pose_rotation(ids.Head, skel.get_bone_pose_rotation(ids.Head) * Quaternion.from_euler(nod))
+		bones.Head = (bones.Head as Basis) * Basis.from_euler(nod + flick)
+		skel.set_bone_pose_rotation(ids.Head, ((bones.Neck as Basis).transposed() * (bones.Head as Basis)).get_rotation_quaternion())
 
 
 ## Duas maos no cabo o tempo todo: se o braco esquerdo nao alcanca, a espada inteira se aproxima dele.
@@ -961,6 +1041,10 @@ func _feet(o: Sim.Fighter, p: Dictionary, fstep: float, delta: float, live: bool
 func reset() -> void:
 	super()
 	restart = true
+	restart_hair = true
+	rosto.reset()
+	reacao.reset()
+	flick = Vector3.ZERO
 	presa = null
 	stuck = null
 	loose_r = 0.0
@@ -991,11 +1075,38 @@ func animate(o: Sim.Fighter, intro: float, delta: float, frac := 0.0) -> void:
 	var g := global_transform
 	skel.set_bone_pose_position(ids.Hips, g * (pos.Hips as Vector3))
 	skel.set_bone_pose_rotation(ids.Hips, (g.basis * (bones.Hips as Basis)).get_rotation_quaternion())
+	_alive(o, g, delta)
+
+
+## Rosto e cabelo: por ultimo, com o corpo ja' no lugar.
+func _alive(o: Sim.Fighter, g: Transform3D, delta: float) -> void:
+	var hb: Basis = g.basis * (bones.Head as Basis)
+	var hp: Vector3 = g * (pos.Head as Vector3)
+	var to := hp + g.basis.z * 3.0
+	var hands := to
+	if foe and foe.pos.has("Head"):
+		to = foe.global_transform * ((foe.pos.Head as Vector3) + Vector3(0, 0.07, 0.05))
+		hands = foe.sword.global_transform * Vector3(0, 0.25, 0) if foe.sword else to
+	rosto.step(o, calm, incoming != "", gap, 1.0 - o.stamina / 100.0, breath, hb, hp + hb * Vector3(0, 0.07, 0.10), to, hands, delta)
+	var fat: float = corpo.gross.Chest
+	var cb: Basis = g.basis * (bones.Chest as Basis)
+	var c: Vector3 = g * (pos.Chest as Vector3)
+	var l: Vector3 = g * (pos.UpArmL as Vector3)
+	var r: Vector3 = g * (pos.UpArmR as Vector3)
+	var hc: Vector3 = hp + hb * (corpo.place(_info[sex], "Head") - corpo.joint.Head)
+	cabelo.fresh = cabelo.fresh or restart_hair
+	restart_hair = false
+	cabelo.run(hb, hp, g.basis * (bones.Neck as Basis), g * (pos.Neck as Vector3), cb, c, [
+		[hc, hc + hb * Vector3(0, -0.03, 0.01), 0.092], [g * (pos.Neck as Vector3), hp, 0.062], [l.lerp(r, 0.06), r.lerp(l, 0.06), 0.082 * fat], [c + cb * Vector3(0.05, -0.05, -0.01), c + cb * Vector3(-0.05, -0.05, -0.01), 0.125 * fat]], air, time, delta, skel)
 
 
 func _cloth(delta: float, _live: bool) -> void:
+	var lit: bool = pano != null and pano.sonda != null and pano.sonda.live
+	if lit != lit_on and foe != null:
+		lit_on = lit
+		_shine(lit)
 	placas.fresh = placas.fresh or restart
-	placas.run(bones, pos, global_transform, Vector3(1.5, 0.0, 0.35), time, delta, skel)
+	placas.run(bones, pos, global_transform, air, time, delta, skel)
 	var on := pano != null and pano.live
 	if on != pano_on:
 		pano_on = on
@@ -1019,8 +1130,34 @@ func _cloth(delta: float, _live: bool) -> void:
 		var a := Vector3(rest[n].x, 0.045, rest[n].z - 0.03)
 		var b := Vector3(rest[n].x, 0.035, rest[n].z + 0.13)
 		caps.append([a, b, g * (c * a), g * (c * b), 0.045, owners[i]])
-	pano.feed(slot, g, xf, caps, Vector3(1.5, 0.0, 0.35), time, global_position.y + _floor(pos.Hips), delta, restart)
+	caps.append([rest.Head, rest.Head, g * (pos.Head as Vector3 + bones.Head * Vector3(0, 0.03, 0.02)), g * (pos.Head as Vector3 + bones.Head * Vector3(0, 0.10, 0.02)), -0.105, -1]) # cabeca: so' para a luz; raio negativo nao empurra pano
+	pano.feed(slot, g, xf, caps, air, time, global_position.y + _floor(pos.Hips), delta, restart)
 	restart = false
+
+
+var lit_on := false
+
+
+## Liga a luz ao vivo em tudo o que este corpo veste. A cor que volta e' a da roupa do outro.
+func _shine(on: bool) -> void:
+	var c: Color = foe.tone()
+	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		for m: Variant in [mi.material_override, mi.get_surface_override_material(0) if mi.mesh and mi.mesh.get_surface_count() > 0 and mi.get_surface_override_material_count() > 0 else null, mi.mesh.surface_get_material(0) if mi.mesh and mi.mesh.get_surface_count() > 0 else null]:
+			if m is ShaderMaterial:
+				m.set_shader_parameter("gi", pano.sonda.tex)
+				m.set_shader_parameter("gi_row", float((1 - slot) * 30))
+				m.set_shader_parameter("gi_c", c)
+				m.set_shader_parameter("gi_on", 1.0 if on else 0.0)
+
+
+## Cor media da roupa, para a luz que rebate nela.
+func tone() -> Color:
+	for n: String in ["malha", "gibao", "manto", "tunica", "kosode"]:
+		if parts.has(n) and parts[n].material_override is ShaderMaterial:
+			var c: Variant = parts[n].material_override.get_shader_parameter("color_a")
+			if c is Color:
+				return c
+	return Color(0.20, 0.18, 0.15)
 
 
 ## Onde o golpe abre a roupa, no molde. fundo: o pano por baixo (acolchoado da cota, camisa das mulheres).
@@ -1029,6 +1166,8 @@ func add_wound(limb: String, attack: String, o: Sim.Fighter, fatal := false) -> 
 	var s := _side(o)
 	var x := -1.0 if s == "R" else 1.0
 	var c := {}
+	zone = {"arm": "braco", "leg": "perna"}.get(limb, {"over": "ombro", "low": "perna"}.get(attack, "tronco"))
+	zone_side = s
 	if limb == "arm":
 		var a: Vector3 = m["UpArm" + s]
 		var b: Vector3 = m["LoArm" + s]
@@ -1076,8 +1215,38 @@ func add_wound(limb: String, attack: String, o: Sim.Fighter, fatal := false) -> 
 	_paint_cuts()
 
 
+## O golpe chegou: o corpo inteiro responde. e: evento da luta | from: quem bateu
+func struck(e: Dictionary, from: Node3D) -> void:
+	var l := (global_transform.basis.orthonormalized().inverse() * (from.global_position - global_position))
+	l.y = 0.0
+	l = l.normalized()
+	var k: float = 0.55 if e.type == "graze" else (1.5 if e.fatal else 0.80 + 0.5 * float(e.sev))
+	var lado := -1.0 if zone_side == "R" else 1.0
+	var where := zone
+	if l.z < -0.25 and where in ["tronco", "ombro"]:
+		where = "costas"
+	# a lamina empurra para longe de quem bateu, e o corte de lado tambem arrasta na horizontal
+	var push := -l
+	if e.attack in ["side", "low"]:
+		push = (push + Vector3(-lado * 0.9, 0, 0)).normalized()
+	reacao.hit(where, lado, push, k * (0.8 if armoured and where == "tronco" else 1.0))
+	rosto.hurt({"graze": 0.62}.get(e.type, 1.0) + (0.25 if where == "rosto" else 0.0) + (0.5 if e.type == "hit" and e.fatal else 0.0))
+
+
+var zone_side := "R"
+
+
+func feel(e: Dictionary, o: Sim.Fighter) -> void:
+	zone_side = _side(o)
+	zone = {"arm": "braco", "leg": "perna"}.get(e.get("limb", ""), {"over": "ombro", "low": "perna"}.get(e.attack, "tronco"))
+
+
 ## Raspao: so' a roupa e a pele de cima se abrem, e quase nao encharca.
 func scratch(attack: String, o: Sim.Fighter) -> void:
+	# o golpe de cima que quase pega passa no rosto ou no braco; rosto coberto nao se corta
+	if attack == "over" and visual.face == "" and visual.head in ["", "faixa", "palha"] and randf() < 0.5:
+		_slash_face(o)
+		return
 	add_wound("leg" if attack == "low" else ("arm" if attack == "over" else "body"), "side" if attack == "thrust" else attack, o)
 	var c: Dictionary = cuts[-1]
 	c.r = 0.010
@@ -1085,6 +1254,22 @@ func scratch(attack: String, o: Sim.Fighter) -> void:
 	c.l *= 0.55
 	c.w *= 0.45
 	c.f = 0.0022
+	_paint_cuts()
+
+
+## Risco fino no rosto, do lado que a camera ve: abre a pele e sangra pouco.
+func _slash_face(o: Sim.Fighter) -> void:
+	zone = "rosto"
+	zone_side = _side(o)
+	var x := -1.0 if zone_side == "R" else 1.0
+	var q: Array = Visual.pessoas().olhos[face_of][0]
+	var h := randf_range(-0.047, -0.038)
+	var d := Vector3(-x * 0.55, 0.80, 0.10).normalized()
+	var n := Vector3(x * 0.55, 0.05, 0.83)
+	n = (n - d * n.dot(d)).normalized()
+	cuts.append({"p": Vector3(x * 0.040, q[1] + h, q[2] - 0.004), "n": n, "d": d, "l": randf_range(0.014, 0.020), "w": 0.0015, "f": 0.0, "k": 0.0, "v": 0.0, "r": 0.0014, "to": 0.0030, "bone": "Head", "on": "", "uv": Vector2.ZERO, "y": randf()})
+	while cuts.size() > 6:
+		cuts.pop_front()
 	_paint_cuts()
 
 

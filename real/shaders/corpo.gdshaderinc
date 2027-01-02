@@ -1,9 +1,18 @@
 // Luz dos lutadores: um sol so' (com a sombra das copas) e a luz que volta do chao, do capim e do ceu.
 #include "res://real/shaders/luz.gdshaderinc"
-uniform sampler2D copa : repeat_enable, filter_linear;
+uniform sampler2D copa : repeat_enable, filter_linear_mipmap;
+#include "res://real/shaders/sonda.gdshaderinc"
+uniform float gi_row = 0.0; // de quem e' o corpo que tapa: o outro
+uniform vec3 gi_c : source_color = vec3(0.2); // cor da roupa dele
 uniform sampler2D land : repeat_disable, filter_linear;
-varying vec2 v_leaf; // x = sol entre as copas, y = altura do chao (embaixo chega menos ceu)
-vec2 body_vertex(vec3 w) { return vec2(leaves(copa, w), smoothstep(-0.05, 0.75, w.y)); }
+varying vec4 v_leaf; // x = sol entre as copas, y = altura do chao (embaixo chega menos ceu), z = quanto o outro tapa deste lado, w = claridade do chao em volta
+vec4 body_vertex(vec3 w, vec3 n) {
+	vec2 u = leaf_uv(w); // a beira da sombra chega ao corpo mais larga que ao chao: ninguem acende de uma vez
+	float s = leaves_at(copa, u) * 0.5 + leaves_lod(copa, u, 2.5) * 0.5;
+	vec2 g = vec2(0.0, s);
+	if (gi_on > 0.5) { g = probe(w, n, gi_row); }
+	return vec4(s, smoothstep(-0.05, 0.75, w.y), g);
+}
 // relevo do pano aplicado na mao, para valer tambem na luz indireta
 vec3 bumped(vec3 n, vec3 t, vec3 b, vec3 m, float k) {
 	vec2 q = m.xy * 2.0 - 1.0;
@@ -40,12 +49,14 @@ vec3 body_mirror(vec3 n_view, vec3 view, mat4 inv_view, float fosco, vec3 f0, fl
 vec3 body_ambient(vec3 n_view, mat4 inv_view, float ao) {
 	vec3 n = (inv_view * vec4(n_view, 0.0)).xyz;
 	// a mesma conta do capim ao lado: o lado da camera esta' na sombra e so' recebe ceu aberto
-	vec3 c = bounce(n, v_leaf.x) * 1.12;
+	vec3 c = bounce(n, v_leaf.w) * 1.12;
 	c += real_hor.rgb * 0.42 * max(dot(n, vec3(0.45, 0.60, 0.66)), 0.0);
 	// clarao do sol e do capim aceso: vem de um lado largo, por tras
 	float g = max(dot(n, vec3(DISC.x * 1.65, 0.424, DISC.z * 0.445)) * 0.85 + 0.15, 0.0);
 	c += SUN_C * 0.66 * g * g * mix(0.40, 1.0, v_leaf.x);
-	return c * ao * mix(0.62, 1.0, v_leaf.y);
+	c *= (1.0 - 0.72 * v_leaf.z) * mix(0.62, 1.0, v_leaf.y);
+	c += gi_c * (SKY_C * 0.55 + SUN_C * 0.30 * v_leaf.w) * v_leaf.z; // a roupa do outro devolve luz da cor dela
+	return c * ao;
 }
 
 // Roupa e pele na chuva. x = encharcado (0..1), y = agua que escorre agora, z = gotas paradas

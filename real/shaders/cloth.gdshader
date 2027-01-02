@@ -156,7 +156,7 @@ void vertex() {
 	if (v_near < 0.0) { VERTEX += NORMAL * torn_lift(vec3(UV2, COLOR.b - 0.5)); }
 #endif
 #endif
-	v_leaf = body_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	v_leaf = body_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz));
 }
 
 void fragment() {

@@ -48,9 +48,12 @@ static func _open(e: Array, at: String, how := FileAccess.COMPRESSION_BROTLI) ->
 	return [a, lods]
 
 
-static func _wear(name: String, a: Array, lods: Dictionary, bones: Array, skel: Skeleton3D) -> MeshInstance3D:
+static func _wear(name: String, a: Array, lods: Dictionary, bones: Array, skel: Skeleton3D, shapes := [], names := []) -> MeshInstance3D:
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], lods)
+	m.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	for n: String in names:
+		m.add_blend_shape(n)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, shapes, lods)
 	var sk := Skin.new()
 	for nm: String in bones:
 		var i := skel.find_bone(nm)
@@ -71,11 +74,43 @@ static func _wear(name: String, a: Array, lods: Dictionary, bones: Array, skel: 
 static func pessoa(id: String, skel: Skeleton3D) -> MeshInstance3D:
 	var p := Visual.pessoas()
 	var o := _open(p.pessoas[id], "pessoas.bin")
-	return _wear("pele", o[0], o[1], p.ossos, skel)
+	return _wear("pele", o[0], o[1], p.ossos, skel, _faces(p.rosto[id], o[0]), p.formas)
+
+
+## Expressoes deste rosto (tools/real/rostos.py): so' os pontos que mudam foram guardados.
+static func _faces(e: Array, a: Array) -> Array:
+	var f := FileAccess.open(R + "rostos.bin", FileAccess.READ)
+	f.seek(int(e[0]))
+	var all := 0
+	for n in e[2]:
+		all += int(n)
+	var b := f.get_buffer(int(e[1])).decompress(all * 11, FileAccess.COMPRESSION_BROTLI)
+	var out := []
+	var at := 0
+	for n_ in e[2]:
+		var n := int(n_)
+		var P: PackedVector3Array = a[Mesh.ARRAY_VERTEX].duplicate()
+		var N: PackedVector3Array = a[Mesh.ARRAY_NORMAL].duplicate()
+		var v := 0
+		var q := at + n * 8
+		for i in n:
+			v += b.decode_u16(at + i * 2)
+			var k := at + n * 2 + i * 2
+			P[v] += Vector3(b.decode_s16(k), b.decode_s16(k + n * 2), b.decode_s16(k + n * 4)) / 20000.0
+			N[v] = (N[v] + Vector3(b.decode_s8(q + i), b.decode_s8(q + n + i), b.decode_s8(q + n * 2 + i)) / 63.0).normalized()
+		at += n * 11
+		var s := []
+		s.resize(Mesh.ARRAY_MAX)
+		s[Mesh.ARRAY_VERTEX] = P
+		s[Mesh.ARRAY_NORMAL] = N
+		s[Mesh.ARRAY_TANGENT] = a[Mesh.ARRAY_TANGENT]
+		out.append(s)
+	return out
 
 
 ## Cabelo (um cranio por sexo) ou barba (feita para aquele rosto). hat: o cabelo cede debaixo do que esta' na cabeca.
-static func hair(e: Array, skel: Skeleton3D, hat: String, parts: Dictionary, hc: Vector3) -> MeshInstance3D:
+## bones: ossos que esta peca usa, na ordem do arquivo (rig.gd, _strands).
+static func hair(e: Array, skel: Skeleton3D, hat: String, parts: Dictionary, hc: Vector3, bones: Array) -> MeshInstance3D:
 	var o := _open(e, "pessoas.bin")
 	var P: PackedVector3Array = o[0][Mesh.ARRAY_VERTEX]
 	if CONE.has(hat):
@@ -92,7 +127,7 @@ static func hair(e: Array, skel: Skeleton3D, hat: String, parts: Dictionary, hc:
 	elif FIT.has(hat):
 		_fit(P, hc, FIT[hat])
 	o[0][Mesh.ARRAY_VERTEX] = P
-	return _wear("fio", o[0], o[1], ["Head", "Neck", "Chest"], skel)
+	return _wear("fio", o[0], o[1], bones, skel)
 
 
 ## Elmo, turbante e capuz fecham a cabeca: o cabelo de cima se acomoda dentro e o que sobra cai por baixo.

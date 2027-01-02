@@ -8,7 +8,14 @@ const H := 20
 const BONES := 48
 const CAPS := 12
 const PER := W * H * 4
-const BODY := (BONES * 2 * 16 + CAPS * 6 * 4 + 16 + 8) ## numeros por lutador
+const BODY := (BONES * 2 * 16 + CAPS * 6 * 4 + 16 + 16) ## numeros por lutador
+const MISC := BODY - 12 ## x chao, y pecas, z recomeca, w ligado
+## ar, dureza da dobra, atrito da trama, corte
+const LINHO := [1.0, 0.22, 1.5, 1.0]
+const LA := [0.60, 0.40, 2.2, 1.15]
+const MALHA := [0.14, 0.12, 3.6, 1.25]
+const MANTO := [0.85, 0.28, 1.8, 0.95]
+const TECIDO := {"kimono": [LA, LINHO], "cota": [MALHA, MALHA], "tunica": [LINHO, LINHO], "manto": [MANTO, LINHO]} ## saia, manga
 const STEP := 1.0 / 120.0
 const ITER := 6 ## par
 
@@ -29,6 +36,9 @@ var dts := [0.0, 0.0]
 var wait := 0.0 ## camera lenta: junta tempo ate' valer um passo
 var ran := true
 var _r := {}
+var sonda: RefCounted = null ## luz indireta ao vivo (sonda.gd)
+var mid := Vector3.ZERO
+var sun := Vector3.UP
 
 
 ## O aparelho consegue? Sem Vulkan (editor sem tela, OpenGL) nao.
@@ -71,10 +81,13 @@ func setup(kinds: Array, corpos := []) -> void:
 	var rest := PackedByteArray()
 	for f in 2:
 		var at := "res://assets/real/%s.pano.bin" % kinds[f]
+		var te: Array = TECIDO.get(String(kinds[f]).get_slice("_", 0), [LINHO, LINHO])
+		for i in 8:
+			data[f * BODY + MISC + 4 + i] = te[i / 4][i % 4]
 		if not Foto.has(at): # roupa justa: nada a simular
 			rest.resize((f + 1) * PER * 96)
 			bones[f] = PackedStringArray()
-			data[f * BODY + BODY - 3] = 0.0
+			data[f * BODY + MISC + 1] = 0.0
 			continue
 		var b := Foto.bytes(at)
 		var n := b.decode_s32(8)
@@ -85,7 +98,7 @@ func setup(kinds: Array, corpos := []) -> void:
 			pr = _tailor(pr.to_float32_array(), bones[f], corpos[f]).to_byte_array()
 		rest.append_array(pr)
 		rest.resize((f + 1) * PER * 96)
-		data[f * BODY + BODY - 3] = n
+		data[f * BODY + MISC + 1] = n
 	var src: RDShaderFile = load("res://real/shaders/pano.glsl")
 	ok = src != null and src.get_spirv() != null and src.get_spirv().compile_error_compute == ""
 	if ok:
@@ -150,6 +163,8 @@ func _make(src: RDShaderFile, rest: PackedByteArray) -> void:
 	_r.set = rd.uniform_set_create(us, _r.shader, 0)
 	off_tex.texture_rd_rid = _r.off
 	rot_tex.texture_rd_rid = _r.rot
+	if sonda:
+		sonda.setup(_r.body, load("res://assets/real/tex/copa_luz.png"))
 	live = true
 
 
@@ -222,11 +237,11 @@ func run() -> void:
 		proof -= 1
 		if proof == 0:
 			DirAccess.remove_absolute(mark())
-	RenderingServer.call_on_render_thread(_go.bind(data.to_byte_array(), dt))
+	RenderingServer.call_on_render_thread(_go.bind(data.to_byte_array(), dt, mid, sun))
 	fresh = [false, false]
 
 
-func _go(b: PackedByteArray, dt: float) -> void:
+func _go(b: PackedByteArray, dt: float, at: Vector3, to_sun: Vector3) -> void:
 	if not _r.has("set"):
 		return
 	rd.buffer_update(_r.body, 0, b.size(), b)
@@ -243,6 +258,8 @@ func _go(b: PackedByteArray, dt: float) -> void:
 			_pass(l, 1 + i % 2 + (4 if i >= ITER - 2 else 0), h, f, groups)
 		_pass(l, 4, h, f, groups)
 	_pass(l, 3, h, 1.0, groups)
+	if sonda:
+		sonda.go(l, at, to_sun, 1 if alone else 2)
 	rd.compute_list_end()
 
 
@@ -261,14 +278,19 @@ func _pass(l: int, mode: int, h: float, f: float, groups: int) -> void:
 func _exit_tree() -> void:
 	live = false
 	if ok:
+		if sonda:
+			sonda.live = false
+			sonda.tex.texture_rd_rid = RID()
 		off_tex.texture_rd_rid = RID()
 		rot_tex.texture_rd_rid = RID()
-		RenderingServer.call_on_render_thread(_free_all.bind(_r.duplicate(), RenderingServer.get_rendering_device()))
+		RenderingServer.call_on_render_thread(_free_all.bind(_r.duplicate(), RenderingServer.get_rendering_device(), sonda))
 		ok = false
 		_r.clear()
 
 
-static func _free_all(r: Dictionary, d: RenderingDevice) -> void:
+static func _free_all(r: Dictionary, d: RenderingDevice, luz: RefCounted) -> void:
+	if luz:
+		luz.drop(d)
 	for n in ["set", "pipe", "shader", "rest", "body", "pa", "pb", "vel", "aims", "off", "rot"]:
 		if r.has(n) and (r[n] as RID).is_valid():
 			d.free_rid(r[n])

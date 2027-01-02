@@ -23,6 +23,7 @@ struct Body {
 	mat4 inv; // mundo -> lutador
 	vec4 wind; // xyz vento, w tempo
 	vec4 misc; // x chao, y pecas, z recomeca, w ligado
+	vec4 stuff[2]; // tecido da saia e da manga: x quanto o ar leva, y dureza da dobra, z atrito da trama, w corte que puxa de volta
 };
 layout(set = 0, binding = 0, std430) restrict readonly buffer R { Rest rest[]; };
 layout(set = 0, binding = 1, std430) restrict readonly buffer B { Body body[2]; };
@@ -94,6 +95,7 @@ void main() {
 	int u = loc % W;
 	int v = (loc / W) % H;
 	float pin = rest[id].p.w;
+	vec4 stuff = body[f].stuff[patch_ / 2];
 
 	if (k.mode == 0) { // previsao: peso, ar e vento
 		vec3 goal = aim(f, id, k.f);
@@ -113,7 +115,7 @@ void main() {
 		float t = body[f].wind.w;
 		float gust = 0.55 + 0.45 * sin(t * 1.9 + x.x * 1.6) * sin(t * 0.83 + x.z * 2.1 + 1.0) + 0.25 * sin(t * 5.3 + x.y * 7.0 + x.x * 4.0);
 		vec3 rel = body[f].wind.xyz * gust - s;
-		vec3 a = vec3(0.0, -9.8, 0.0) + n * dot(n, rel) * 3.2 + rel * 0.55;
+		vec3 a = vec3(0.0, -9.8, 0.0) + (n * dot(n, rel) * 3.2 + rel * 0.55) * stuff.x; // pano leve boia, malha de ferro nem liga
 		s += a * k.h;
 		// o pano e' costurado num corpo que anda: a velocidade solta e' medida contra a do corpo, e tem teto
 		vec3 own = (goal - aim(f, id, max(0.0, k.f - 0.34))) / max(k.h * 1.333, 1e-4) * step(0.3, k.f);
@@ -125,7 +127,7 @@ void main() {
 		// Em cima ele acompanha o corpo; na barra manda o peso.
 		float down = float(v) / float(H - 1);
 		float hold = patch_ < 2 ? mix(3.0, 0.22, smoothstep(0.08, 0.65, down)) : mix(6.0, 0.25, smoothstep(0.05, 0.60, down));
-		y += (goal - y) * (1.0 - exp(-hold * k.h));
+		y += (goal - y) * (1.0 - exp(-hold * stuff.w * k.h));
 		vel[id] = vec4(x, 0.0);
 		pa[id] = vec4(mix(y, goal, pin), 0.0);
 		return;
@@ -155,10 +157,10 @@ void main() {
 			pull(id, l + W + ul, x, d, n, 0.35);
 		}
 		// dobra: guarda a prega
-		pull(id, l + (u + 2) % W, x, d, n, 0.30);
-		pull(id, l + (u + W - 2) % W, x, d, n, 0.30);
-		if (v > 1) pull(id, l - 2 * W + u, x, d, n, 0.25);
-		if (v < H - 2) pull(id, l + 2 * W + u, x, d, n, 0.25);
+		pull(id, l + (u + 2) % W, x, d, n, stuff.y * 1.2);
+		pull(id, l + (u + W - 2) % W, x, d, n, stuff.y * 1.2);
+		if (v > 1) pull(id, l - 2 * W + u, x, d, n, stuff.y);
+		if (v < H - 2) pull(id, l + 2 * W + u, x, d, n, stuff.y);
 		x += d / max(n, 1.0) * 1.7;
 		// fio inteirico ate' o cos: nao estica com o tranco
 		int top = base + int(rest[id].q.y) * W + u;
@@ -209,7 +211,7 @@ void main() {
 		vec3 x = pa[id].xyz;
 		vec3 s = (x - vel[id].xyz) / k.h;
 		if (any(isnan(s)) || any(isinf(s))) { s = vec3(0.0); pa[id] = aims[id]; }
-		vel[id] = vec4(s * exp(-1.6 * k.h), 0.0);
+		vel[id] = vec4(s * exp(-stuff.z * k.h), 0.0);
 		return;
 	}
 

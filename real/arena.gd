@@ -688,6 +688,15 @@ func reflect(_rig: Node3D) -> void:
 	pass
 
 
+## O chao passa a usar a luz ao vivo.
+var probed := false
+func probe(t: Texture2D) -> void:
+	probed = t != null
+	if ground:
+		ground.set_shader_parameter("gi", t)
+		ground.set_shader_parameter("gi_on", 1.0 if probed else 0.0)
+
+
 func contact(rigs: Array) -> void:
 	var f := []
 	var hp := []
@@ -946,6 +955,15 @@ func _weather(d: float) -> void:
 				sound.call("trovao", randf_range(0.45, 0.75))
 			sound.call("longe", randf_range(0.5, 0.9))
 			_surge = 1.0
+
+
+## Vento que chega num ponto: a mesma frente que deita o capim (vento.gdshaderinc), para roupa e cabelo responderem junto com ele.
+func breeze_at(p: Vector3) -> Vector3:
+	var g := 0.62 + 0.24 * sin(wind * 0.21) + 0.20 * sin(wind * 0.083 + 1.7)
+	var f := p.x * 0.55 + p.z * 0.24 - wind * 1.25
+	var wave := 0.5 + 0.5 * sin(p.x * 0.15 - wind * 0.58) * sin(wind * 0.231 + 0.8)
+	var v := (0.35 + 1.15 * g * (0.45 + 0.55 * wave) + 0.22 * sin(f)) * lerpf(0.55, 1.0, float(Lugares.ABERTO.get(Lugares.id, 1.0)))
+	return Vector3(1.0, 0.0, 0.23 + 0.18 * sin(f * 0.71)) * 1.5 * v
 
 
 func _process(d: float) -> void:

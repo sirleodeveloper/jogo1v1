@@ -35,6 +35,11 @@ func _ready() -> void:
 		print("foto vestir ", Time.get_ticks_msec() - t1, " ms de ", t1 - t0)
 		for r in d.rigs:
 			r.calm = a[3] != "luta"
+		for x in a: # expr=DOR,SUSTO: prende uma expressao em cada um (real/rosto.gd)
+			if x.begins_with("expr="):
+				var ex := x.trim_prefix("expr=").split(",")
+				for i in 2:
+					d.rigs[i].rosto.hold = ex[mini(i, ex.size() - 1)]
 		for k in 40:
 			for i in 2:
 				d.rigs[i].position = Vector3([-0.55, 0.55][i], 0, 0)
@@ -54,6 +59,11 @@ func _ready() -> void:
 			c.fov = 17
 			c.position = Vector3(0, 1.5, 3.4)
 			c.look_at(Vector3(0, 1.42, 0))
+		if a[3] == "cara": # so' o rosto do primeiro
+			var h: Vector3 = d.rigs[0].global_transform * d.rigs[0].pos.Head + Vector3(0, 0.07, 0)
+			c.fov = 11
+			c.position = h + d.rigs[0].global_transform.basis * Vector3(0.18 if not "lado" in a else 1.2, 0.0, 1.0).normalized() * 1.9
+			c.look_at(h)
 		if a[3] == "saia":
 			c.fov = 14
 			c.position = Vector3(0, 0.9, 4.2)

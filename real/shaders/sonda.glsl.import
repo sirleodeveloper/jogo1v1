@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://cvowpn5kdyoiu"
+path="res://.godot/imported/sonda.glsl-8ff694965a9e811beac44a4eeee69d7e.res"
+
+[deps]
+
+source_file="res://real/shaders/sonda.glsl"
+dest_files=["res://.godot/imported/sonda.glsl-8ff694965a9e811beac44a4eeee69d7e.res"]
+
+[params]
+
