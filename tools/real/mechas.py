@@ -105,6 +105,13 @@ def onda(cb, C, k, az):
     n = len(C); t = np.linspace(0, 1, n); T = unit(np.gradient(C, axis=0)); o = unit((C - cb.c) * [1, .1, 1]); B = np.cross(T, o); f = np.radians(az) * 3 + k * .9; a = .0085 * sst(.12, .5, t); return np.array([cb.fora(q, .005) for q in C + B * (a * np.sin(t * 15 + f))[:, None] + o * (a * .55 * np.cos(t * 15 + f))[:, None]])
 
 
+def fio_dir(P, N, UV, F):
+    """direcao em que o fio corre (V da textura), para o brilho do cabelo"""
+    e1, e2 = P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]; a, b = UV[F[:, 1]] - UV[F[:, 0]], UV[F[:, 2]] - UV[F[:, 0]]; t = -e1 * b[:, :1] + e2 * a[:, :1]; t *= np.sign(a[:, :1] * b[:, 1:] - a[:, 1:] * b[:, :1]); T = np.zeros_like(P)
+    for k in range(3): np.add.at(T, F[:, k], t)
+    return unit(T - N * np.einsum("ij,ij->i", T, N)[:, None])
+
+
 def penteado(cb, id_, fem):
     rg = np.random.default_rng(sum(map(ord, id_)) + fem); L = []; R = lambda a, b: rg.uniform(a, b); E = np.array
     def para(alvo): return lambda p, t: alvo - p

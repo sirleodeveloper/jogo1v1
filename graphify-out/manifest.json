@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "version.json": {
-    "mtime": 1798847894.9244387,
-    "seen": 1798854373.1589513,
-    "ast_hash": "2ad4391aa4cb1e1cbf65935d25081e91",
+    "mtime": 1798854589.5680504,
+    "seen": 1798855384.9176197,
+    "ast_hash": "106d5ba2f76a801537dfe1b9c608931d",
     "semantic_hash": ""
   },
   "README.md": {
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "updates/version.json": {
-    "mtime": 1798848245.8585947,
-    "seen": 1798854373.1589496,
-    "ast_hash": "4629330a87119f5070275cd1e5a98f1b",
+    "mtime": 1798854885.4457684,
+    "seen": 1798855384.9176176,
+    "ast_hash": "6176dbbeaf4ea68ba0909fea64b66355",
     "semantic_hash": ""
   },
   "tools/dev/shots.sh": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "design/render.md": {
-    "mtime": 1798854152.2866325,
-    "seen": 1798854373.1589577,
-    "ast_hash": "c39da507419ca50c157ac6c66660713a",
+    "mtime": 1798855383.429406,
+    "seen": 1798855384.9176302,
+    "ast_hash": "1f23aed216c3b4a5fbc2fb175adc184e",
     "semantic_hash": ""
   },
   "tools/real/gaiola.py": {
@@ -324,9 +324,9 @@
     "semantic_hash": ""
   },
   "tools/real/exporta.py": {
-    "mtime": 1798754937.3507688,
-    "seen": 1798755538.8605568,
-    "ast_hash": "04611c635775b862c20cbee2ceb3066c",
+    "mtime": 1798855224.6463609,
+    "seen": 1798855384.9175234,
+    "ast_hash": "56a6ffe7b01a813d184632f99b551d02",
     "semantic_hash": ""
   },
   "tools/real/malha.py": {
@@ -336,9 +336,9 @@
     "semantic_hash": ""
   },
   "tools/real/mechas.py": {
-    "mtime": 1798737292.4285038,
-    "seen": 1798744458.779571,
-    "ast_hash": "4bb640506de55de7598c39362afce626",
+    "mtime": 1798855224.6468396,
+    "seen": 1798855384.9175544,
+    "ast_hash": "fae55de158c5f587c927649a118e9dbb",
     "semantic_hash": ""
   },
   "tools/real/pessoas.py": {
@@ -438,9 +438,9 @@
     "semantic_hash": ""
   },
   "tools/real/correntes.py": {
-    "mtime": 1798853228.2880645,
-    "seen": 1798854373.1588898,
-    "ast_hash": "c5215fa43841f538e8fbe75ded881a93",
+    "mtime": 1798855224.6471457,
+    "seen": 1798855384.9175165,
+    "ast_hash": "f8c7e7906b4fecc7f8107248e6789ba9",
     "semantic_hash": ""
   },
   "tools/real/rostos.py": {

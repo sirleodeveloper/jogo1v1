@@ -6,17 +6,10 @@ import numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cloth import sst, norms, unit
 from pessoas import GENTE
-from mechas import NOMES, BARBAS
+from mechas import NOMES, BARBAS, fio_dir
 from maos import DEDOS
 GE, OUT = sys.argv[1:3]; BIN = bytearray(); IX = {"pessoas": {}, "pele": {}, "cabelo": {"m": {}, "f": {}}, "barba": {}, "nomes": {"cabelo": NOMES, "barba": BARBAS}}
 q = lambda a, k: (np.round(np.asarray(a, float) * k) / k).astype("<f4").tobytes()  # numeros redondos ocupam menos
-
-
-def fio_dir(P, N, UV, F):
-    """direcao em que o fio corre (V da textura), para o brilho do cabelo"""
-    e1, e2 = P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]; a, b = UV[F[:, 1]] - UV[F[:, 0]], UV[F[:, 2]] - UV[F[:, 0]]; t = -e1 * b[:, :1] + e2 * a[:, :1]; t *= np.sign(a[:, :1] * b[:, 1:] - a[:, 1:] * b[:, :1]); T = np.zeros_like(P)
-    for k in range(3): np.add.at(T, F[:, k], t)
-    return unit(T - N * np.einsum("ij,ij->i", T, N)[:, None])
 
 
 def lods(P, F):

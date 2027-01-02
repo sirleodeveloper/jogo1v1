@@ -180,4 +180,4 @@ Limites do renderizador `mobile`: nao ha SDFGI, VoxelGI, SSAO/SSIL, SSR nem nevo
 - **Pano**: `TECIDO` em `pano.gd` da' ar, dobra, atrito e corte por material; o vento e' o do lugar (`arena.breeze_at`), o mesmo do capim.
 - **Refazer os dados**: `tools/real/vida.py` (usa `rostos.py` e `correntes.py`) le' o `pessoas.bin` e grava `pessoas.bin`, `pessoas.json` e `rostos.bin`. As expressoes saem das unidades de expressao do MakeHuman (CC0).
 - **Teste**: `godot --headless -s tools/dev/test_vida.gd` (FALHAS: 0). Comparar luz: `real/dev_final.tscn ... semgi`.
-
+- **Bigode** (0.21.1): `correntes.bigode` penteia as 14 mechas sobre o labio de cada pessoa, com os mesmos pontos de antes. Nenhum ponto passa de poucos milimetros da pele; a parte de cima da boca leva o bigode junto nas expressoes.

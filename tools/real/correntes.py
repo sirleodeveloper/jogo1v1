@@ -18,6 +18,11 @@ def crua(b, chave):
     return _c[chave]
 
 
+def crua_de(b, V):
+    if id(V) not in _c: _c[id(V)] = Cabeca(b, V)
+    return _c[id(V)]
+
+
 def solidos(m):
     F = m["I"][0].reshape(-1, 3); n = len(m["P"]); _, L = connected_components(coo_matrix((np.ones(len(F) * 2), (np.r_[F[:, 0], F[:, 1]], np.r_[F[:, 1], F[:, 2]])), shape=(n, n)), directed=False); return L
 
@@ -92,9 +97,25 @@ def cabelo(BIN, B, e, nome, b, le, abre, grava):
     r = grava(BIN, m, e, [[[round(float(x), 4) for x in p] + segue(cb, p[1]) for p in c] for c in C]); print("cabelo", nome, "correntes", [len(c) - 1 for c in C], "KB", e[1] // 1024, "->", r[1] // 1024, flush=True); return r
 
 
+def bigode(m, rosto, V, lb):
+    """as 14 mechas do bigode (140 pontos cada, sempre as primeiras do arquivo) penteadas de novo sobre o labio desta pessoa: antes saiam retas e a ponta ficava no ar.
+    Mesmos pontos e triangulos, outro lugar."""
+    import mechas; from mechas import fio_dir; from cloth import norms
+    mechas.RG = np.random.default_rng(11); bo = V[np.unique(lb)]; my = bo[:, 1].mean(); mw = np.abs(bo[:, 0]).max(); k = 0; P, R = m["P"], m["resto"]
+    def solo(p): z, n, _, _ = rosto.t.find_nearest(Vector(p)); return np.array(z), np.array(n)
+    def frente(x, y): o = Vector((x, y, rosto.zc + .3)); return np.array(rosto.t.ray_cast(o, Vector((0, 0, -1)), .4)[0])
+    for sg in (1, -1):
+        for i in range(7):
+            f = i / 6; p, n = solo(frente(sg * (.0016 + f * mw * .80), my + .0128 - .0030 * f)); C, U = [p + n * .0004], [n]; L = .0135 + .0075 * f
+            for j in range(1, 7):
+                x = abs(p[0]) / mw; d = np.array([sg * 1., -.30 - 1.0 * min(max(x - .55, 0), .75), 0]); d -= n * (d @ n); d /= np.linalg.norm(d); p, n = solo(p + d * L / 6); C.append(p + n * (.0011 - .0009 * j / 6)); U.append(n)
+            v, F, uv, _, _ = mechas.mecha(np.array(C), np.array(U), .0078 - .0008 * f, .0027, ponta=1.); assert len(v) == 140
+            i_ = slice(k, k + 140); N = norms(v, F); P[i_] = np.round(v * 16384) / 16384; R[i_, :3] = np.round(N * 128) / 128; R[i_, 3:6] = np.round(fio_dir(v, N, uv, F) * 64) / 64; R[i_, 9:11] = np.round(v[:, :2] * 512) / 512; R[i_, 13] = np.round((v[:, 2] + .5) * 256) / 256; k += 140
+
+
 def barba(BIN, B, e, nome, V, abre_, lb, b, le, abre, grava):
     """a barba acompanha o queixo (osso 3); a longa termina numa corrente"""
-    m = le(B, e); m["resto"] = abre(m["resto"], e[2]); P = m["P"]; cb = crua(b, id(b)); from_ = np.nonzero((V[:, 1] > cb.q - .05) & (np.abs(V[:, 0]) < .12) & (V[:, 2] > cb.zc))[0]
+    m = le(B, e); m["resto"] = abre(m["resto"], e[2]); bigode(m, crua_de(b, V), V, lb); P = m["P"]; cb = crua(b, id(b)); from_ = np.nonzero((V[:, 1] > cb.q - .05) & (np.abs(V[:, 0]) < .12) & (V[:, 2] > cb.zc))[0]
     from scipy.spatial import cKDTree
     _, i = cKDTree(V[from_]).query(P, k=3); d = abre_[from_[i]].mean(1); piv, ang = queixo(V, abre_, cb); g = np.array([0, *(P - piv)[:, 1:].T]) if False else P - piv; full = np.stack([0 * g[:, 0], -np.sin(ang) * g[:, 2] + (np.cos(ang) - 1) * g[:, 1], (np.cos(ang) - 1) * g[:, 2] + np.sin(ang) * g[:, 1]], 1); w = np.clip(np.einsum("ij,ij->i", d, full) / np.maximum((full ** 2).sum(1), 1e-9), 0, 1)
     M = np.zeros((len(P), 2 + 3)); M[:, 0] = 1 - w; M[:, 1] = w; C = []
