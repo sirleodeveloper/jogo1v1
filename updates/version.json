@@ -1,9 +1,9 @@
 {
- "build": 27,
- "name": "realista 0.21",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-27.pck",
- "sha256": "95ba17b1d6b2d0b1875f4b82573db5bc0c486b60b55086383b2da5d3f3a01854",
- "size": 102286456,
+ "build": 28,
+ "name": "realista 0.21.1",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-28.pck",
+ "sha256": "5036dd166f2fcb1c7140b87d672697f925c21ba296ab59c8f2eb423529bfd74c",
+ "size": 102540024,
  "min_apk": 14,
- "notes": "Rosto com expressões: tensão, esforço, susto e dor, olhar e piscadas. O corpo sente o golpe conforme a região, a força e a direção. Cabelo, barba e roupas com peso e vento próprios. Luz que rebate no chão e nas roupas, com transições mais suaves."
+ "notes": "Bigodes refeitos: agora ficam colados no lábio e acompanham a boca. Junto com a 0.21: expressões no rosto, reação do corpo a cada golpe, cabelo e roupas com peso e vento, e luz que rebate no cenário."
 }
