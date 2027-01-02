@@ -22,7 +22,7 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	title_font = load("res://assets/fonts/title.woff2")
 	body_font = load("res://assets/fonts/body.woff2")
-	title = Kit.label("", 58, Kit.CREAM, true)
+	title = Kit.label("", 66, Kit.CREAM, true)
 	title.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
 	title.offset_left = -500
 	title.offset_right = 500
@@ -31,7 +31,7 @@ func _ready() -> void:
 	title.pivot_offset = Vector2(500, 60)
 	title.modulate.a = 0
 	add_child(title)
-	note = Kit.label("", 26, Kit.CREAM)
+	note = Kit.label("", 32, Kit.CREAM)
 	note.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
 	note.offset_left = -500
 	note.offset_right = 500
@@ -80,8 +80,8 @@ func _draw() -> void:
 		var x0 := 34.0 + inset if i == 0 else size.x - 34.0 - inset
 		var y := 62.0
 		var tx := x0 if i == 0 else x0 - 400
-		draw_string_outline(title_font, Vector2(tx, 46), names[i], HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 400, 27, 8, Color(0.04, 0.04, 0.05, 0.55))
-		draw_string(title_font, Vector2(tx, 46), names[i], HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 400, 27, Kit.CREAM)
+		draw_string_outline(title_font, Vector2(tx, 46), names[i], HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 400, 33, 8, Color(0.04, 0.04, 0.05, 0.55))
+		draw_string(title_font, Vector2(tx, 46), names[i], HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 400, 33, Kit.CREAM)
 		_bar(x0, y, w, s, 1.0, Color(0.04, 0.04, 0.05, 0.55))
 		_bar(x0, y, w, s, ghost[i], Color(Kit.CREAM, 0.45))
 		if o.max_stamina < 100.0:
@@ -117,17 +117,17 @@ func _draw() -> void:
 			st.append("ofegante")
 		if not st.is_empty():
 			var t := ", ".join(st)
-			draw_string_outline(body_font, Vector2(tx, 99), t, HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 400, 21, 5, Color(0.04, 0.04, 0.05, 0.85))
-			draw_string(body_font, Vector2(tx, 99), t, HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 400, 21, Color("e0b8a8"))
+			draw_string_outline(body_font, Vector2(tx, 104), t, HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 400, 27, 6, Color(0.04, 0.04, 0.05, 0.85))
+			draw_string(body_font, Vector2(tx, 104), t, HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT, 400, 27, Color("e0b8a8"))
 	if not sim.training:
 		var left := maxi(0, ceili((Sim.ROUND_LIMIT - sim.clock) / 60.0))
 		var txt := "morte súbita" if sim.sudden else str(left)
-		var fs := 24 if sim.sudden else 30
-		draw_string_outline(title_font, Vector2(size.x * 0.5 - 100, 96), txt, HORIZONTAL_ALIGNMENT_CENTER, 200, fs, 8, Color(0.04, 0.04, 0.05, 0.6))
-		draw_string(title_font, Vector2(size.x * 0.5 - 100, 96), txt, HORIZONTAL_ALIGNMENT_CENTER, 200, fs, Kit.BLOOD.lightened(0.25) if sim.sudden else Kit.CREAM)
+		var fs := 30 if sim.sudden else 38
+		draw_string_outline(title_font, Vector2(size.x * 0.5 - 100, 100), txt, HORIZONTAL_ALIGNMENT_CENTER, 200, fs, 8, Color(0.04, 0.04, 0.05, 0.6))
+		draw_string(title_font, Vector2(size.x * 0.5 - 100, 100), txt, HORIZONTAL_ALIGNMENT_CENTER, 200, fs, Kit.BLOOD.lightened(0.25) if sim.sudden else Kit.CREAM)
 		if tag != "" and title.modulate.a < 0.05: # o titulo passa por cima deste lugar
-			draw_string_outline(body_font, Vector2(size.x * 0.5 - 150, 122), tag, HORIZONTAL_ALIGNMENT_CENTER, 300, 19, 5, Color(0.04, 0.04, 0.05, 0.7))
-			draw_string(body_font, Vector2(size.x * 0.5 - 150, 122), tag, HORIZONTAL_ALIGNMENT_CENTER, 300, 19, Color(Kit.CREAM, 0.85))
+			draw_string_outline(body_font, Vector2(size.x * 0.5 - 150, 132), tag, HORIZONTAL_ALIGNMENT_CENTER, 300, 25, 5, Color(0.04, 0.04, 0.05, 0.7))
+			draw_string(body_font, Vector2(size.x * 0.5 - 150, 132), tag, HORIZONTAL_ALIGNMENT_CENTER, 300, 25, Color(Kit.CREAM, 0.85))
 
 
 func _bar(x: float, y: float, w: float, s: float, v: float, c: Color) -> void:

@@ -1,8 +1,10 @@
 extends Control
-## As telas do menu, por cima da mesma cena viva.
-## Inicio > Jogar > (Online, Solo > Treino > mapa, personalizacao, nivel, modo, jogar, Campanha) e Inicio > Configuracoes > (Grafico, Volume).
+## As telas do menu. Inicio > (Jogar > (Campanha, Treino, Online), Personalizacao, Configuracoes > (Grafico, Volume)), tudo em cartoes.
+## Atras delas esta' o quadro do salgueiro (real/fundo.gd); so' a personalizacao mostra a cena 3D.
 
 const F = preload("res://ui/fino.gd")
+const Rolo = preload("res://ui/rolo.gd")
+const Fundo = preload("res://real/fundo.gd")
 const Save = preload("res://game/save.gd")
 const Visual = preload("res://real/visual.gd")
 const Pecas = preload("res://real/pecas.gd")
@@ -10,37 +12,43 @@ const Arsenal = preload("res://sim/arsenal.gd")
 const Lugares = preload("res://real/lugares.gd")
 const Quality = preload("res://real/quality.gd")
 const Bot = preload("res://sim/bot.gd")
-const Foto = preload("res://real/foto.gd")
 const Modos = preload("res://real/modos.gd")
 const Extras = preload("res://real/extras.gd")
 const LEFT := 78.0
 const SWORD := ["model", "length", "weight", "tsuba", "metal", "wrap", "finish"]
-const SOON := "em desenvolvimento"
+const SOON := "Em desenvolvimento"
+const CARD := "res://assets/real/cartao/%s.bin"
+const TABS := [["corpo", "APARÊNCIA"], ["traje", "TRAJE"], ["espada", "ESPADA"]]
+const HINTS := ["Ataca pouco e avisa antes.", "Defende, responde e pune quem se abre.", "Lê o seu golpe, finta e emenda.", "Quase não erra. Uma abertura basta."]
 ## de onde cada tela saiu: e' para la' que o VOLTAR leva
-const UP := {"jogar": "", "config": "", "online": "jogar", "solo": "jogar", "campanha": "jogar", "treino": "solo",
-	"mapa": "treino", "visual": "treino", "nivel": "treino", "modo": "treino", "grafico": "config", "volume": "config"}
-## camera: posicao, para onde olha, abertura
-const WIDE := [Vector3(0.6, 1.40, 8.0), Vector3(0.6, 1.60, 0.0), 32.0]
+const UP := {"jogar": "", "visual": "", "config": "", "treino": "jogar", "online": "jogar", "campanha": "jogar", "grafico": "config", "volume": "config"}
 var main: Node
 var page := ""
 var tab := "corpo"
+var part := {"corpo": "quem", "traje": "outfit", "espada": "model"} ## o que o carrossel mostra em cada aba
 var body := Control.new()
+var back_: Fundo
 var shade: ColorRect
 var now := [] ## camera de agora, deslizando para a pedida
 var t := 0.0
 var turn := 0.35 ## giro do lutador na vitrine
-var drag := false
 var show_blade: Node3D
-var panel: VBoxContainer
-var bars: VBoxContainer
+var rolo: Rolo ## carrossel da personalizacao
+var chips: HFlowContainer
+var hint: Label
+var bars: PanelContainer
+var level_txt: Label
 var stale := false ## o corpo mudou: remontar
+var warm := 20 ## quadros em que o 3D ainda desenha escondido, para o video se preparar
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	shade = F.shade(1.0)
+	shade = F.shade(1.0, 0.72)
 	add_child(shade)
+	back_ = Fundo.new()
+	add_child(back_)
 	body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(body)
@@ -53,30 +61,36 @@ func _tap(cb: Callable, snd := "m_toque") -> Callable:
 
 
 func open(p := "") -> void:
+	settle()
 	page = p
 	for c in body.get_children():
 		c.queue_free()
-	panel = null
+	rolo = null
+	chips = null
 	bars = null
+	hint = null
 	_blade_off()
 	body.modulate.a = 0.0
 	create_tween().tween_property(body, "modulate:a", 1.0, 0.25)
-	(shade.material as ShaderMaterial).set_shader_parameter("k", 1.0 if p in ["", "jogar", "solo", "visual"] else 1.35)
-	(shade.material as ShaderMaterial).set_shader_parameter("wide", {"": 0.62, "jogar": 0.66, "solo": 0.62, "visual": 0.66, "treino": 1.5, "mapa": 1.7}.get(p, 0.9))
+	back_.soft_to = {"": 0.0, "jogar": 0.35, "config": 0.35}.get(p, 1.0)
+	back_.side = 0.85 if p == "" else 0.5
 	match p:
 		"": _home()
-		"jogar": _list("JOGAR", [["online", "ONLINE", SOON], ["solo", "SOLO", ""], ["campanha", "CAMPANHA", SOON]], 1)
-		"solo": _list("SOLO", [["treino", "TREINO", ""]])
+		"jogar": _cards("JOGAR", [["campanha", "CAMPANHA", SOON, CARD % "mapa_castelo"], ["treino", "TREINO", "Duelo contra o computador", CARD % "modo_tres"], ["online", "ONLINE", SOON, CARD % "modo_seguido"]])
 		"treino": _train()
-		"mapa": _maps()
-		"nivel": _levels()
-		"modo": _modes()
 		"visual": _look()
-		"config": _list("CONFIGURAÇÕES", [["grafico", "GRÁFICO", ""], ["volume", "VOLUME", ""]])
+		"config": _cards("CONFIGURAÇÕES", [["grafico", "GRÁFICO", "Qualidade e FPS", CARD % "mapa_sakura"], ["volume", "VOLUME", "Sons e vibração", CARD % "mapa_agua"]])
 		"grafico": _graphics()
 		"volume": _volume()
 		"online": _soon("ONLINE", "Duelos contra outros jogadores.")
 		"campanha": _soon("CAMPANHA", "O modo história está sendo escrito.")
+
+
+## Carrossel ainda andando quando a tela troca: vale o cartao para onde ele ia.
+func settle() -> void:
+	for r: Node in body.find_children("*", "Control", true, false):
+		if r is Rolo and not r.is_queued_for_deletion():
+			r.settle()
 
 
 ## Botao voltar do celular. Falso = ja' esta' no inicio.
@@ -91,238 +105,146 @@ func back() -> bool:
 func _home() -> void:
 	var logo := TextureRect.new()
 	logo.texture = load("res://assets/ui/logo.png")
-	logo.modulate = Color("08090b")
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-	logo.position = Vector2(LEFT - 8, 66)
-	logo.size = Vector2(372, 238)
+	logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	logo.position = Vector2(LEFT - 4, 40)
+	logo.size = Vector2(379, 240)
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_child(logo)
-	var v := VBoxContainer.new()
-	v.position = Vector2(LEFT, 332)
-	v.add_theme_constant_override("separation", 0)
-	body.add_child(v)
-	_words(v, [["jogar", "JOGAR", ""], ["config", "CONFIGURAÇÕES", ""]])
-	var ver := F.label(main.fresh.title(), 15, Color(F.DIM, 0.8))
+	var wide := clampf((size.x * 0.64 - 40.0) / 3.0, 250.0, 300.0)
+	_row([["jogar", "JOGAR", "", CARD % "modo_um"], ["visual", "PERSONALIZAÇÃO", "", CARD % ("quem_" + main.me.quem)], ["config", "CONFIGURAÇÕES", "", CARD % "tsuba_mokko"]], 306.0, Vector2(wide, 356), 30 if wide > 285.0 else 25)
+	var ver := F.label(main.fresh.title(), 20, Color(F.TEXT, 0.7))
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	ver.offset_left = -40
 	ver.offset_right = -40
-	ver.offset_top = -44
+	ver.offset_top = -50
 	main.fresh.label = ver
 	body.add_child(ver)
 
 
-## Palavras uma embaixo da outra, cada uma leva a uma tela. A riscada e' a mais provavel; a nota diz o que ainda nao abre.
-func _words(v: VBoxContainer, list: Array, first := 0) -> void:
-	var main_one: Button
-	for i in list.size():
-		var b := F.word(list[i][1], _tap(open.bind(list[i][0]), "m_abre"), 30, 61, F.DIM if list[i][2] != "" else F.TEXT)
-		v.add_child(b)
-		if list[i][2] != "":
-			var l := F.label(list[i][2], 16, Color(F.DIM, 0.85))
-			l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-			l.grow_horizontal = Control.GROW_DIRECTION_END
-			l.offset_left = 18
-			l.offset_top = -9
-			b.add_child(l)
-		if i == first:
-			main_one = b
-			F.mark(b, true, true)
-			b.add_theme_color_override("font_color", Color.WHITE)
-		else: # o traco passa para quem o dedo toca
-			b.button_down.connect(func() -> void: F.mark(main_one, false) if is_instance_valid(main_one) else null)
+## Cartoes lado a lado, sem rolar: [tela, nome, linha, foto]
+func _row(list: Array, y: float, s: Vector2, txt: int) -> void:
+	var h := HBoxContainer.new()
+	h.position = Vector2(LEFT, y)
+	h.add_theme_constant_override("separation", 20)
+	body.add_child(h)
+	for x: Array in list:
+		h.add_child(F.card(x[1], x[2], x[3], _tap(open.bind(x[0]), "m_abre"), s, txt, x[2] == SOON))
 
 
-func _list(title: String, list: Array, first := 0) -> void:
-	var v := _head(title)
-	v.position.y = 168
-	v.add_theme_constant_override("separation", 2)
-	_words(v, list, first)
+func _cards(title: String, list: Array) -> void:
+	_head(title)
+	_row(list, 140.0, Vector2(330, 478), 36)
 
 
-func _head(title: String) -> VBoxContainer:
-	var b := F.word("‹  VOLTAR", _tap(func() -> void: open(UP[page]), "m_volta"), 20, 54, F.TEXT)
-	b.position = Vector2(LEFT, 22)
+func _head(title: String) -> void:
+	var b := F.word("‹  VOLTAR", _tap(func() -> void: open(UP[page]), "m_volta"), 30, 72, F.TEXT)
+	b.position = Vector2(LEFT, 18)
+	b.custom_minimum_size.x = 190
 	body.add_child(b)
-	var l := F.label(title, 34, Color("e3e4e5"), true, 3)
-	l.position = Vector2(LEFT, 74)
+	var l := F.label(title, 42, Color("eceae5"), false, 3)
+	l.position = Vector2(LEFT + 232, 25)
 	body.add_child(l)
-	var r := TextureRect.new()
-	r.texture = load("res://assets/ui/risco.png")
-	r.modulate = F.RED
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.position = Vector2(LEFT - 8, 118)
-	r.size = Vector2(230, 11)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.add_child(r)
+
+
+func _soon(title: String, txt: String) -> void:
+	_head(title)
 	var v := VBoxContainer.new()
-	v.position = Vector2(LEFT, 146)
-	v.add_theme_constant_override("separation", 6)
+	v.position = Vector2(LEFT, 170)
+	body.add_child(v)
+	v.add_child(F.label("EM DESENVOLVIMENTO", 44, Color("e3e4e5"), false, 4))
+	v.add_child(F.label(txt, 30, F.TEXT))
+
+
+## A area util de uma tela, debaixo do titulo.
+func _area(right := 78.0) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = LEFT
+	v.offset_right = -right
+	v.offset_top = 98
+	v.offset_bottom = -30
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 12)
 	body.add_child(v)
 	return v
 
 
-func _soon(title: String, txt: String) -> void:
-	var v := _head(title)
-	v.add_child(F.label("EM DESENVOLVIMENTO", 26, Color("e3e4e5"), false, 4))
-	v.add_child(F.label(txt, 20, F.DIM))
+## Uma coluna com titulo e carrossel.
+func _wheel(name: String, list: Array, cur: Variant, cb: Callable) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 6)
+	var l := F.label(name, 28, F.TEXT, false, 3)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
+	var r := Rolo.new()
+	r.fill(list, cur)
+	r.picked.connect(cb)
+	r.ticked.connect(func() -> void: main.audio.play("m_toque", 0.35))
+	v.add_child(r)
+	return v
 
 
-## Linha larga: o que se escolhe a' esquerda, o que esta' escolhido a' direita.
-func _row(name: String, value: String, to: String) -> Button:
-	var b := F.word(name, _tap(open.bind(to), "m_abre"), 23, 58)
-	b.custom_minimum_size.x = 500
-	var l := F.label(value + "   ›", 19, F.DIM)
-	l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	l.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	l.offset_top = -12
-	l.offset_right = -6
-	l.offset_left = -6
-	b.add_child(l)
-	var line := ColorRect.new()
-	line.color = Color(1, 1, 1, 0.10)
-	line.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	line.offset_top = -1
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(line)
-	return b
-
-
-## O treino: quatro escolhas, o lugar escolhido em foto grande e JOGAR.
+## O treino: modo e mapa em carrossel, os niveis em linha e JOGAR.
 func _train() -> void:
-	var v := _head("TREINO")
-	v.add_theme_constant_override("separation", 2)
+	_head("TREINO")
 	var c: Dictionary = main.cfg
-	var mode := Modos.of(c.mode)
-	v.add_child(_row("Mapa", Lugares.ALL[c.place].name, "mapa"))
-	v.add_child(_row("Personalização", Visual.who(main.me).name, "visual"))
-	v.add_child(_row("Nível", Bot.LEVELS[c.bot].name, "nivel"))
-	v.add_child(_row("Modo", mode.name, "modo"))
-	var txt := F.label(mode.desc + _record(mode), 17, F.DIM)
-	txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	txt.custom_minimum_size = Vector2(500, 60)
-	v.add_child(txt)
-	var im := _photo(c.place, Vector2(560, 296))
-	im.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	im.offset_left = -644
-	im.offset_right = -84
-	im.offset_top = 146
-	im.offset_bottom = 442
-	body.add_child(im)
-	var go := F.word("JOGAR", _tap(func() -> void:
+	var v := _area()
+	var two := HBoxContainer.new()
+	two.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	two.add_theme_constant_override("separation", 60)
+	v.add_child(two)
+	two.add_child(_wheel("MODO", Modos.ALL.map(func(m: Dictionary) -> Dictionary: return {"id": m.id, "name": m.name, "de": m.desc + _record(m), "foto": CARD % ("modo_" + m.id)}), c.mode, _keep_cfg.bind("mode")))
+	two.add_child(_wheel("MAPA", Lugares.ORDER.map(func(k: String) -> Dictionary: return {"id": k, "name": Lugares.ALL[k].name, "foto": CARD % ("mapa_" + k), "nota": Extras.wait.bind(k)}), c.place, _keep_cfg.bind("place")))
+	var low := HBoxContainer.new()
+	low.add_theme_constant_override("separation", 34)
+	v.add_child(low)
+	var lv := VBoxContainer.new()
+	lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lv.add_theme_constant_override("separation", 6)
+	low.add_child(lv)
+	level_txt = F.label("", 26, F.TEXT)
+	lv.add_child(level_txt)
+	_level_say()
+	lv.add_child(F.pick_row(_num(Bot.LEVELS.map(func(b: Dictionary) -> String: return b.name)), func() -> int: return int(c.bot), func(i: int) -> void:
+		main.audio.play("m_toque", 0.7)
+		_keep_cfg(i, "bot")
+		_level_say()
+		for r: Node in body.find_children("*", "Control", true, false): # o recorde e' por nivel
+			if r is Rolo and r.items[0].id == Modos.ALL[0].id:
+				r.settle()
+				r.fill(Modos.ALL.map(func(m: Dictionary) -> Dictionary: return {"id": m.id, "name": m.name, "de": m.desc + _record(m), "foto": CARD % ("modo_" + m.id)}), c.mode), 30, 78))
+	var go := F.btn("JOGAR", _tap(func() -> void:
+		settle()
 		main._tune()
 		main.pending = true
-		main.fight(), "m_luta"), 36, 70, Color.WHITE)
-	go.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	go.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	go.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	go.offset_right = -84
-	go.offset_left = -84
-	go.offset_bottom = -44
-	go.offset_top = -44
-	body.add_child(go)
-	F.mark(go, true, true)
+		main.fight(), "m_luta"), 42, 78, true)
+	go.custom_minimum_size.x = 300
+	go.size_flags_vertical = Control.SIZE_SHRINK_END
+	low.add_child(go)
+
+
+func _level_say() -> void:
+	level_txt.text = "NÍVEL    " + HINTS[mini(int(main.cfg.bot), 3)]
 
 
 func _record(mode: Dictionary) -> String:
 	var k := int(Save.data.best.get(str(int(main.cfg.bot)), 0))
-	return "\nSeu recorde neste nível: %d" % k if mode.get("chain", false) and k > 0 else ""
+	return " Recorde: %d." % k if mode.get("chain", false) and k > 0 else ""
 
 
-func _photo(k: String, s: Vector2) -> TextureRect:
-	var im := TextureRect.new()
-	im.texture = Foto.tex("res://assets/real/lugar/mapa_%s.bin" % k)
-	im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	im.size = s
-	im.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return im
-
-
-## Escolheu: guarda e volta para o treino.
-func _done(k: String, x: Variant) -> void:
+func _keep_cfg(x: Variant, k: String) -> void:
 	main.cfg[k] = x
 	main._tune()
 	main._store()
-	open("treino")
-
-
-func _maps() -> void:
-	var v := _head("MAPA")
-	var g := GridContainer.new()
-	g.columns = 6 if size.x < 1480.0 else 7 # cabem todos sem rolar
-	g.add_theme_constant_override("h_separation", 14)
-	g.add_theme_constant_override("v_separation", 8)
-	v.add_child(g)
-	for k: String in Lugares.ORDER:
-		var on: bool = k == main.cfg.place
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(182, 132)
-		for s in ["normal", "hover", "pressed", "focus"]:
-			b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
-		var im := _photo(k, Vector2(182, 96))
-		b.add_child(im)
-		var l := F.label(Lugares.ALL[k].name, 16, F.DIM)
-		l.position = Vector2(2, 100)
-		b.add_child(l)
-		b.set_meta("lugar", k)
-		F.mark(l, on)
-		l.add_theme_color_override("font_color", Color.WHITE if on else F.DIM)
-		var w := F.label("", 15, F.TEXT)
-		w.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-		w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		w.offset_top = 36
-		b.add_child(w)
-		b.pressed.connect(func() -> void:
-			if not Extras.ready(k): # ainda baixando
-				main.audio.play("m_volta", 0.5)
-				return
-			main.audio.play("m_toque", 0.7)
-			_done("place", k))
-		var show := func() -> void: # enquanto o pacote nao chega a foto fica apagada, com o quanto falta
-			var txt := Extras.wait(k)
-			w.text = txt
-			im.modulate = Color.WHITE if on else (Color(0.72, 0.74, 0.77) if txt == "" else Color(0.26, 0.27, 0.29))
-		show.call()
-		if not Extras.ready(k):
-			var tm := Timer.new()
-			tm.wait_time = 0.5
-			tm.autostart = true
-			tm.timeout.connect(show)
-			b.add_child(tm)
-		g.add_child(b)
-
-
-func _choose(title: String, list: Array, cur: Variant, key: String) -> void:
-	var v := _head(title)
-	v.position.y = 160
-	v.add_theme_constant_override("separation", 0)
-	for x: Array in list:
-		var b := F.word(x[1], _tap(_done.bind(key, x[0])), 27, 54, Color.WHITE if x[0] == cur else F.DIM)
-		v.add_child(b)
-		F.mark(b, x[0] == cur, true)
-		var l := F.label(x[2], 18, F.DIM)
-		l.custom_minimum_size.y = 42
-		v.add_child(l)
-
-
-func _levels() -> void:
-	var txt := ["Ataca pouco e avisa antes. Bom para aprender.", "Defende e responde. Já pune quem se abre.", "Lê o seu golpe, finta e emenda.", "Quase não erra. Uma abertura basta."]
-	var l := []
-	for i in Bot.LEVELS.size():
-		l.append([i, Bot.LEVELS[i].name, txt[mini(i, 3)]])
-	_choose("NÍVEL", l, int(main.cfg.bot), "bot")
-
-
-func _modes() -> void:
-	_choose("MODO", Modos.ALL.map(func(m: Dictionary) -> Array: return [m.id, m.name, m.desc]), main.cfg.mode, "mode")
 
 
 # ---------------------------------------------------------------- personalizacao
 func _set_(k: String, x: Variant, whole := false) -> void:
-	main.audio.play("m_aco" if k in SWORD else ("m_pano" if tab in ["traje", "cores"] else "m_toque"), 0.7) # a escolha soa como o que se pega na mao
+	main.audio.play("m_aco" if k in SWORD else ("m_pano" if tab == "traje" else "m_toque"), 0.7) # a escolha soa como o que se pega na mao
 	main.me[k] = x
 	if k == "quem": # chega com a figura dela; a espada continua a sua
 		var n := Visual.base(x)
@@ -343,14 +265,6 @@ func _dress() -> void:
 		_stats()
 
 
-func _pick(name: String, k: String, list: Array, whole := false) -> void:
-	panel.add_child(F.step(name, list, func() -> Variant: return main.me[k], func(x: Variant) -> void: _set_(k, x, whole)))
-
-
-func _dye(name: String, k: String, cols: Array) -> void:
-	panel.add_child(F.dyes(name, cols, func() -> int: return main.me[k], func(i: int) -> void: _set_(k, i)))
-
-
 func _num(l: Array) -> Array:
 	var o := []
 	for i in l.size():
@@ -358,145 +272,194 @@ func _num(l: Array) -> Array:
 	return o
 
 
+## Opcoes com foto: cada uma [id, nome]; foto = nome do arquivo com %s no lugar do id
+func _photos(l: Array, foto: String, de := []) -> Array:
+	return l.map(func(x: Array) -> Dictionary: return {"id": x[0], "name": x[1], "foto": CARD % (foto % str(x[0])), "de": "" if de.is_empty() else de[x[0]]})
+
+
+func _dyes(names: Array, cols: Array, orig := "") -> Array:
+	var o := []
+	for i in cols.size():
+		var c: String = cols[i] if cols[i] != "" else orig
+		o.append({"id": i, "name": names[i], "cor": c if c != "" else "3a3d41"})
+	return o
+
+
+## O que se pode mudar em cada aba: [chave, nome, cartoes, remonta o corpo?]
+func _parts() -> Array:
+	var m: Dictionary = main.me
+	var sx := "_" + Visual.sex(m)
+	var o := []
+	match tab:
+		"corpo":
+			o = [["quem", "Pessoa", Visual.GENTE.map(func(g: Dictionary) -> Dictionary: return {"id": g.id, "name": g.name, "de": g.de, "foto": CARD % ("quem_" + g.id)}), true],
+				["corpo", "Corpo", _photos(Visual.Corpo.TIPOS, "corpo_%s" + sx), true],
+				["altura", "Altura", _photos(Visual.Corpo.ALTURAS, "altura_%s" + sx), true],
+				["skin_c", "Pele", _dyes(Visual.SKIN_N, Visual.SKIN, str(Visual.pessoas().pele[m.quem]))],
+				["hair", "Cabelo", _photos(Visual.hairs(), "hair_%s" + sx)],
+				["hair_c", "Cor do cabelo", _dyes(Visual.HAIR_N, Visual.HAIR_C)]]
+			if Visual.sex(m) == "m":
+				o.append(["beard", "Barba", _photos(Visual.beards(), "beard_%s")])
+		"traje":
+			o = [["outfit", "Roupa", _photos(Visual.OUTFIT, "outfit_%s" + sx), true],
+				["c_top", "Cor: " + {"kimono": "quimono", "gibao": "camisa", "cota": "forro"}.get(m.outfit, "túnica"), _dyes(Visual.CLOTH_N, Visual.CLOTH)],
+				["p_top", "Estampa de cima", _photos(_num(Visual.PAT), "pat_%s")],
+				["c_bottom", "Cor: " + ("hakama" if m.outfit == "kimono" else "calça"), _dyes(Visual.CLOTH_N, Visual.CLOTH)],
+				["p_bottom", "Estampa de baixo", _photos(_num(Visual.PAT), "pat_%s")],
+				["c_belt", "Cor: " + ("cinto" if m.outfit in ["cota", "gibao"] else "faixa"), _dyes(Visual.CLOTH_N, Visual.CLOTH)]]
+			if m.outfit == "gibao":
+				o.append(["c_armor", "Cor: couro", _dyes(Visual.ARMOR_N, Visual.ARMOR)])
+			if m.outfit in ["tunica", "manto"] or m.head == "turbante":
+				o.append(["c_det", "Cor: " + ("lenço" if m.outfit == "manto" or m.head == "turbante" else "bordado"), _dyes(Visual.CLOTH_N, Visual.CLOTH)])
+			o.append(["head", "Cabeça", _photos(Visual.HEAD, "head_%s" + sx)])
+			o.append(["face", "Rosto", _photos(Visual.FACE, "face_%s" + sx)])
+		"espada":
+			var sw := []
+			for i in Visual.SWORDS.size():
+				sw.append({"id": i, "name": Visual.SWORDS[i].name, "foto": CARD % ("model_%d" % i)})
+			var nm := func(x: Dictionary) -> String: return x.name
+			o = [["model", "Modelo", sw], ["length", "Tamanho", _photos(_num(Arsenal.LENGTHS.map(nm)), "length_%s", ["Mão mais rápida, alcance curto", "Rápida, alcança menos", "Equilibrada", "Alcança mais, demora mais", "O maior alcance, a mais lenta"])], ["weight", "Peso", _photos(_num(Arsenal.WEIGHTS.map(nm)), "weight_%s", ["Muito rápida, bate fraco", "Rápida, bate menos", "Equilibrada", "Bate forte, cansa mais", "Bate muito forte, lenta"])], ["finish", "Aço", _photos(_num(Visual.FINISH), "finish_%s")]]
+			if Visual.SWORDS[m.model].mesh == "katana":
+				o.append(["tsuba", "Guarda", _photos(Visual.TSUBA, "tsuba_%s")])
+				if m.tsuba != "":
+					o.append(["metal", "Metal da guarda", _photos(_num(Visual.METAL.map(func(x: Array) -> String: return x[0])), "metal_%s")])
+			o.append(["wrap", "Cor do cabo", _dyes(Visual.WRAP_N, Visual.WRAP)])
+	return o
+
+
+func _wide() -> float: ## largura do painel
+	return clampf(size.x * 0.56, 660.0, 920.0)
+
+
 func _look() -> void:
-	var v := _head("PERSONALIZAÇÃO")
-	v.add_child(F.words([["corpo", "PESSOA"], ["traje", "TRAJE"], ["cores", "CORES"], ["espada", "ESPADA"]], func() -> String: return tab, func(k: String) -> void:
+	_head("PERSONALIZAÇÃO")
+	var v := _area()
+	v.anchor_right = 0.0
+	v.offset_right = LEFT + _wide()
+	v.add_child(F.pick_row(TABS, func() -> String: return tab, func(k: String) -> void:
 		main.audio.play("m_toque", 0.7)
+		rolo.settle()
 		tab = k
 		_fill()
-		_dress(), 20, 30, 50))
-	(v.get_child(0) as Control).custom_minimum_size.x = 480
-	panel = VBoxContainer.new()
-	panel.add_theme_constant_override("separation", 4)
-	v.add_child(panel)
-	var r := F.word("SORTEAR", _tap(func() -> void:
-		var old: String = main.me.outfit + main.me.corpo + main.me.altura
-		var n: Dictionary = Visual.rival(1, randi(), main.me.quem)
-		var keep := {"corpo": ["corpo", "altura", "skin_c", "hair", "hair_c", "beard"], "traje": ["outfit", "head", "face"], "cores": ["c_top", "c_bottom", "c_belt", "c_armor", "c_det", "p_top", "p_bottom"], "espada": SWORD}
-		if tab == "corpo": # todos os cabelos, nao so' os de costume
-			n.corpo = Visual.Corpo.TIPOS.pick_random()[0]
-			n.altura = Visual.Corpo.ALTURAS.pick_random()[0]
-			n.hair = Visual.hairs().pick_random()[0]
-			n.skin_c = randi() % Visual.SKIN.size()
-			n.hair_c = randi() % Visual.HAIR_C.size()
-			n.beard = Visual.beards().pick_random()[0] if Visual.sex(main.me) == "m" else ""
-		elif tab == "traje":
-			n.outfit = Visual.OUTFIT.pick_random()[0]
-			n.head = Visual.HEAD.pick_random()[0]
-		for k: String in keep[tab]:
-			main.me[k] = n[k]
-		main.keep()
-		stale = old != main.me.outfit + main.me.corpo + main.me.altura
-		_fill()
-		if not stale:
-			_dress()), 18, 52, F.DIM)
-	r.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		_dress(), 30, 66))
+	chips = HFlowContainer.new()
+	chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(chips)
+	hint = F.label("", 24, F.TEXT)
+	v.add_child(hint)
+	rolo = Rolo.new()
+	rolo.ticked.connect(func() -> void: main.audio.play("m_toque", 0.35))
+	rolo.picked.connect(func(x: Variant) -> void:
+		for p: Array in _parts():
+			if p[0] == part[tab]:
+				_set_(p[0], x, p.size() > 3)
+				break
+		_chips())
+	v.add_child(rolo)
+	var r := F.btn("SORTEAR", _tap(_shuffle), 28, 66)
+	r.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	r.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	r.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	r.offset_left = -60
 	r.offset_right = -60
-	r.offset_top = -34
-	r.offset_bottom = -34
+	r.offset_top = 22
 	body.add_child(r)
 	_fill()
 
 
+func _shuffle() -> void:
+	rolo.settle()
+	var old: String = main.me.outfit + main.me.corpo + main.me.altura
+	var n: Dictionary = Visual.rival(1, randi(), main.me.quem)
+	var keep := {"corpo": ["corpo", "altura", "skin_c", "hair", "hair_c", "beard"], "traje": ["outfit", "head", "face", "c_top", "c_bottom", "c_belt", "c_armor", "c_det", "p_top", "p_bottom"], "espada": SWORD}
+	if tab == "corpo": # todos os cabelos, nao so' os de costume
+		n.corpo = Visual.Corpo.TIPOS.pick_random()[0]
+		n.altura = Visual.Corpo.ALTURAS.pick_random()[0]
+		n.hair = Visual.hairs().pick_random()[0]
+		n.skin_c = randi() % Visual.SKIN.size()
+		n.hair_c = randi() % Visual.HAIR_C.size()
+		n.beard = Visual.beards().pick_random()[0] if Visual.sex(main.me) == "m" else ""
+	elif tab == "traje":
+		n.outfit = Visual.OUTFIT.pick_random()[0]
+		n.head = Visual.HEAD.pick_random()[0]
+	for k: String in keep[tab]:
+		main.me[k] = n[k]
+	main.keep()
+	stale = old != main.me.outfit + main.me.corpo + main.me.altura
+	_fill()
+	if not stale:
+		_dress()
+
+
+## As palavras que dizem o que o carrossel mostra; mudam com a roupa, com a espada e com a pessoa.
+func _chips() -> void:
+	for c in chips.get_children():
+		chips.remove_child(c)
+		c.queue_free()
+	F.pick_row(_parts().map(func(p: Array) -> Array: return [p[0], p[1]]), func() -> String: return part[tab], func(k: String) -> void:
+		main.audio.play("m_toque", 0.7)
+		rolo.settle()
+		part[tab] = k
+		_wheel_on(), 25, 52, chips)
+	var m: Dictionary = main.me
+	hint.text = ""
+	if tab == "corpo" and part.corpo in ["hair", "hair_c"] and m.head in ["nasal", "turbante", "capuz"]:
+		hint.text = "O que está na cabeça cobre o cabelo. Troque em Traje."
+	elif part.corpo == "beard" and tab == "corpo" and m.beard != "" and m.face == "pano":
+		hint.text = "O lenço cobre a barba. Troque em Traje."
+	hint.visible = hint.text != ""
+
+
+func _wheel_on() -> void:
+	for p: Array in _parts():
+		if p[0] == part[tab]:
+			rolo.ratio = 0.46 if p[2][0].has("cor") else 0.69
+			rolo.fill(p[2], main.me[p[0]])
+			return
+
+
 func _fill() -> void:
-	for c in panel.get_children():
-		panel.remove_child(c)
-		c.queue_free()
-	bars = null
+	if not _parts().any(func(p: Array) -> bool: return p[0] == part[tab]): # a opcao sumiu com a troca
+		part[tab] = _parts()[0][0]
+	_chips()
+	_wheel_on()
 	_blade_off()
-	var m: Dictionary = main.me
-	match tab:
-		"corpo":
-			_pick("Pessoa", "quem", Visual.GENTE.map(func(g: Dictionary) -> Array: return [g.id, g.name]), true)
-			panel.add_child(F.label(Visual.who(m).de, 17, F.DIM))
-			_pick("Corpo", "corpo", Visual.Corpo.TIPOS, true)
-			_pick("Altura", "altura", Visual.Corpo.ALTURAS, true)
-			var tons := Visual.SKIN.duplicate()
-			tons[0] = str(Visual.pessoas().pele[m.quem])
-			_dye("Pele", "skin_c", tons)
-			_pick("Cabelo", "hair", Visual.hairs())
-			if Visual.sex(m) == "m":
-				_pick("Barba", "beard", Visual.beards())
-			_dye("Cor do cabelo", "hair_c", Visual.HAIR_C)
-			if m.head in ["nasal", "turbante", "capuz"]:
-				panel.add_child(F.label("O que está na cabeça cobre o cabelo. Troque em Traje.", 16, F.DIM))
-			elif m.beard != "" and m.face == "pano":
-				panel.add_child(F.label("O lenço cobre a barba. Troque em Traje.", 16, F.DIM))
-		"traje":
-			_pick("Traje", "outfit", Visual.OUTFIT, true)
-			_pick("Cabeça", "head", Visual.HEAD)
-			_pick("Rosto", "face", Visual.FACE)
-		"cores":
-			_dye({"kimono": "Quimono", "gibao": "Camisa", "cota": "Forro"}.get(m.outfit, "Túnica"), "c_top", Visual.CLOTH)
-			_pick("Estampa", "p_top", _num(Visual.PAT))
-			_dye("Hakama" if m.outfit == "kimono" else "Calça", "c_bottom", Visual.CLOTH)
-			_pick("Estampa", "p_bottom", _num(Visual.PAT))
-			_dye("Cinto" if m.outfit in ["cota", "gibao"] else "Faixa", "c_belt", Visual.CLOTH)
-			if m.outfit == "gibao":
-				_dye("Couro", "c_armor", Visual.ARMOR)
-			if m.outfit in ["tunica", "manto"] or m.head == "turbante":
-				_dye("Lenço" if m.outfit == "manto" or m.head == "turbante" else "Bordado", "c_det", Visual.CLOTH)
-		"espada":
-			var sw := []
-			for i in Visual.SWORDS.size():
-				sw.append([i, Visual.SWORDS[i].name])
-			_pick("Lâmina", "model", sw)
-			_pick("Tamanho", "length", _num(Arsenal.LENGTHS.map(func(x: Dictionary) -> String: return x.name)))
-			_pick("Peso", "weight", _num(Arsenal.WEIGHTS.map(func(x: Dictionary) -> String: return x.name)))
-			_pick("Aço", "finish", _num(Visual.FINISH))
-			if Visual.SWORDS[m.model].mesh == "katana":
-				_pick("Guarda", "tsuba", Visual.TSUBA)
-				if m.tsuba != "":
-					_pick("Metal", "metal", _num(Visual.METAL.map(func(x: Array) -> String: return x[0])))
-			_dye("Cabo", "wrap", Visual.WRAP)
-			_blade_on()
-			bars = VBoxContainer.new()
-			bars.add_theme_constant_override("separation", 0)
-			bars.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-			bars.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-			bars.grow_vertical = Control.GROW_DIRECTION_BEGIN
-			bars.offset_right = -60
-			bars.offset_left = -60
-			bars.offset_bottom = -96
-			bars.offset_top = -96
-			for o in body.get_children():
-				if o.has_meta("barras"):
-					o.queue_free()
-			bars.set_meta("barras", true)
-			body.add_child(bars)
-			_stats()
-	if tab != "espada":
-		for o in body.get_children():
-			if o.has_meta("barras"):
-				o.queue_free()
+	if is_instance_valid(bars):
+		bars.queue_free()
+	bars = null
+	if tab == "espada":
+		_blade_on()
+		_stats()
 
 
+## O que a espada escolhida faz na luta.
 func _stats() -> void:
-	if bars == null:
-		return
-	for c in bars.get_children():
-		c.queue_free()
+	if is_instance_valid(bars):
+		bars.queue_free()
 	var m: Dictionary = main.me
-	var bg := ColorRect.new()
-	bg.color = Color(0.028, 0.038, 0.050, 0.60)
-	bg.show_behind_parent = true
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var l := F.label(Visual.SWORDS[m.model].desc, 20, F.TEXT)
-	l.add_child(bg)
-	bg.position = Vector2(-18, -10)
-	bars.add_child(l)
-	if not bars.has_meta("fundo"): # uma ligacao so', que acha o fundo de agora
-		var w := bars
-		bars.sort_children.connect(func() -> void:
-			var f: Variant = w.get_meta("fundo")
-			if is_instance_valid(f):
-				f.size = w.size + Vector2(36, 20), CONNECT_DEFERRED)
-	bars.set_meta("fundo", bg)
+	bars = PanelContainer.new()
+	bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.028, 0.038, 0.050, 0.66)
+	bg.set_content_margin_all(18)
+	bars.add_theme_stylebox_override("panel", bg)
+	bars.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	bars.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	bars.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bars.offset_left = -40
+	bars.offset_right = -40
+	bars.offset_top = -30
+	bars.offset_bottom = -30
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	bars.add_child(v)
+	var w := clampf(size.x - LEFT - _wide() - 110.0, 300.0, 500.0)
+	var l := F.label(Visual.SWORDS[m.model].desc, 24, F.TEXT)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = w
+	v.add_child(l)
 	for b: Array in Arsenal.bars(Arsenal.stats(Visual.sword(m), "livre")):
-		bars.add_child(F.gauge(b[0], b[1], 500))
+		v.add_child(F.gauge(b[0], b[1], w))
+	body.add_child(bars)
 
 
 func _blade_off() -> void:
@@ -527,12 +490,34 @@ func _place_blade() -> void:
 
 
 # ---------------------------------------------------------------- configuracoes
+func _plain() -> VBoxContainer: ## tela simples, de linhas
+	var v := _area()
+	v.offset_top = 128
+	v.anchor_right = 0.0
+	v.offset_right = LEFT + 820.0
+	v.add_theme_constant_override("separation", 18)
+	return v
+
+
+func _onoff(name: String, cur: Callable, pick: Callable) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	var l := F.label(name, 28, F.TEXT)
+	l.custom_minimum_size.x = 820.0 * 0.42
+	h.add_child(l)
+	var r := F.pick_row([[true, "Ligado"], [false, "Desligado"]], cur, func(x: bool) -> void:
+		main.audio.play("m_toque", 0.7)
+		pick.call(x), 28, 72)
+	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(r)
+	return h
+
+
 func _graphics() -> void:
-	var v := _head("GRÁFICO")
-	v.add_theme_constant_override("separation", 10)
+	_head("GRÁFICO")
+	var v := _plain()
 	var c: Dictionary = main.cfg
-	v.add_child(F.label("Qualidade", 19, F.DIM))
-	var q := F.words(_num(Quality.LEVELS.map(func(x: Dictionary) -> String: return x.name)), func() -> int: return c.level, func(k: int) -> void:
+	v.add_child(F.label("Qualidade", 28, F.TEXT))
+	v.add_child(F.pick_row(_num(Quality.LEVELS.map(func(x: Dictionary) -> String: return x.name)), func() -> int: return c.level, func(k: int) -> void:
 		if k == c.level:
 			return
 		main.audio.play("m_toque", 0.7)
@@ -543,51 +528,49 @@ func _graphics() -> void:
 		main._beat()
 		main._store()
 		main.pending = true # troca com a tela escura
-		main.menu("grafico"), 25, 40, 54)
-	q.custom_minimum_size.x = 480
-	v.add_child(q)
-	v.add_child(F.step("Mostrar FPS", [[true, "Ligado"], [false, "Desligado"]], func() -> bool: return c.fps, func(x: bool) -> void:
+		main.menu("grafico"), 34, 88))
+	v.add_child(_onoff("Mostrar FPS", func() -> bool: return c.fps, func(x: bool) -> void:
 		c.fps = x
 		main._store()))
-	v.add_child(F.label("Versão %s" % main.fresh.title(), 16, F.DIM))
+	v.add_child(F.label("Versão %s" % main.fresh.title(), 24, F.DIM))
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
-		v.add_child(F.label("Este celular não tem Vulkan: a imagem sai simplificada.", 16, F.DIM))
+		v.add_child(F.label("Este celular não tem Vulkan: a imagem sai simplificada.", 24, F.DIM))
 
 
 func _volume() -> void:
-	var v := _head("VOLUME")
-	v.add_theme_constant_override("separation", 10)
+	_head("VOLUME")
+	var v := _plain()
 	for x: Array in [["Geral", "sfx"], ["Luta", "luta"], ["Ambiente", "amb"]]:
 		var k: String = x[1]
 		var s := F.slide(x[0], Save.data[k], func(n: float) -> void:
 			Save.data[k] = n
 			Save.store()
-			main.audio.refresh())
+			main.audio.refresh(), 820)
 		v.add_child(s)
 		if k != "amb": # ao soltar, ouve-se como ficou
 			(s.get_child(1) as HSlider).drag_ended.connect(func(_c: bool) -> void: main.audio.play("clang" if k == "luta" else "m_toque", 0.7))
-	v.add_child(F.step("Vibração", [[true, "Ligado"], [false, "Desligado"]], func() -> bool: return Save.data.vibrate, func(x: bool) -> void:
+	v.add_child(_onoff("Vibração", func() -> bool: return Save.data.vibrate, func(x: bool) -> void:
 		Save.data.vibrate = x
 		Save.store()))
 
 
 # ---------------------------------------------------------------- a cena atras
+## Para onde a camera olha: perto do que se esta' mudando.
 func _want() -> Array:
 	var p := Vector3(1.10, 0, 0)
-	if page == "visual":
-		match tab:
-			"corpo": return [p + Vector3(0.0, 1.52, 2.25), p + Vector3(0, 1.45, 0), 20.0]
-			"espada":
-				var far := maxf(1.0, float(show_blade.get_meta("tip")) / 0.86) if is_instance_valid(show_blade) else 1.0
-				return [p + Vector3(0.0, 1.22, 1.25 + 2.35 * far), p + Vector3(0, 1.09 - 0.10 * (far - 1.0), 0), 26.0]
-		return [p + Vector3(0.0, 1.10, 3.9), p + Vector3(0, 0.90, 0), 30.0]
-	return WIDE
+	var r: Node3D = main.duel.rigs[0]
+	if tab != "espada" and r.pos.has("Head"): # a cabeca fica um pouco a' frente do corpo: e' ela que se centra
+		p.x = (r.global_transform * (r.pos.Head as Vector3)).x
+	if tab == "espada":
+		var far := maxf(1.0, float(show_blade.get_meta("tip")) / 0.86) if is_instance_valid(show_blade) else 1.0
+		return [p + Vector3(0.0, 1.08, 1.25 + 3.5 * far), p + Vector3(0, 1.00 - 0.16 * (far - 1.0), 1.25), 26.0]
+	if part[tab] in ["quem", "skin_c", "hair", "hair_c", "beard", "head", "face"]:
+		return [p + Vector3(0.0, 1.52, 2.25), p + Vector3(0, 1.45, 0), 20.0]
+	return [p + Vector3(0.0, 1.10, 3.9), p + Vector3(0, 0.90, 0), 30.0]
 
 
 func _gui_input(e: InputEvent) -> void:
-	if page != "visual":
-		return
-	if e is InputEventScreenDrag or (e is InputEventMouseMotion and e.button_mask & 1):
+	if page == "visual" and e is InputEventMouseMotion and e.button_mask & 1:
 		turn += e.relative.x * 0.009
 
 
@@ -599,39 +582,43 @@ func scene(d: float) -> void:
 		duel.recast(Visual.build(main.me), Visual.build(main.foe))
 		for r in duel.rigs:
 			r.calm = true
-		_fill()
+		if tab == "espada" and page == "visual":
+			_blade_on()
 	var near := page == "visual"
-	var at := [Vector3(1.10 if near else 0.55, 0, 0), Vector3(3.05, 0, -0.1)]
-	var yaw := [turn if near else PI * 0.40, -PI * 0.40]
-	for i in 2: # so' a personalizacao mostra alguem; nas outras telas o campo fica vazio
-		if not near:
-			duel.rigs[i].visible = false
-			continue
-		duel.sim.f[i].x = at[i].x
-		duel.rigs[i].position = at[i]
-		duel.rigs[i].rotation.y = yaw[i]
-		duel.rigs[i].animate(duel.sim.f[i], 1.0, d, 0.0)
+	# o quadro cobre o 3D inteiro: fora da personalizacao o video nao desenha a cena
+	back_.modulate.a = move_toward(back_.modulate.a, 0.0 if near else 1.0, d * 4.0)
+	back_.visible = back_.modulate.a > 0.0
+	shade.visible = back_.modulate.a < 1.0
+	warm = maxi(0, warm - 1)
+	main.win.box.render_target_update_mode = SubViewport.UPDATE_ALWAYS if near or back_.modulate.a < 1.0 or warm > 0 else SubViewport.UPDATE_DISABLED
 	duel.rigs[1].visible = false
-	if near and tab == "espada":
+	if not near:
 		duel.rigs[0].visible = false
-		if is_instance_valid(show_blade):
-			_place_blade()
-	else:
-		duel.rigs[0].visible = near
+		return
+	duel.sim.f[0].x = 1.10
+	duel.rigs[0].position = Vector3(1.10, 0, 0)
+	duel.rigs[0].rotation.y = turn
+	duel.rigs[0].animate(duel.sim.f[0], 1.0, d, 0.0)
+	duel.rigs[0].visible = tab != "espada"
+	if not duel.rigs[1].pos.has("Hips"): # o rival nao aparece, mas a sombra de contato pergunta onde ele esta': longe
+		duel.rigs[1].position = Vector3(9, 0, 0)
+		duel.rigs[1].animate(duel.sim.f[1], 1.0, d, 0.0)
+		duel.rigs[1].visible = false
+	if is_instance_valid(show_blade):
+		_place_blade()
 	var w := _want()
-	if now.is_empty():
+	if now.is_empty() or back_.modulate.a >= 0.9: # chega ja' no lugar
 		now = w.duplicate()
 	var k := 1.0 - exp(-d * 5.0)
 	for i in 3:
 		now[i] = lerp(now[i], w[i], k)
 	var c: Camera3D = duel.cam
 	c.fov = now[2]
-	var sway := Vector3(sin(t * 0.13) * 0.10, sin(t * 0.17) * 0.03, 0) * (1.0 if not near else 0.15)
+	var sway := Vector3(sin(t * 0.13) * 0.10, sin(t * 0.17) * 0.03, 0) * 0.15
 	c.position = now[0] + sway
 	c.look_at(now[1] + sway * 0.6)
 	# quem se personaliza fica no meio do espaco livre a' direita do painel
 	var asp := size.x / maxf(1.0, size.y)
-	var free := (LEFT + 490.0) / maxf(1.0, size.x)
-	c.h_offset = -(free * 0.5) * 2.0 * asp * tan(deg_to_rad(c.fov) * 0.5) * now[0].distance_to(now[1]) * 1.0 if near else lerpf(c.h_offset, 0.0, k)
-	if near:
-		duel.arena.contact(duel.rigs)
+	var free := (LEFT + _wide()) / maxf(1.0, size.x)
+	c.h_offset = -free * asp * tan(deg_to_rad(c.fov) * 0.5) * now[0].distance_to(now[1])
+	duel.arena.contact(duel.rigs)

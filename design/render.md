@@ -163,7 +163,7 @@ No celular de teste (Adreno 642L, Godot 4.7.2, Vulkan) as peças com o material 
 - **Porto**: o cais acaba em z = -13; dali em diante a água é a da foto. **Milharal**: pés de milho do `tufts.py` com `MILHO=1`, em fileiras; no meio, a faixa colhida. **Queimada**: capim do campo tingido de carvão e cinza caindo. **Coliseu**: a areia para no pódio.
 - **Floresta na chuva**: fora da escolha (`ORDER`) e do pacote (`export_presets.cfg`). Os arquivos continuam no repositório; para voltar, pôr `chuva` em `ORDER` e tirar do `exclude_filter`. Quem a tinha escolhida cai no Campo.
 - **Segundo pacote** (`real/extras.gd`): os quatro lugares não cabem nos 100 MB do arquivo principal. `tools/slim.py` (`EXTRA`) separa, dá nome pelo conteúdo (`extra-<sha>.pck`) e escreve `extras.json` dentro do principal; `atualiza.gd` baixa em pedaços com o jogo aberto, confere e abre na hora. Até lá o quadro do mapa mostra quanto falta. Conteúdo igual = mesmo nome = ninguém baixa de novo. Lugar novo: acrescentar em `EXTRA`.
-- **Fotos dos mapas**: `assets/real/lugar/mapa_<id>.bin` (WebP de 900 x 476, aberto por `foto.gd`).
+- **Fotos dos mapas**: agora em pé, em `assets/real/cartao/mapa_<id>.bin` (ver o menu da 0.22).
 - **Modos** (`real/modos.gd`): `need` (assaltos para vencer), `lethal` (até o raspão mata), `mix` (espadas sorteadas a cada assalto, `duel.gd` `_shuffle`), `chain` (emenda a próxima luta; recorde por nível em `Save.data.best`). Teste: `tools/dev/test_modos.gd`.
 - **Queda sem gemido** (`sons_corpo.py`, `morre_`): as gravações de morte tinham voz de até 900 Hz. Agora é só ar saindo do peito, filtrado abaixo de 1500 Hz e sem voz.
 - `mats.gd` procurava `capim.bin` pelo nome de fora do pacote: nos lugares da 0.13 em diante a luz do chão em volta vinha do Campo. Use sempre `Foto.has`.
@@ -181,3 +181,12 @@ Limites do renderizador `mobile`: nao ha SDFGI, VoxelGI, SSAO/SSIL, SSR nem nevo
 - **Refazer os dados**: `tools/real/vida.py` (usa `rostos.py` e `correntes.py`) le' o `pessoas.bin` e grava `pessoas.bin`, `pessoas.json` e `rostos.bin`. As expressoes saem das unidades de expressao do MakeHuman (CC0).
 - **Teste**: `godot --headless -s tools/dev/test_vida.gd` (FALHAS: 0). Comparar luz: `real/dev_final.tscn ... semgi`.
 - **Bigode** (0.21.1): `correntes.bigode` penteia as 14 mechas sobre o labio de cada pessoa, com os mesmos pontos de antes. Nenhum ponto passa de poucos milimetros da pele; a parte de cima da boca leva o bigode junto nas expressoes.
+
+## Menu em cartões (0.22)
+- **Quadro do início** (`real/fundo.gd`, `shaders/menu.gdshader`): a arte enviada pelo dono do jogo, sem os textos (LaMa, Apache 2.0), com a paisagem estendida à esquerda até 20:9 e ampliada para 2400 x 1080 (Real-ESRGAN, BSD). `assets/real/menu/vento.png` diz onde o vento mexe: R = folhagem, G = capim, B = fitas das espadas. Folhas e névoa são desenhadas na hora.
+- O quadro cobre o 3D: fora da personalização a janela 3D não desenha (`UPDATE_DISABLED`), e o celular descansa.
+- **Letreiro** (`assets/ui/logo.png`): Bebas Neue (OFL), gasta por `tools/real/logo.py`.
+- **Carrossel** (`ui/rolo.gd`): cartões em pé; o do meio é o escolhido. Arrastar, tocar num do lado ou soltar com impulso. `settle()` leva o rolo ao destino antes de trocar de tela ou jogar.
+- **Cartões parados** (`F.card` em `ui/fino.gd`): Jogar, Personalização, Configurações e as telas que só têm saídas.
+- **Fotos dos cartões**: `real/dev_cartoes.gd` fotografa cada opção em estúdio, `tools/real/cartoes.py` põe o fundo e grava em `assets/real/cartao/`. Opção nova na personalização precisa da sua foto (`test_telas.gd` cobra).
+- **Letra**: nada abaixo de 24 pontos no menu (fora a versão do jogo), botões com 50 de altura ou mais.

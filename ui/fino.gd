@@ -1,6 +1,7 @@
 extends RefCounted
 ## Interface do ONE HIT FINISH: letra fina sobre a paisagem, sem caixas. O escolhido ganha um traco de pincel vermelho.
 
+const Foto = preload("res://real/foto.gd")
 const TEXT := Color("c9ccd0")
 const DIM := Color("8b9098")
 const RED := Color("c2261f")
@@ -112,109 +113,166 @@ static func word(t: String, cb: Callable, size := 31, h := 62, c := TEXT) -> But
 	return b
 
 
-## Varias palavras; a escolhida fica clara e riscada.
-static func words(list: Array, cur: Callable, pick: Callable, size := 21, gap := 26, h := 52) -> HFlowContainer:
-	var f := HFlowContainer.new()
-	f.add_theme_constant_override("h_separation", gap)
-	f.add_theme_constant_override("v_separation", 0)
+static func _pad(c: Color, edge: Color, w := 1) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = c
+	s.border_color = edge
+	s.set_border_width_all(w)
+	s.set_corner_radius_all(3)
+	s.content_margin_left = 24
+	s.content_margin_right = 24
+	return s
+
+
+## Botao com moldura. tint() marca o escolhido; main = a acao da tela (JOGAR).
+static func btn(t: String, cb: Callable, size := 30, h := 72, main := false) -> Button:
+	var b := Button.new()
+	b.text = t
+	b.custom_minimum_size.y = h
+	_bare(b, size, Color.WHITE if main else TEXT)
+	b.set_meta("main", main)
+	tint(b, main)
+	b.pressed.connect(cb)
+	return b
+
+
+static func tint(b: Button, on: bool) -> void:
+	var c := (Color(0.60, 0.13, 0.10, 0.96) if b.get_meta("main", false) else Color(0.30, 0.075, 0.065, 0.90)) if on else Color(0.040, 0.048, 0.058, 0.72)
+	var e := Color(0.89, 0.85, 0.78, 0.75) if on else Color(1, 1, 1, 0.16)
+	for s in ["normal", "hover"]:
+		b.add_theme_stylebox_override(s, _pad(c, e, 2 if on else 1))
+	b.add_theme_stylebox_override("pressed", _pad(c.lightened(0.10), Color(1, 1, 1, 0.8), 2))
+	for k in ["font_color", "font_hover_color"]:
+		b.add_theme_color_override(k, Color.WHITE if on else TEXT)
+
+
+## Uma fila de botoes, um so' escolhido.
+static func pick_row(list: Array, cur: Callable, pick: Callable, size := 30, h := 72, box: Container = null) -> Container:
+	var f: Container = box if box else HBoxContainer.new()
+	for k in ["separation", "h_separation", "v_separation"]:
+		f.add_theme_constant_override(k, 10)
 	var bs := []
-	var paint := func(quick: bool) -> void:
-		for i in list.size():
-			var on: bool = list[i][0] == cur.call()
-			mark(bs[i], on, quick)
-			for k in ["font_color", "font_hover_color"]:
-				bs[i].add_theme_color_override(k, Color.WHITE if on else DIM)
 	for o: Array in list:
-		var b := Button.new()
-		b.text = o[1]
-		b.custom_minimum_size.y = h
-		_bare(b, size, DIM)
-		b.pressed.connect(func() -> void:
+		var b := btn(o[1], func() -> void:
 			pick.call(o[0])
-			paint.call(false))
+			for i in bs.size():
+				if is_instance_valid(bs[i]):
+					tint(bs[i], list[i][0] == cur.call()), size, h)
+		if box == null:
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tint(b, o[0] == cur.call())
+		b.set_meta("id", o[0])
 		bs.append(b)
 		f.add_child(b)
-	paint.call(true)
 	return f
 
 
-## nome      ‹  valor  ›
-static func step(name: String, list: Array, cur: Callable, pick: Callable, w := 470) -> HBoxContainer:
+static func _fall() -> GradientTexture2D: ## escurece a base do cartao, para ler o nome
+	if not _f.has("fall"):
+		var g := Gradient.new()
+		g.colors = PackedColorArray([Color(0.02, 0.025, 0.03, 0.0), Color(0.02, 0.025, 0.03, 0.62), Color(0.02, 0.025, 0.03, 0.94)])
+		g.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill_from = Vector2(0, 0)
+		t.fill_to = Vector2(0, 1)
+		t.width = 8
+		t.height = 128
+		_f.fall = t
+	return _f.fall
+
+
+## Cartao em pe': foto (ou cor) inteira, nome embaixo e, se houver, uma linha que explica. So' o desenho: quem recebe o toque e' o dono.
+## meta "marca_" = moldura de escolhido; meta "foto" = a imagem
+static func plate(t: String, de := "", foto := "", size := 27, cor := "") -> Control:
+	var c := Control.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.clip_contents = true
+	var bg := ColorRect.new()
+	bg.color = Color(cor) if cor != "" else Color(0.055, 0.064, 0.075, 0.94)
+	c.add_child(bg)
+	var im := TextureRect.new()
+	if foto != "":
+		im.texture = Foto.tex(foto)
+	im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	im.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	c.add_child(im)
+	c.set_meta("foto", im)
+	var fall := TextureRect.new()
+	fall.texture = _fall()
+	fall.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	c.add_child(fall)
+	for x: Control in [bg, im, fall]:
+		x.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		x.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fall.anchor_top = 0.42 if de != "" else (0.72 if cor != "" else 0.60)
+	fall.offset_top = 0
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	v.offset_left = 10
+	v.offset_right = -10
+	v.offset_bottom = -16
+	v.offset_top = -16
+	v.add_theme_constant_override("separation", 4)
+	c.add_child(v)
+	for p: Array in [[t, size, Color("eceae5")], [de, maxi(22, size - 5), Color("b4b8bd")]]:
+		if p[0] == "":
+			continue
+		var l := label(p[0], p[1], p[2])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_constant_override("line_spacing", -2)
+		v.add_child(l)
+	for p: Array in [[Color(1, 1, 1, 0.16), 1], [Color(0.90, 0.86, 0.79, 0.85), 2]]:
+		var e := Panel.new()
+		e.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		e.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var s := StyleBoxFlat.new()
+		s.draw_center = false
+		s.border_color = p[0]
+		s.set_border_width_all(p[1])
+		e.add_theme_stylebox_override("panel", s)
+		c.add_child(e)
+		if p[1] == 2:
+			var r := ColorRect.new()
+			r.color = RED
+			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			r.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+			r.offset_top = -6
+			e.add_child(r)
+			e.modulate.a = 0.0
+			c.set_meta("marca_", e)
+	return c
+
+
+## O mesmo cartao, mas um botao: as telas que so' tem duas ou tres saidas.
+static func card(t: String, de: String, foto: String, cb: Callable, s: Vector2, size := 27, off := false) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = s
+	b.set_meta("nome", t)
+	for k in ["normal", "hover", "pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
+	var c := plate(t, de, foto, size)
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b.add_child(c)
+	if off:
+		(c.get_meta("foto") as Control).modulate = Color(0.45, 0.47, 0.50)
+	var m: Control = c.get_meta("marca_")
+	b.button_down.connect(func() -> void: m.modulate.a = 1.0)
+	b.button_up.connect(func() -> void: m.create_tween().tween_property(m, "modulate:a", 0.0, 0.25))
+	b.pressed.connect(cb)
+	return b
+
+
+static func slide(name: String, v: float, cb: Callable, w := 720) -> HBoxContainer:
 	var h := HBoxContainer.new()
-	h.custom_minimum_size.x = w
-	h.add_theme_constant_override("separation", 0)
-	var n := label(name, 18, DIM)
-	n.custom_minimum_size.x = 158
-	h.add_child(n)
-	var v := label("", 19, Color("e3e4e5"))
-	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.clip_text = true
-	var at := func() -> int:
-		for i in list.size():
-			if list[i][0] == cur.call():
-				return i
-		return 0
-	var show := func() -> void: v.text = list[at.call()][1]
-	var go := func(d: int) -> void:
-		pick.call(list[posmod(at.call() + d, list.size())][0])
-		show.call()
-	for d in [-1, 1]:
-		var b := Button.new()
-		b.text = "‹" if d < 0 else "›"
-		_bare(b, 34, TEXT, true)
-		b.custom_minimum_size = Vector2(62, 50)
-		b.pressed.connect(go.bind(d))
-		h.add_child(b)
-		if d < 0:
-			h.add_child(v)
-	show.call()
-	return h
-
-
-## Pastilhas de cor. A cor "" e' a de origem: um anel com um risco.
-static func dyes(name: String, cols: Array, cur: Callable, pick: Callable, w := 470) -> HBoxContainer:
-	var h := HBoxContainer.new()
-	h.custom_minimum_size.x = w
-	h.add_theme_constant_override("separation", 0)
-	var n := label(name, 18, DIM)
-	n.custom_minimum_size.x = 158
-	h.add_child(n)
-	var g := GridContainer.new()
-	g.columns = {15: 8, 10: 5}.get(cols.size(), 7 if cols.size() > 8 else 8)
-	g.add_theme_constant_override("h_separation", 5)
-	g.add_theme_constant_override("v_separation", 5)
-	h.add_child(g)
-	var bs := []
-	var paint := func() -> void:
-		for i in cols.size():
-			var s := StyleBoxFlat.new()
-			s.bg_color = Color(cols[i]) if cols[i] != "" else Color(0.5, 0.5, 0.5, 0.10)
-			s.set_corner_radius_all(3)
-			s.set_border_width_all(2 if i == cur.call() else 1)
-			s.border_color = Color("f0ece4") if i == cur.call() else Color(1, 1, 1, 0.20)
-			for k in ["normal", "hover", "pressed"]:
-				bs[i].add_theme_stylebox_override(k, s)
-	for i in cols.size():
-		var b := Button.new()
-		b.custom_minimum_size = Vector2((w - 132.0) / g.columns - 5.0, 42)
-		_bare(b, 15, DIM)
-		if cols[i] == "":
-			b.text = "orig."
-		b.pressed.connect(func() -> void:
-			pick.call(i)
-			paint.call())
-		bs.append(b)
-		g.add_child(b)
-	paint.call()
-	return h
-
-
-static func slide(name: String, v: float, cb: Callable, w := 470) -> HBoxContainer:
-	var h := HBoxContainer.new()
-	h.custom_minimum_size = Vector2(w, 54)
-	var n := label(name, 19, DIM)
-	n.custom_minimum_size.x = 180
+	h.custom_minimum_size = Vector2(w, 74)
+	var n := label(name, 28, TEXT)
+	n.custom_minimum_size.x = w * 0.42
 	h.add_child(n)
 	var s := HSlider.new()
 	s.min_value = 0.0
@@ -226,8 +284,8 @@ static func slide(name: String, v: float, cb: Callable, w := 470) -> HBoxContain
 	s.size_flags_vertical = Control.SIZE_FILL
 	var a := StyleBoxFlat.new()
 	a.bg_color = Color(1, 1, 1, 0.18)
-	a.content_margin_top = 2
-	a.content_margin_bottom = 2
+	a.content_margin_top = 4
+	a.content_margin_bottom = 4
 	var b: StyleBoxFlat = a.duplicate()
 	b.bg_color = RED
 	s.add_theme_stylebox_override("slider", a)
@@ -241,17 +299,17 @@ static func slide(name: String, v: float, cb: Callable, w := 470) -> HBoxContain
 ## Barra fina de atributo (0..1).
 static func gauge(name: String, v: float, w := 470) -> HBoxContainer:
 	var h := HBoxContainer.new()
-	h.custom_minimum_size = Vector2(w, 26)
-	var n := label(name, 18, TEXT)
-	n.custom_minimum_size.x = 158
+	h.custom_minimum_size = Vector2(w, 35)
+	var n := label(name, 24, TEXT)
+	n.custom_minimum_size.x = 190
 	h.add_child(n)
 	var back := ColorRect.new()
 	back.color = Color(1, 1, 1, 0.14)
-	back.custom_minimum_size = Vector2(w - 170.0, 3)
+	back.custom_minimum_size = Vector2(w - 200.0, 5)
 	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var f := ColorRect.new()
 	f.color = Color("c9ccd0")
-	f.size = Vector2((w - 170.0) * v, 3)
+	f.size = Vector2((w - 200.0) * v, 5)
 	back.add_child(f)
 	h.add_child(back)
 	return h

@@ -35,6 +35,12 @@ const CLOTH := ["", "1d1b1a", "232a33", "2e3744", "25383a", "38402e", "4a4640", 
 const ARMOR := ["", "151312", "471613", "2a2f38", "2c3527", "5b4a2c", "6b665d", "3a2440"]
 const PAT := ["Liso", "Listras", "Xadrez", "Ondas", "Folha de cânhamo", "Cruzes", "Flechas", "Brasões"]
 const WRAP := ["", "161416", "5b1f1a", "233549", "2f3d2c", "6b5232", "8f887a", "3f2a46"]
+## nomes das cores, na mesma ordem
+const SKIN_N := ["Original", "Tom 1", "Tom 2", "Tom 3", "Tom 4", "Tom 5", "Tom 6", "Tom 7", "Tom 8", "Tom 9", "Tom 10", "Tom 11", "Tom 12", "Tom 13", "Tom 14"]
+const HAIR_N := ["Preto", "Castanho escuro", "Castanho", "Acobreado", "Loiro escuro", "Grisalho", "Branco", "Loiro", "Ruivo", "Azeviche"]
+const CLOTH_N := ["Original", "Preto", "Azul noite", "Azul aço", "Petróleo", "Musgo", "Cinza", "Linho", "Areia", "Ocre", "Castanho", "Ferrugem", "Vinho", "Ameixa"]
+const ARMOR_N := ["Original", "Preto", "Vinho", "Azul aço", "Musgo", "Ocre", "Cinza", "Ameixa"]
+const WRAP_N := ["Original", "Preto", "Vermelho", "Azul", "Verde", "Couro", "Osso", "Ameixa"]
 const TSUBA := [["", "Disco"], ["mokko", "Mokko"], ["quadrada", "Quadrada"], ["flor", "Crisântemo"], ["vazada", "Vazada"], ["curta", "Discreta"]]
 const METAL := [["Ferro", "4a4846", 0.62], ["Latão", "8a6a35", 0.50], ["Cobre", "6e3f2a", 0.52], ["Prata", "9a9a98", 0.42]]
 const FINISH := ["Polida", "Têmpera ondulada", "Com sulco", "Escurecida", "Antiga"]

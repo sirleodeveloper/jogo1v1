@@ -26,7 +26,7 @@ for _ in range(n):
     k = name.rstrip(b"\0").decode().removeprefix("res://"); body = d[start + of:start + of + sz]; assert hashlib.md5(body).digest() == md, k
     if base.get(k) == [sz, md.hex()] and not k.endswith("version.json"): cut += sz; continue
     f = k.split("/")[-1].split(".png-")[0] if k.endswith(".ctex") and "/imported/" in k else ""
-    if f in FOLHAS or f.endswith(FINS[:3]) or (f.endswith(FINS[3:]) and f[:-2] in TRAMA): f, = [r[r.index("real/") + 5:-4] for r in glob.glob("assets/real/*/%s.png" % f)]
+    if f in FOLHAS or f.endswith(FINS[:3]) or (f.endswith("_land") and not fora(k)) or (f.endswith(FINS[3:]) and f[:-2] in TRAMA): f, = [r[r.index("real/") + 5:-4] for r in glob.glob("assets/real/*/%s.png" % f)]
     else: f = None
     if f:
         import brotli

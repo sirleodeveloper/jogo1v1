@@ -1,6 +1,6 @@
 extends Node
 ## Um lugar visto do menu ou no meio de uma luta (so' para trabalhar).
-## godot --fixed-fps 60 res://real/dev_lugar.tscn -- saida.png lugar hora(0..4) nivel menu|luta quadros=60,200 [cam=x,y,z,ax,ay,az,fov] [semente=7] [golpe = fotos logo depois do primeiro ferimento] [vence = de perto em quem venceu] [fraco = o samurai costuma vencer] [tras = pelas costas] [mede] [semui] [tela=treino|mapa|visual:corpo] [modo=tres|um|sorte|seguido]
+## godot --fixed-fps 60 res://real/dev_lugar.tscn -- saida.png lugar hora(0..4) nivel menu|luta quadros=60,200 [cam=x,y,z,ax,ay,az,fov] [semente=7] [golpe = fotos logo depois do primeiro ferimento] [vence = de perto em quem venceu] [fraco = o samurai costuma vencer] [tras = pelas costas] [mede] [semui] [vazio] [tela=treino|visual:corpo:hair] [modo=tres|um|sorte|seguido]
 const Bot = preload("res://sim/bot.gd")
 
 
@@ -34,6 +34,7 @@ func _ready() -> void:
 			while m.telas == null:
 				await get_tree().process_frame
 			m.telas.tab = x.get_slice(":", 1) if ":" in x else "corpo"
+			m.telas.part[m.telas.tab] = x.get_slice(":", 2) if x.count(":") > 1 else m.telas.part[m.telas.tab]
 			m.telas.open(x.trim_prefix("tela=").get_slice(":", 0))
 			m.telas.body.modulate.a = 1.0
 	print("montou ", Time.get_ticks_msec() - t0)
@@ -47,6 +48,7 @@ func _ready() -> void:
 	m.fade.color.a = 0.0
 	m.process_mode = Node.PROCESS_MODE_DISABLED
 	if m.telas:
+		m.telas.process_mode = Node.PROCESS_MODE_ALWAYS # carrossel e vento andam
 		m.telas.body.modulate.a = 1.0
 	var d: Node3D = m.duel
 	var n := -1
@@ -90,6 +92,9 @@ func _ready() -> void:
 			if "semui" in a:
 				m.ui.visible = false
 				m.fps.visible = false
+			if "vazio" in a: # so' o lugar
+				for r in d.rigs:
+					r.visible = false
 			if not cam.is_empty():
 				d.cam.position = Vector3(cam[0], cam[1], cam[2])
 				d.cam.look_at(Vector3(cam[3], cam[4], cam[5]))

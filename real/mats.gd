@@ -18,7 +18,7 @@ static func make(shader: String, params := {}, defs := []) -> ShaderMaterial:
 		m.set_shader_parameter(k, params[k])
 	for k: Array in [["brush", "res://assets/textures/brush.png"], ["copa", T + "copa_luz.png"], ["land", Lugares.path("land.png") if Foto.has(Lugares.path("capim.bin")) else T + "terreno.png"]]:
 		if not params.has(k[0]):
-			m.set_shader_parameter(k[0], load(k[1]))
+			m.set_shader_parameter(k[0], Foto.img(k[1]))
 	return m
 
 

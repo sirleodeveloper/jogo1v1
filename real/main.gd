@@ -166,6 +166,7 @@ func _world(a: Dictionary, b: Dictionary, where: String, training := false) -> v
 	if not training:
 		duel.mode = Modos.of(cfg.mode)
 	duel.audio = null
+	win.box.render_target_update_mode = SubViewport.UPDATE_ALWAYS # o menu desliga quando o quadro cobre tudo
 	win.box.add_child(duel)
 	duel.start(a, b, where, cfg.bot, training, randi())
 
@@ -248,9 +249,9 @@ func _box(title: String) -> VBoxContainer:
 	dim.add_child(c)
 	pausebox = dim
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", 10)
 	c.add_child(v)
-	var l := Fino.label(title.to_upper(), 44, Color("e3e4e5"), true, 5)
+	var l := Fino.label(title.to_upper(), 58, Color("e3e4e5"), false, 5)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
 	return v
@@ -259,7 +260,7 @@ func _box(title: String) -> VBoxContainer:
 func _opt(txt: String, cb: Callable) -> Button:
 	var b := Fino.word(txt.to_upper(), func() -> void:
 		audio.play("m_toque", 0.7)
-		cb.call(), 28, 66)
+		cb.call(), 40, 84)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.process_mode = Node.PROCESS_MODE_ALWAYS
 	return b
@@ -292,7 +293,7 @@ func _result(w: int) -> void:
 			Save.data.best[k] = streak
 			Save.store()
 		for t: String in ["%d %s em seguida" % [streak, "vitória" if streak == 1 else "vitórias"], "Novo recorde" if streak > best else "Recorde no %s: %d" % [Bot.LEVELS[cfg.bot].name, best]]:
-			var l := Fino.label(t, 22, Fino.TEXT if t.ends_with("seguida") else Fino.DIM)
+			var l := Fino.label(t, 30, Fino.TEXT if t.ends_with("seguida") else Fino.DIM)
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(l)
 	v.add_child(_opt("De novo", fight))
