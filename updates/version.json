@@ -1,9 +1,9 @@
 {
- "build": 26,
- "name": "realista 0.20.1",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-26.pck",
- "sha256": "b6c065ad9ec267df42da4bc6f5b61e8f660c26a1c55e66e2df6d2e1ff4033e76",
- "size": 100620204,
+ "build": 27,
+ "name": "realista 0.21",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-27.pck",
+ "sha256": "95ba17b1d6b2d0b1875f4b82573db5bc0c486b60b55086383b2da5d3f3a01854",
+ "size": 102286456,
  "min_apk": 14,
- "notes": "One Hit agora é melhor de três: cada assalto acaba no primeiro acerto, e vence quem levar dois."
+ "notes": "Rosto com expressões: tensão, esforço, susto e dor, olhar e piscadas. O corpo sente o golpe conforme a região, a força e a direção. Cabelo, barba e roupas com peso e vento próprios. Luz que rebate no chão e nas roupas, com transições mais suaves."
 }
