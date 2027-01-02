@@ -1,9 +1,9 @@
 {
- "build": 25,
- "name": "realista 0.20",
- "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-25.pck",
- "sha256": "84d71353bfc5f3abf08133155defc4aab4948c8d79937f3c25d47d87b0a81c58",
- "size": 100620236,
+ "build": 26,
+ "name": "realista 0.20.1",
+ "url": "https://raw.githubusercontent.com/sirleodeveloper/jogo1v1/downloads/real-26.pck",
+ "sha256": "b6c065ad9ec267df42da4bc6f5b61e8f660c26a1c55e66e2df6d2e1ff4033e76",
+ "size": 100620204,
  "min_apk": 14,
- "notes": "Quatro mapas novos (porto, coliseu grego, floresta queimada e milharal), quatro modos de luta, menu novo e queda sem gemido. Os mapas novos baixam sozinhos na primeira abertura."
+ "notes": "One Hit agora é melhor de três: cada assalto acaba no primeiro acerto, e vence quem levar dois."
 }
